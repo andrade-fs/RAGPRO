@@ -39,7 +39,7 @@ def responder(db, pregunta, aj=comun.AJUSTES):
     for rowid in ids:
         doc_id, texto = db.execute("SELECT doc_id, texto FROM chunks WHERE id = ?", (rowid,)).fetchone()
         contexto += "[" + doc_id + "] " + texto + "\n"
-        fragmentos.append({"id": doc_id, "texto": texto})
+        fragmentos.append({"id": doc_id, "rowid": rowid, "texto": texto})
     if contexto == "":
         contexto = "(sin resultados)"
     r = comun.preguntar_al_llm(pregunta, contexto, aj)

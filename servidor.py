@@ -125,9 +125,9 @@ def preguntar(datos):
     try:
         modulo = {"vector": buscar_vector, "lexico": buscar_lexico, "hibrido": buscar_hibrido}[enfoque]
         r = modulo.responder(db, pregunta, aj)
-        for nombre in r["listas"]:  # rowid de fragmento -> id de documento, para mostrarlo
-            r["listas"][nombre] = [db.execute("SELECT doc_id FROM chunks WHERE id = ?", (i,)).fetchone()[0]
-                                   for i in r["listas"][nombre]]
+        for nombre in r["listas"]:  # rowid de fragmento -> {id de documento, rowid}, para mostrarlo
+            r["listas"][nombre] = [{"id": db.execute("SELECT doc_id FROM chunks WHERE id = ?", (i,)).fetchone()[0],
+                                    "rowid": i} for i in r["listas"][nombre]]
         return r
     finally:
         db.close()
