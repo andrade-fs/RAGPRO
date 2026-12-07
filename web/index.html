@@ -5,256 +5,589 @@
 <title>RAGPRO v2: comparador</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-  body { font: 14px/1.4 system-ui, sans-serif; margin: 0; background: #f4f5f7; color: #1d2330; }
-  main { max-width: 1500px; margin: 0 auto; padding: 16px; }
-  h1 { font-size: 20px; margin: 0 0 4px; }
-  .nota { color: #5b6475; font-size: 12px; }
-  .barra { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
-  input[type=text] { flex: 1; min-width: 280px; padding: 8px; font-size: 15px; }
-  button { padding: 6px 12px; cursor: pointer; border: 1px solid #99a; border-radius: 4px; background: #fff; }
-  button.principal { background: #2456d6; color: #fff; border-color: #2456d6; }
-  .ejemplo { font-size: 12px; }
-  #columnas { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 12px 0; }
-  .col { background: #fff; border: 1px solid #d5d8e0; border-radius: 6px; padding: 10px; min-width: 0; }
-  .col h3 { margin: 0 0 6px; font-size: 14px; }
-  .col.primera { border-color: #1a9a4a; box-shadow: 0 0 0 2px #bfe8cc; }
-  .badge { background: #1a9a4a; color: #fff; border-radius: 10px; padding: 1px 8px; font-size: 11px; }
-  .metricas { font-size: 12px; color: #5b6475; margin: 6px 0; }
-  .respuesta { white-space: pre-wrap; }
-  .error { color: #b3261e; }
-  .listas { font-size: 12px; margin-top: 6px; }
-  details { font-size: 12px; margin-top: 6px; }
-  .frag { border-top: 1px solid #eee; padding: 4px 0; }
-  .panel { background: #fff; border: 1px solid #d5d8e0; border-radius: 6px; padding: 10px; margin: 10px 0; }
-  summary { cursor: pointer; font-weight: 600; font-size: 14px; }
-  .fila { display: grid; grid-template-columns: 170px 1fr; gap: 8px; margin: 6px 0; align-items: start; }
-  .fila textarea, .fila input { width: 100%; box-sizing: border-box; }
-  #zona { border: 2px dashed #99a; border-radius: 6px; padding: 14px; text-align: center; margin: 8px 0; }
-  #zona.encima { background: #e8efff; }
-  .aviso { background: #fff4d6; border: 1px solid #e6c260; padding: 6px 8px; border-radius: 4px; margin: 6px 0; }
-  progress { width: 220px; }
-  @media (max-width: 1100px) { #columnas { grid-template-columns: 1fr; } }
+  /* Colores como variables (como custom properties en cualquier app JS); el modo oscuro solo las redefine */
+  :root {
+    --fondo: #f3f4f8; --tarjeta: #fff; --borde: #d9dce6; --texto: #1b2130; --suave: #566078;
+    --primario: #2349c9; --sobre-primario: #fff; --foco: #1b6bff;
+    --vec: #1f5fd6; --vec-fondo: #e3ecff; --lex: #a65500; --lex-fondo: #ffecd2;
+    --idx: #7436b8; --idx-fondo: #efe3fb; --fus: #12703a; --fus-fondo: #dcf3e5; --nada-fondo: #e8eaf0;
+    --bien: #12703a; --bien-fondo: #dcf3e5; --mal: #b3261e; --mal-fondo: #fde4e1; --aviso-fondo: #fff1c7; --aviso: #7a5800;
+    --sombra: 0 1px 3px rgba(20, 30, 60, .12);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fondo: #12151d; --tarjeta: #1b202b; --borde: #353c4d; --texto: #e8ebf3; --suave: #a3adc4;
+      --primario: #6c92ff; --sobre-primario: #0b1020; --foco: #8fb0ff;
+      --vec: #8db0ff; --vec-fondo: #1f2d52; --lex: #ffb55c; --lex-fondo: #4a3216;
+      --idx: #c9a0ff; --idx-fondo: #3a2757; --fus: #6fdc9a; --fus-fondo: #17402a; --nada-fondo: #2a3040;
+      --bien: #6fdc9a; --bien-fondo: #17402a; --mal: #ff9d94; --mal-fondo: #4a1f1c; --aviso-fondo: #4a3d10; --aviso: #ffd978;
+      --sombra: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: var(--fondo); color: var(--texto); }
+  :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+  main { max-width: 1600px; margin: 0 auto; padding: 16px 20px 60px; }
+  h1 { font-size: 22px; margin: 0; }
+  h2 { font-size: 16px; margin: 0 0 4px; }
+  .suave { color: var(--suave); font-size: 13px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  button, select, input[type=text], input[type=number], textarea { font: inherit; color: inherit; }
+  button { padding: 7px 14px; cursor: pointer; border: 1px solid var(--borde); border-radius: 8px; background: var(--tarjeta); }
+  button:hover { border-color: var(--primario); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  button.principal { background: var(--primario); color: var(--sobre-primario); border-color: var(--primario); font-weight: 600; }
+  .tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 12px; padding: 14px 16px; box-shadow: var(--sombra); margin-top: 14px; }
+
+  /* Cabecera y pregunta (lo mas importante de la pantalla) */
+  .cabecera { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .pregunta { display: flex; gap: 10px; margin-top: 12px; }
+  .pregunta input { flex: 1; min-width: 0; padding: 14px 16px; font-size: 18px; border: 2px solid var(--primario); border-radius: 12px; background: var(--tarjeta); }
+  .pregunta button { font-size: 17px; padding: 0 28px; border-radius: 12px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .chip { border-radius: 999px; padding: 5px 14px; font-size: 13px; }
+  .barra { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+  .segmentado { display: inline-flex; border: 1px solid var(--borde); border-radius: 8px; overflow: hidden; }
+  .segmentado label { padding: 6px 12px; cursor: pointer; font-size: 14px; border-right: 1px solid var(--borde); }
+  .segmentado label:last-child { border-right: 0; }
+  .segmentado input:checked + span { font-weight: 700; color: var(--primario); }
+  .segmentado label:has(input:checked) { background: var(--vec-fondo); }
+  .segmentado label:has(input:focus-visible) { outline: 3px solid var(--foco); outline-offset: -3px; }
+  .pill { border-radius: 999px; padding: 3px 12px; font-size: 13px; font-weight: 600; }
+  .pill.ok { background: var(--bien-fondo); color: var(--bien); }
+  .pill.mal { background: var(--mal-fondo); color: var(--mal); }
+  .pill.aviso { background: var(--aviso-fondo); color: var(--aviso); }
+  .progreso { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .progreso[hidden] { display: none; }
+  progress { flex: 1; max-width: 420px; height: 12px; }
+
+  /* Las 5 columnas: rejilla que se adapta; en pantallas estrechas hay scroll horizontal */
+  #columnas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-top: 14px; align-items: start; }
+  @media (max-width: 1250px) { #columnas { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(300px, 80%); overflow-x: auto; padding-bottom: 8px; } }
+  @media (min-width: 700px) and (max-width: 1250px) { #columnas { grid-auto-columns: 340px; } }
+  .col { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 12px; padding: 12px; box-shadow: var(--sombra); min-width: 0; }
+  .col h3 { margin: 0; font-size: 15px; }
+  .col .que { margin: 4px 0 8px; min-height: 5.4em; }
+  .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; text-transform: uppercase; letter-spacing: .03em; }
+  .b-vec { background: var(--vec-fondo); color: var(--vec); } .b-lex { background: var(--lex-fondo); color: var(--lex); }
+  .b-idx { background: var(--idx-fondo); color: var(--idx); } .b-fus { background: var(--fus-fondo); color: var(--fus); }
+  .b-nada { background: var(--nada-fondo); color: var(--suave); }
+  .b-bien { background: var(--bien-fondo); color: var(--bien); } .b-mal { background: var(--mal-fondo); color: var(--mal); }
+  .estado { border-radius: 8px; padding: 10px; font-size: 14px; }
+  .estado.vacio { border: 1px dashed var(--borde); color: var(--suave); }
+  .estado.cargando { background: var(--nada-fondo); display: flex; align-items: center; gap: 10px; }
+  .estado.error, .estado.nocabe { background: var(--mal-fondo); color: var(--mal); }
+  .estado.nocabe { border-left: 4px solid var(--mal); }
+  .estado.noenc { background: var(--aviso-fondo); color: var(--aviso); border-left: 4px solid var(--aviso); }
+  .spinner { width: 18px; height: 18px; border: 3px solid var(--borde); border-top-color: var(--primario); border-radius: 50%; animation: gira 0.8s linear infinite; flex: none; }
+  @keyframes gira { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+  .respuesta { white-space: pre-wrap; margin: 4px 0 10px; }
+  .cita { background: var(--vec-fondo); color: var(--vec); font-weight: 700; border-radius: 4px; padding: 0 4px; font-size: 13px; }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+  .tile { border: 1px solid var(--borde); border-radius: 8px; padding: 5px 7px; }
+  .tile b { display: block; font-size: 16px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .tile span { font-size: 11px; color: var(--suave); }
+  .tile.mejor { border-color: var(--bien); background: var(--bien-fondo); }
+  .tile.mejor b { color: var(--bien); }
+  .marcas { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; min-height: 0; }
+  .col.gana { border-color: var(--bien); box-shadow: 0 0 0 2px var(--bien-fondo); }
+  .seccion { font-size: 12px; font-weight: 700; color: var(--suave); text-transform: uppercase; margin: 12px 0 4px; }
+  .listas { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+  .lista { border-radius: 8px; padding: 6px; min-width: 0; font-size: 12px; }
+  .lista h5 { margin: 0 0 4px; font-size: 11px; text-transform: uppercase; }
+  .lista ol { margin: 0; padding-left: 18px; }
+  .lista li { overflow-wrap: anywhere; }
+  .l-vec { background: var(--vec-fondo); color: var(--vec); } .l-lex { background: var(--lex-fondo); color: var(--lex); }
+  .l-idx { background: var(--idx-fondo); color: var(--idx); } .l-fus { background: var(--fus-fondo); color: var(--fus); }
+  details.frag { border: 1px solid var(--borde); border-radius: 8px; margin-top: 6px; font-size: 13px; }
+  details.frag summary { cursor: pointer; padding: 6px 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  details.frag p { margin: 0; padding: 0 8px 8px; color: var(--suave); overflow-wrap: anywhere; }
+
+  /* Comparativa: barras simples en CSS */
+  .resumen[hidden] { display: none; }
+  .fila-barra { display: grid; grid-template-columns: 210px 1fr 1fr; gap: 12px; align-items: center; padding: 4px 0; font-size: 13px; }
+  .fila-barra.cab { color: var(--suave); font-size: 12px; font-weight: 700; text-transform: uppercase; }
+  .barra-fondo { background: var(--nada-fondo); border-radius: 6px; height: 22px; position: relative; }
+  .barra-valor { height: 100%; border-radius: 6px; background: var(--primario); opacity: .75; min-width: 2px; }
+  .barra-valor.mejor { background: var(--bien); opacity: 1; }
+  .barra-texto { position: absolute; left: 8px; top: 1px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  @media (max-width: 800px) { .fila-barra { grid-template-columns: 1fr; } .fila-barra.cab { display: none; } }
+
+  /* Documentos */
+  .zona { display: block; border: 2px dashed var(--borde); border-radius: 12px; padding: 22px; text-align: center; cursor: pointer; margin: 10px 0; }
+  .zona.encima, .zona:hover, #archivos:focus-visible + .zona { border-color: var(--primario); background: var(--vec-fondo); }
+  .doc { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--borde); flex-wrap: wrap; }
+  .doc .nombre { flex: 1; min-width: 160px; font-weight: 600; }
+  .doc button { padding: 3px 10px; font-size: 13px; }
+
+  /* Ajustes: panel lateral */
+  #fondo { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); z-index: 10; }
+  #drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(460px, 100%); background: var(--tarjeta); z-index: 11; display: flex; flex-direction: column; box-shadow: -4px 0 20px rgba(0, 0, 0, .3); }
+  #drawer[hidden], #fondo[hidden] { display: none; }
+  .drawer-cab { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--borde); }
+  .drawer-cuerpo { overflow-y: auto; padding: 4px 18px 18px; flex: 1; }
+  .drawer-pie { padding: 12px 18px; border-top: 1px solid var(--borde); display: flex; gap: 10px; }
+  .drawer-cuerpo h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--suave); margin: 18px 0 6px; }
+  .campo { border: 1px solid var(--borde); border-left: 4px solid var(--borde); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+  .campo.distinto { border-left-color: var(--primario); background: var(--vec-fondo); }
+  .campo label { font-weight: 600; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .campo input, .campo textarea { width: 100%; margin: 4px 0; padding: 6px 8px; border: 1px solid var(--borde); border-radius: 6px; background: var(--tarjeta); }
+  .campo .pie { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .campo .pie button { padding: 0 8px; font-size: 12px; }
+  .aviso-caja { background: var(--aviso-fondo); color: var(--aviso); border-radius: 8px; padding: 8px 10px; margin-top: 10px; font-size: 14px; }
+  .aviso-caja[hidden] { display: none; }
 </style>
 </head>
 <body>
 <main>
-  <h1>RAGPRO v2: 5 formas de buscar, una pregunta</h1>
-  <div class="nota">Los 5 fetch() salen a la vez desde el navegador y cada columna se pinta cuando le llega su respuesta.</div>
-
-  <div class="barra">
-    <input type="text" id="pregunta" placeholder="Escribe una pregunta...">
-    <button class="principal" id="preguntar">Preguntar</button>
+  <div class="cabecera">
+    <div>
+      <h1>RAGPRO v2: 5 formas de buscar, una pregunta</h1>
+      <div class="suave">Escribe una pregunta: se lanzan las 5 consultas a la vez y cada columna se rellena sola cuando termina.</div>
+    </div>
+    <button id="abrirAjustes">Ajustes <span id="puntoAjustes" class="badge b-vec" hidden>modificados</span></button>
   </div>
-  <div class="barra">
-    <span class="nota">Ejemplos:</span>
-    <button class="ejemplo" data-p="que levantamiento con barra sirve para desarrollar las nalgas?">sinonimo (nalgas)</button>
-    <button class="ejemplo" data-p="que ejercicio trabaja el serrato?">termino exacto (serrato)</button>
-    <button class="ejemplo" data-p="por que el cielo es azul?">fuera de corpus (quien alucina?)</button>
-  </div>
-  <div class="barra">
-    Fuente:
-    <select id="fuente"><option value="demo">Demo</option><option value="mios">Mis documentos</option><option value="ambos">Ambos</option></select>
-    N (demo):
-    <select id="n"><option>24</option><option>500</option><option>5000</option></select>
-    <span id="indice"></span>
-    <button id="indexar">Indexar</button>
-    <progress id="barra" value="0" max="1" hidden></progress> <span id="progreso"></span>
-  </div>
-  <div class="nota">Indexar (trocear + vectorizar) es un coste que se paga UNA vez por corpus, no por pregunta. Las preguntas ya no lo repiten.</div>
 
-  <div id="columnas"></div>
+  <form class="pregunta" id="formulario">
+    <label class="sr-only" for="pregunta">Pregunta</label>
+    <input type="text" id="pregunta" placeholder="Ej.: que levantamiento con barra sirve para desarrollar las nalgas?" autocomplete="off">
+    <button class="principal" id="preguntar" type="submit">Preguntar</button>
+  </form>
+  <div class="chips" id="chips">
+    <span class="suave">Prueba con:</span>
+    <button type="button" class="chip" data-p="que levantamiento con barra sirve para desarrollar las nalgas?" data-esperado="e09" title="La respuesta dice 'gluteo', la pregunta 'nalgas': solo el significado lo une">Sinonimo: "nalgas"</button>
+    <button type="button" class="chip" data-p="que ejercicio trabaja el serrato?" data-esperado="e08" title="Palabra rara y exacta: las palabras la encuentran mejor que el significado">Termino exacto: "serrato"</button>
+    <button type="button" class="chip" data-p="por que el cielo es azul?" data-esperado="NOENC" title="No esta en el corpus: lo correcto es decir que no hay informacion">Fuera de corpus: "cielo azul"</button>
+    <span class="suave" id="notaChips"></span>
+  </div>
 
-  <details class="panel" open>
-    <summary>Mis documentos (.txt y .md)</summary>
-    <div id="zona">Arrastra aqui archivos o <input type="file" id="archivos" multiple accept=".txt,.md"></div>
-    <div id="mensaje" class="error"></div>
+  <div class="tarjeta">
+    <div class="barra">
+      <div><span class="suave">Corpus </span>
+        <span class="segmentado" role="radiogroup" aria-label="Fuente">
+          <label><input class="sr-only" type="radio" name="fuente" value="demo" checked><span>Demo</span></label>
+          <label><input class="sr-only" type="radio" name="fuente" value="mios"><span>Mis documentos</span></label>
+          <label><input class="sr-only" type="radio" name="fuente" value="ambos"><span>Ambos</span></label>
+        </span></div>
+      <div id="grupoN"><span class="suave">Tamano demo (N) </span>
+        <span class="segmentado" role="radiogroup" aria-label="Tamano del corpus demo">
+          <label><input class="sr-only" type="radio" name="n" value="24" checked><span>24</span></label>
+          <label><input class="sr-only" type="radio" name="n" value="500"><span>500</span></label>
+          <label><input class="sr-only" type="radio" name="n" value="5000"><span>5000</span></label>
+        </span></div>
+      <span id="indice"></span>
+      <button id="indexar" type="button">Indexar</button>
+    </div>
+    <div class="progreso" id="progresoCaja" hidden>
+      <progress id="barra" value="0" max="1"></progress><span id="progreso" aria-live="polite"></span>
+    </div>
+    <div class="suave" style="margin-top:6px">Indexar (trocear + vectorizar con Ollama) es un coste que se paga <b>una vez por corpus</b>, no por pregunta. Las columnas 1A y 1B no lo necesitan.</div>
+  </div>
+
+  <div id="columnas" aria-live="polite"></div>
+
+  <section class="tarjeta resumen" id="resumen" hidden>
+    <h2>Comparativa</h2>
+    <div class="suave">Barras mas cortas = mejor. En verde, la mejor de cada medida.</div>
+    <div id="resumenFilas"></div>
+  </section>
+
+  <section class="tarjeta" id="panelDocs">
+    <h2>Mis documentos</h2>
+    <div class="suave">Sube archivos .txt o .md (max 2 MB cada uno). Cada archivo es un documento. Luego elige "Mis documentos" o "Ambos" como corpus y reindexa.</div>
+    <input class="sr-only" type="file" id="archivos" multiple accept=".txt,.md">
+    <label class="zona" id="zona" for="archivos"><b>Arrastra aqui tus archivos</b> o haz clic para elegirlos<br><span class="suave">.txt y .md, varios a la vez</span></label>
+    <div id="mensaje" role="status"></div>
     <div id="docs"></div>
-  </details>
-
-  <details class="panel">
-    <summary>Ajustes</summary>
-    <div id="aviso"></div>
-    <div id="ajustes"></div>
-    <button class="principal" id="guardar">Guardar</button>
-    <button id="restaurar">Restaurar valores por defecto</button>
-  </details>
+    <div class="barra" style="margin-top:8px"><button id="indexarMios" type="button">Indexar mis documentos</button>
+      <span class="suave">Cambia el corpus a "Mis documentos" y lo indexa. Se paga una vez.</span></div>
+  </section>
 </main>
 
-<script>
-var ENFOQUES = [["1a", "1A · Todo el corpus en el prompt"], ["1b", "1B · Indice local (dict)"],
-                ["vector", "2 · Vector (sqlite-vec)"], ["lexico", "2 · Lexico (FTS5)"], ["hibrido", "2 · Hibrido (RRF)"]];
+<div id="fondo" hidden></div>
+<aside id="drawer" role="dialog" aria-label="Ajustes" hidden>
+  <div class="drawer-cab"><h2>Ajustes</h2><button id="cerrarAjustes" type="button">Cerrar (Esc)</button></div>
+  <div class="drawer-cuerpo">
+    <div class="aviso-caja" id="avisoAjustes" hidden></div>
+    <div id="ajustes"></div>
+  </div>
+  <div class="drawer-pie">
+    <button class="principal" id="guardar" type="button">Guardar</button>
+    <button id="restaurar" type="button">Restaurar todo</button>
+  </div>
+</aside>
 
-// clave: [etiqueta, que afecta, tipo]. Los valores por defecto los manda el servidor.
-var AYUDA = {
-  top_k: ["TOP_K", "cuantos fragmentos recibe el modelo; mas = mas tokens y mas ruido", "number"],
-  fragmento: ["Tamano de fragmento", "caracteres por fragmento; cambiarlo obliga a reindexar", "number"],
-  solape: ["Solape", "caracteres que se repiten entre fragmentos vecinos; cambiarlo obliga a reindexar", "number"],
-  rrf: ["Constante RRF", "suaviza la fusion: mas alta = pesa menos la posicion exacta", "number"],
-  umbral: ["Umbral de similitud", "el vector descarta fragmentos con similitud menor (0 a 1); 0 = sin umbral", "number"],
-  modelo_llm: ["Modelo LLM", "el que redacta la respuesta (por defecto, el del .env)", "text"],
-  modelo_emb: ["Modelo de embeddings", "el que vectoriza (Ollama); cambiarlo obliga a reindexar", "text"],
-  temperatura: ["Temperatura", "0 = respuestas estables; mas alta = mas variadas", "number"],
-  ventana: ["Ventana maxima (tokens)", "si el corpus estimado la supera, 1A dice 'no cabe' y no llama al modelo", "number"],
-  sistema: ["Prompt de sistema", "las instrucciones fijas del modelo (aqui se pide citar ids entre corchetes)", "textarea"]
-};
+<script>
+// ---------- Datos fijos de la pantalla ----------
+// Las 5 fases: titulo, que hace, y de que tipo de busqueda es (texto del badge + color)
+var ENFOQUES = [
+  { clave: "1a", titulo: "1A · Todo en el prompt", tipos: [["sin busqueda", "nada"]],
+    que: "Pega TODOS los documentos en el prompt. Sin busqueda: lo mas simple, pero crece con el corpus." },
+  { clave: "1b", titulo: "1B · Indice de palabras a mano", tipos: [["palabras exactas", "idx"]],
+    que: "Un dict palabra a documentos, escrito a mano. Solo el top-k llega al prompt. No entiende sinonimos." },
+  { clave: "vector", titulo: "2 · Vectores (sqlite-vec)", tipos: [["significado", "vec"]],
+    que: "Compara el significado de la pregunta con el de cada fragmento. Entiende sinonimos, falla con terminos exactos." },
+  { clave: "lexico", titulo: "2 · Palabras (FTS5)", tipos: [["palabras (BM25)", "lex"]],
+    que: "El indice de palabras de SQLite con ranking BM25. Acierta con terminos exactos, no con sinonimos." },
+  { clave: "hibrido", titulo: "2 · Hibrido (RRF)", tipos: [["significado", "vec"], ["palabras", "lex"]],
+    que: "Vectores + palabras fusionados por posicion (RRF): acierta en los dos casos." }
+];
+// Color por buscador (para las listas y los fragmentos)
+var COLOR_LISTA = { "vector": "vec", "lexico": "lex", "indice local": "idx", "fusion RRF": "fus" };
+
+// Ajustes agrupados en secciones. "reindexar": cambiarlo obliga a reconstruir el indice.
+var SECCIONES = [
+  ["Busqueda", [
+    { clave: "top_k", etiqueta: "TOP_K", tipo: "number", ayuda: "Cuantos fragmentos recibe el modelo. Mas = mas tokens y mas ruido." },
+    { clave: "rrf", etiqueta: "Constante RRF", tipo: "number", ayuda: "Suaviza la fusion del hibrido: mas alta = pesa menos la posicion exacta." },
+    { clave: "umbral", etiqueta: "Umbral de similitud (vector)", tipo: "number", ayuda: "El vector descarta fragmentos con similitud menor (0 a 1). 0 = sin umbral." }]],
+  ["Fragmentos", [
+    { clave: "fragmento", etiqueta: "Tamano de fragmento", tipo: "number", reindexar: true, ayuda: "Caracteres por fragmento. Pequenos = mas precisos pero con menos contexto." },
+    { clave: "solape", etiqueta: "Solape", tipo: "number", reindexar: true, ayuda: "Caracteres que se repiten entre fragmentos vecinos, para no cortar ideas." }]],
+  ["Modelo", [
+    { clave: "modelo_llm", etiqueta: "Modelo LLM", tipo: "text", ayuda: "El que redacta la respuesta (por defecto, el del .env)." },
+    { clave: "modelo_emb", etiqueta: "Modelo de embeddings", tipo: "text", reindexar: true, ayuda: "El que vectoriza, en Ollama. Cambiarlo invalida los vectores." },
+    { clave: "temperatura", etiqueta: "Temperatura", tipo: "number", ayuda: "0 = respuestas estables; mas alta = mas variadas." },
+    { clave: "ventana", etiqueta: "Ventana maxima (tokens)", tipo: "number", ayuda: "Si el corpus estimado la supera, 1A dice 'no cabe' y no llama al modelo." }]],
+  ["Prompt", [
+    { clave: "sistema", etiqueta: "Prompt de sistema", tipo: "textarea", ayuda: "Las instrucciones fijas del modelo (por defecto pide citar ids entre corchetes)." }]]
+];
 
 var $ = function (id) { return document.getElementById(id); };
-function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
-function api(ruta, datos) {  // fetch de ida y vuelta con JSON; si hay "error" lanza excepcion
+function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
+function api(ruta, datos) {  // fetch de ida y vuelta con JSON; si el servidor devuelve "error" lanza excepcion
   var opciones = datos === undefined ? {} : { method: "POST", body: JSON.stringify(datos) };
   return fetch(ruta, opciones).then(function (r) { return r.json(); }).then(function (j) {
     if (j.error) throw new Error(j.error);
     return j;
   });
 }
-function corpus() { return { fuente: $("fuente").value, n: $("n").value }; }
+function valorDe(nombre) { return document.querySelector("input[name=" + nombre + "]:checked").value; }
+function corpus() { return { fuente: valorDe("fuente"), n: valorDe("n") }; }
 
 // ---------- Las 5 columnas ----------
-var columnas = {}, hayPrimera = false;
+var columnas = {};      // clave -> { caja, cuerpo, marcas, tiles, reloj, r, ms }
+var esperado = null;    // id que debe citar la respuesta ("NOENC" = debe decir que no hay info); solo en los ejemplos
+var corrida = 0;        // numero de pregunta: una respuesta vieja no pisa a una pregunta nueva
 
-function pintarColumna(clave, r, ms) {
-  var c = columnas[clave], html = "";
-  clearInterval(c.reloj);
-  if (r.error === "sin_indice") {
-    html = '<p class="error">Falta el indice de esta fuente.</p><button data-indexar>Indexar ahora</button>';
-  } else if (r.error) {
-    html = '<p class="error">' + esc(r.error) + "</p>";
-  } else if (r.no_cabe) {
-    html = '<p class="error"><b>No cabe</b> (~' + r.tokens_entrada + " tokens). No se llamo al modelo.</p>";
-  } else {
-    html = '<div class="respuesta">' + esc(r.texto) + '</div><div class="metricas">' + ms + " ms · " +
-      r.tokens_entrada + " tokens entrada · $" + r.coste.toFixed(5) + "</div>";
-    if (r.n_docs) html += '<div class="listas">Recupero: <b>los ' + r.n_docs + " documentos</b> (todo el corpus)</div>";
-    for (var nombre in r.listas || {}) {
-      html += '<div class="listas"><b>' + nombre + ":</b> " + (r.listas[nombre].join(", ") || "(nada)") + "</div>";
-    }
-    if (r.fragmentos) {
-      html += "<details><summary>Entraron al prompt (" + r.fragmentos.length + ")</summary>";
-      r.fragmentos.forEach(function (f) { html += '<div class="frag"><b>[' + esc(f.id) + "]</b> " + esc(f.texto) + "</div>"; });
-      html += "</details>";
-    }
-    if (!hayPrimera) {  // el primero que llega con respuesta
-      hayPrimera = true;
-      c.caja.classList.add("primera");
-      c.caja.querySelector("h3").innerHTML += ' <span class="badge">primera en terminar</span>';
-    }
+function crearColumnas() {
+  ENFOQUES.forEach(function (e) {
+    var badges = e.tipos.map(function (t) { return '<span class="badge b-' + t[1] + '">' + t[0] + "</span>"; }).join("");
+    var caja = document.createElement("section");
+    caja.className = "col";
+    caja.innerHTML = "<h3>" + e.titulo + '</h3><div class="que suave">' + e.que + '</div><div class="badges">' + badges +
+      '</div><div class="marcas"></div><div class="cuerpo"></div>';
+    $("columnas").appendChild(caja);
+    columnas[e.clave] = { caja: caja, cuerpo: caja.querySelector(".cuerpo"), marcas: caja.querySelector(".marcas"), r: null };
+    pintarVacio(columnas[e.clave]);
+  });
+}
+
+function pintarVacio(c) {
+  c.cuerpo.innerHTML = '<div class="estado vacio">Escribe una pregunta arriba o pulsa un ejemplo. Aqui aparecera la respuesta y lo que recupero.</div>';
+}
+
+function pintarCargando(c, inicio) {
+  c.cuerpo.innerHTML = '<div class="estado cargando"><span class="spinner"></span><span>Esperando... <b class="seg">0.0</b> s</span></div>';
+  var contador = c.cuerpo.querySelector(".seg");
+  c.reloj = setInterval(function () { contador.textContent = ((Date.now() - inicio) / 1000).toFixed(1); }, 100);
+}
+
+// Resalta las citas [e09] de la respuesta
+function htmlRespuesta(texto) {
+  return esc(texto).replace(/\[([\w\-. ]+)\]/g, '<span class="cita">[$1]</span>');
+}
+
+// Una lista de ids a la izquierda, otra a la derecha...: asi se ve de donde viene cada resultado
+function htmlListas(listas) {
+  var html = '<div class="seccion">Que recupero (ids por buscador)</div><div class="listas">';
+  for (var nombre in listas) {
+    html += '<div class="lista l-' + COLOR_LISTA[nombre] + '"><h5>' + nombre + "</h5>" +
+      (listas[nombre].length === 0 ? "(nada)" : "<ol>" + listas[nombre].map(function (x) { return "<li>" + esc(x.id || x) + "</li>"; }).join("") + "</ol>") + "</div>";
   }
-  c.cuerpo.innerHTML = html;
+  return html + "</div>";
+}
+
+// Clave de un resultado: el rowid del fragmento (o el id si es la fase 1B, que trabaja con documentos)
+function claveDe(x) { return typeof x === "string" ? x : x.rowid; }
+
+// Tarjetas plegables: id, de que buscador vino y en que puesto, y el texto
+function htmlFragmentos(r) {
+  var html = '<div class="seccion">Entraron al prompt (' + r.fragmentos.length + ")</div>";
+  r.fragmentos.forEach(function (f, i) {
+    var k = f.rowid !== undefined ? f.rowid : f.id, origen = "";
+    for (var nombre in r.listas) {
+      var puesto = r.listas[nombre].map(claveDe).indexOf(k) + 1;
+      if (puesto > 0 && nombre !== "fusion RRF") origen += '<span class="badge b-' + COLOR_LISTA[nombre] + '">' + nombre + " #" + puesto + "</span>";
+    }
+    html += '<details class="frag"><summary><b>' + (i + 1) + ". " + esc(f.id) + "</b>" + origen + "</summary><p>" + esc(f.texto) + "</p></details>";
+  });
+  return html;
+}
+
+function pintarResultado(c, r, ms) {
+  clearInterval(c.reloj);
+  c.r = r; c.ms = ms;
+  c.tiles = null;
+  if (r.error === "sin_indice") {
+    c.cuerpo.innerHTML = '<div class="estado error"><b>Falta el indice de este corpus.</b><br>Esta fase busca en un indice .sqlite.<br><br><button data-indexar type="button">Indexar ahora</button></div>';
+  } else if (r.error) {
+    c.cuerpo.innerHTML = '<div class="estado error"><b>Error</b><br>' + esc(r.error) + "</div>";
+  } else if (r.no_cabe) {
+    c.cuerpo.innerHTML = '<div class="estado nocabe"><b>No cabe</b> (~' + r.tokens_entrada.toLocaleString() + " tokens).<br>Supera la ventana del modelo: no se llamo al modelo.</div>";
+  } else {
+    var sinInfo = /NO ENCONTRADO/i.test(r.texto);
+    var html = sinInfo ? '<div class="estado noenc"><b>NO ENCONTRADO</b><br>El modelo dice que el contexto no tiene la informacion.</div>' : "";
+    html += (sinInfo ? '<div class="seccion">Respuesta literal</div>' : "") + '<div class="respuesta">' + htmlRespuesta(r.texto) + '</div><div class="tiles"></div>';
+    if (r.n_docs) html += '<div class="seccion">Que recupero</div><div>Los <b>' + r.n_docs + "</b> documentos: todo el corpus.</div>";
+    if (r.listas) html += htmlListas(r.listas);
+    if (r.fragmentos) html += htmlFragmentos(r);
+    c.cuerpo.innerHTML = html;
+    c.tiles = c.cuerpo.querySelector(".tiles");
+  }
+}
+
+function acierta(c) {  // null = no hay referencia (pregunta libre)
+  if (!esperado || !c.r || c.r.error || c.r.no_cabe) return null;
+  return esperado === "NOENC" ? /NO ENCONTRADO/i.test(c.r.texto) : c.r.texto.indexOf("[" + esperado + "]") >= 0;
+}
+
+// Compara las columnas ya terminadas: la mas rapida, la de menos tokens, y la que acierta
+function marcarMejores() {
+  var rapida = null, barata = null, listas = [];
+  for (var nombre in columnas) {
+    var c = columnas[nombre];
+    if (!c.r || c.r.error || c.r.no_cabe) continue;
+    listas.push(c);
+    if (!rapida || c.ms < rapida.ms) rapida = c;
+    if (!barata || c.r.tokens_entrada < barata.r.tokens_entrada) barata = c;
+  }
+  listas.forEach(function (c) {
+    var ok = acierta(c);
+    c.tiles.innerHTML = tile(c.ms.toLocaleString() + " ms", "tiempo", c === rapida) +
+      tile(c.r.tokens_entrada.toLocaleString(), "tokens de entrada", c === barata) + tile("$" + c.r.coste.toFixed(5), "coste", false);
+    c.marcas.innerHTML = (c === rapida ? '<span class="badge b-bien">mas rapida</span>' : "") +
+      (c === barata ? '<span class="badge b-bien">menos tokens</span>' : "") +
+      (ok === true ? '<span class="badge b-bien">acierta</span>' : "") + (ok === false ? '<span class="badge b-mal">no acierta</span>' : "");
+    c.caja.classList.toggle("gana", ok === true);
+  });
+  pintarResumen(listas, rapida, barata);
+}
+function tile(valor, nombre, mejor) { return '<div class="tile' + (mejor ? " mejor" : "") + '"><b>' + valor + "</b><span>" + nombre + "</span></div>"; }
+
+// Dos barras por fase (ms y tokens), proporcionales al valor mas alto
+function pintarResumen(listas, rapida, barata) {
+  $("resumen").hidden = listas.length === 0;
+  var maxMs = Math.max.apply(null, listas.map(function (c) { return c.ms; }));
+  var maxTok = Math.max.apply(null, listas.map(function (c) { return c.r.tokens_entrada; }));
+  var html = '<div class="fila-barra cab"><span>Fase</span><span>Tiempo (ms)</span><span>Tokens de entrada</span></div>';
+  ENFOQUES.forEach(function (e) {
+    var c = columnas[e.clave];
+    var estado = !c.r ? "esperando..." : c.r.no_cabe ? "no cabe (~" + c.r.tokens_entrada.toLocaleString() + " tokens)" : c.r.error ? "error" : null;
+    html += '<div class="fila-barra"><b>' + e.titulo + "</b>" + (estado ? '<span class="suave">' + estado + "</span><span></span>" :
+      barra(c.ms, maxMs, c === rapida, c.ms + " ms") + barra(c.r.tokens_entrada, maxTok, c === barata, c.r.tokens_entrada.toLocaleString())) + "</div>";
+  });
+  $("resumenFilas").innerHTML = html;
+}
+function barra(valor, maximo, mejor, texto) {
+  return '<div class="barra-fondo"><div class="barra-valor' + (mejor ? " mejor" : "") + '" style="width:' + Math.max(1, valor / maximo * 100) +
+    '%"></div><span class="barra-texto">' + texto + "</span></div>";
 }
 
 function preguntar(texto) {
   if (texto.trim() === "") return;
-  hayPrimera = false;
-  $("columnas").innerHTML = "";
+  var esta = ++corrida;
+  $("resumen").hidden = true;
   ENFOQUES.forEach(function (e) {
-    var caja = document.createElement("div");
-    caja.className = "col";
-    caja.innerHTML = "<h3>" + e[1] + '</h3><div class="metricas reloj">0 ms...</div><div class="cuerpo"></div>';
-    $("columnas").appendChild(caja);
-    var inicio = Date.now();
-    var c = columnas[e[0]] = { caja: caja, cuerpo: caja.querySelector(".cuerpo") };
-    c.reloj = setInterval(function () { caja.querySelector(".reloj").textContent = (Date.now() - inicio) + " ms (esperando)..."; }, 100);
-    var datos = Object.assign({ enfoque: e[0], pregunta: texto }, corpus());
+    var c = columnas[e.clave], inicio = Date.now();
+    clearInterval(c.reloj);
+    c.r = null; c.marcas.innerHTML = ""; c.caja.classList.remove("gana");
+    pintarCargando(c, inicio);
+    var datos = Object.assign({ enfoque: e.clave, pregunta: texto }, corpus());
     // Cada fetch pinta SU columna al terminar. No hay Promise.all: nadie espera a nadie.
     api("/api/preguntar", datos)
-      .then(function (r) { caja.querySelector(".reloj").remove(); pintarColumna(e[0], r, Date.now() - inicio); })
-      .catch(function (err) { caja.querySelector(".reloj").remove(); pintarColumna(e[0], { error: err.message }, 0); });
+      .catch(function (err) { return { error: err.message }; })
+      .then(function (r) {
+        if (esta !== corrida) return;  // ya se hizo otra pregunta
+        pintarResultado(c, r, Date.now() - inicio);
+        marcarMejores();
+      });
   });
 }
 
-$("preguntar").onclick = function () { preguntar($("pregunta").value); };
-$("pregunta").onkeydown = function (e) { if (e.key === "Enter") preguntar($("pregunta").value); };
-document.querySelectorAll(".ejemplo").forEach(function (b) {
-  b.onclick = function () { $("pregunta").value = b.dataset.p; preguntar(b.dataset.p); };
-});
+$("formulario").onsubmit = function (e) { e.preventDefault(); preguntar($("pregunta").value); };
+$("pregunta").oninput = function () { esperado = null; };  // si editas la pregunta, ya no hay "respuesta correcta" conocida
+$("chips").onclick = function (e) {
+  if (!e.target.dataset.p) return;
+  $("pregunta").value = e.target.dataset.p;
+  preguntar(e.target.dataset.p);
+  esperado = valorDe("fuente") === "mios" ? null : e.target.dataset.esperado;  // los ejemplos hablan del corpus demo
+};
 $("columnas").onclick = function (e) { if (e.target.dataset.indexar !== undefined) indexar(); };
 
-// ---------- Estado: indice, documentos y ajustes ----------
-var ultimo = null;
+// ---------- Estado del indice y documentos ----------
+var ultimo = null;   // ultimo /api/estado
+
 function refrescar() {
-  return api("/api/estado?fuente=" + $("fuente").value + "&n=" + $("n").value).then(function (e) {
+  var c = corpus();
+  $("grupoN").hidden = c.fuente === "mios";
+  $("notaChips").textContent = c.fuente === "mios" ? "(los ejemplos son del corpus demo: pregunta sobre tus documentos)" : "";
+  return api("/api/estado?fuente=" + c.fuente + "&n=" + c.n).then(function (e) {
     ultimo = e;
-    var i = e.indice;
-    $("indice").innerHTML = !i.existe ? "<b>sin indice</b>" : (i.desactualizado ?
-      '<b class="error">indice DESACTUALIZADO: reindexa</b>' : "indice listo") +
-      (i.existe && i.fecha !== "-" ? " (" + i.fragmentos + " fragmentos, tardo " + i.segundos + " s)" : "");
-    $("indexar").textContent = i.existe ? "Reindexar" : "Indexar";
-    $("docs").innerHTML = e.docs.length === 0 ? '<span class="nota">Aun no hay documentos subidos.</span>' : e.docs.map(function (d, k) {
-      return esc(d.id) + ' <span class="nota">(' + d.fragmentos + " fragmentos, " + esc(e.archivos[k]) + ')</span> <button data-borrar="' +
-        esc(e.archivos[k]) + '">borrar</button><br>';
-    }).join("");
-    if (!document.activeElement || !document.activeElement.closest("#ajustes")) pintarAjustes(e);
+    pintarIndice(e.indice);
+    pintarDocs(e);
+    pintarAjustesSiHaceFalta();
+    marcarAjustesModificados();
   });
 }
 
-function pintarAjustes(e) {
-  $("ajustes").innerHTML = "";
-  for (var clave in AYUDA) {
-    var a = AYUDA[clave], fila = document.createElement("div");
-    fila.className = "fila";
-    var campo = a[2] === "textarea" ? '<textarea rows="4" data-clave="' + clave + '"></textarea>' :
-      '<input type="' + a[2] + '" step="any" data-clave="' + clave + '">';
-    fila.innerHTML = "<label><b>" + a[0] + '</b><br><span class="nota">defecto: ' + esc(a[2] === "textarea" ? "(ver abajo)" : e.defecto[clave]) +
-      "</span></label><div>" + campo + '<div class="nota">' + a[1] + "</div></div>";
-    fila.querySelector("[data-clave]").value = e.ajustes[clave];
-    $("ajustes").appendChild(fila);
-  }
+function pintarIndice(i) {
+  var texto = !i.existe ? '<span class="pill mal">Sin indice</span>' :
+    i.desactualizado ? '<span class="pill aviso">Indice desactualizado: reindexa</span>' :
+    '<span class="pill ok">Indice listo' + (i.fecha !== "-" ? " · " + i.fragmentos + " fragmentos · " + i.segundos + " s" : "") + "</span>";
+  $("indice").innerHTML = texto;
+  $("indexar").textContent = i.existe ? "Reindexar" : "Indexar";
 }
 
-function guardarAjustes(valores) {
-  return api("/api/ajustes", valores).then(refrescar).then(function () {
-    $("aviso").innerHTML = ultimo.indice.desactualizado ? '<div class="aviso">Cambiaste fragmento, solape o embeddings: el indice esta desactualizado, pulsa Reindexar.</div>' : "";
-  }).catch(function (err) { $("aviso").innerHTML = '<div class="aviso">' + esc(err.message) + "</div>"; });
+function pintarDocs(e) {
+  $("docs").innerHTML = e.docs.length === 0 ? '<div class="suave">Aun no hay documentos subidos.</div>' : e.docs.map(function (d) {
+    var archivo = e.archivos.filter(function (a) { return a.replace(/\.(txt|md)$/, "") === d.id; })[0];
+    return '<div class="doc"><span class="nombre">' + esc(archivo) + '</span><span class="badge b-nada">' + d.fragmentos +
+      ' fragmentos</span><button type="button" data-borrar="' + esc(archivo) + '">Borrar</button></div>';
+  }).join("");
 }
-$("guardar").onclick = function () {
-  var valores = {};
-  document.querySelectorAll("#ajustes [data-clave]").forEach(function (c) { valores[c.dataset.clave] = c.value; });
-  guardarAjustes(valores);
+
+$("docs").onclick = function (e) {
+  if (e.target.dataset.borrar) api("/api/borrar", { nombre: e.target.dataset.borrar }).then(refrescar);
 };
-$("restaurar").onclick = function () { guardarAjustes(ultimo.defecto).then(function () { pintarAjustes(ultimo); }); };
-$("fuente").onchange = $("n").onchange = refrescar;
+document.querySelectorAll("input[name=fuente], input[name=n]").forEach(function (r) { r.onchange = refrescar; });
 
-// ---------- Subir, borrar e indexar ----------
+// ---------- Subir, indexar ----------
 function subir(lista) {
   $("mensaje").textContent = "";
+  var errores = [], subidos = 0;
   var subidas = Array.from(lista).map(function (f) {
     return f.text().then(function (texto) { return api("/api/subir", { nombre: f.name, texto: texto }); })
-      .catch(function (err) { $("mensaje").textContent += err.message + " "; });
+      .then(function () { subidos++; })
+      .catch(function (err) { errores.push(err.message); });
   });
-  Promise.all(subidas).then(refrescar);
+  Promise.all(subidas).then(function () {
+    $("mensaje").innerHTML = (subidos ? '<span class="pill ok">' + subidos + " subidos: ahora reindexa</span> " : "") +
+      errores.map(function (m) { return '<span class="pill mal">' + esc(m) + "</span> "; }).join("");
+    refrescar();
+  });
 }
 $("archivos").onchange = function () { subir(this.files); this.value = ""; };
 $("zona").ondragover = function (e) { e.preventDefault(); this.classList.add("encima"); };
 $("zona").ondragleave = function () { this.classList.remove("encima"); };
 $("zona").ondrop = function (e) { e.preventDefault(); this.classList.remove("encima"); subir(e.dataTransfer.files); };
-$("docs").onclick = function (e) {
-  if (e.target.dataset.borrar) api("/api/borrar", { nombre: e.target.dataset.borrar }).then(refrescar);
-};
 
 function indexar() {
-  api("/api/indexar", corpus()).then(vigilar).catch(function (err) { $("progreso").textContent = err.message; });
+  $("indexar").disabled = true;
+  api("/api/indexar", corpus()).then(vigilar).catch(function (err) {
+    $("indexar").disabled = false;
+    $("progresoCaja").hidden = false;
+    $("progreso").textContent = err.message;
+  });
 }
 $("indexar").onclick = indexar;
+$("indexarMios").onclick = function () {
+  document.querySelector("input[name=fuente][value=mios]").checked = true;
+  refrescar().then(indexar);
+};
 
 function vigilar() {  // pregunta /api/progreso cada medio segundo hasta que termine
   var inicio = Date.now();
-  $("barra").hidden = false;
+  $("progresoCaja").hidden = false;
   var reloj = setInterval(function () {
     api("/api/progreso").then(function (p) {
+      var seg = ((Date.now() - inicio) / 1000).toFixed(1);
       $("barra").max = p.total || 1;
       $("barra").value = p.hechos;
-      $("progreso").textContent = p.hechos + "/" + p.total + " fragmentos · " + ((Date.now() - inicio) / 1000).toFixed(0) + " s";
-      if (!p.activo) {
-        clearInterval(reloj);
-        $("barra").hidden = true;
-        $("progreso").textContent = p.error ? "error: " + p.error : "listo en " + ((Date.now() - inicio) / 1000).toFixed(1) + " s";
-        $("aviso").innerHTML = "";
-        refrescar();
-      }
+      $("progreso").textContent = p.hechos + "/" + p.total + " fragmentos · " + seg + " s";
+      if (p.activo) return;
+      clearInterval(reloj);
+      $("indexar").disabled = false;
+      $("progreso").textContent = p.error ? "Error: " + p.error : "Listo: " + p.total + " fragmentos en " + seg + " s (se paga una vez)";
+      $("avisoAjustes").hidden = true;
+      refrescar();
     });
   }, 500);
 }
 
+// ---------- Ajustes (panel lateral) ----------
+function pintarAjustes() {
+  $("ajustes").innerHTML = SECCIONES.map(function (seccion) {
+    return "<h3>" + seccion[0] + "</h3>" + seccion[1].map(function (a) {
+      var campo = a.tipo === "textarea" ? '<textarea rows="5" id="aj_' + a.clave + '"></textarea>' :
+        '<input type="' + a.tipo + '" step="any" id="aj_' + a.clave + '">';
+      return '<div class="campo" id="campo_' + a.clave + '"><label for="aj_' + a.clave + '">' + a.etiqueta +
+        '<span class="badge b-nada" hidden data-tag="mod">modificado</span>' +
+        (a.reindexar ? '<span class="badge b-lex" title="Si lo cambias hay que reindexar">obliga a reindexar</span>' : "") +
+        "</label>" + campo + '<div class="suave">' + a.ayuda + '</div><div class="pie suave"><span data-defecto></span>' +
+        '<button type="button" data-restaurar="' + a.clave + '">Restaurar</button></div></div>';
+    }).join("");
+  }).join("");
+}
+function camposAjuste() { return [].concat.apply([], SECCIONES.map(function (s) { return s[1]; })); }
+
+function pintarAjustesSiHaceFalta() {  // solo rellena los campos si el panel no se esta editando
+  if (!$("drawer").hidden) return;
+  camposAjuste().forEach(function (a) {
+    $("aj_" + a.clave).value = ultimo.ajustes[a.clave];
+    $("campo_" + a.clave).querySelector("[data-defecto]").textContent = "Defecto: " + (a.tipo === "textarea" ? "ver Restaurar" : ultimo.defecto[a.clave]);
+  });
+}
+
+// Resalta los campos distintos del defecto y avisa en el boton si hay alguno
+function marcarAjustesModificados() {
+  var alguno = false;
+  camposAjuste().forEach(function (a) {
+    var distinto = String($("aj_" + a.clave).value) !== String(ultimo.defecto[a.clave]);
+    $("campo_" + a.clave).classList.toggle("distinto", distinto);
+    $("campo_" + a.clave).querySelector("[data-tag=mod]").hidden = !distinto;
+    alguno = alguno || distinto;
+  });
+  $("puntoAjustes").hidden = !alguno;
+}
+
+function abrirAjustes() {
+  $("fondo").hidden = $("drawer").hidden = false;
+  camposAjuste().forEach(function (a) { $("aj_" + a.clave).value = ultimo.ajustes[a.clave]; });
+  marcarAjustesModificados();
+  $("cerrarAjustes").focus();
+}
+function cerrarAjustes() { $("fondo").hidden = $("drawer").hidden = true; $("abrirAjustes").focus(); }
+
+function guardarAjustes(valores) {
+  return api("/api/ajustes", valores).then(refrescar).then(function () {
+    camposAjuste().forEach(function (a) { $("aj_" + a.clave).value = ultimo.ajustes[a.clave]; });
+    marcarAjustesModificados();
+    var caja = $("avisoAjustes");
+    caja.hidden = !ultimo.indice.desactualizado;
+    caja.textContent = "Cambiaste fragmento, solape o embeddings: el indice esta desactualizado. Cierra este panel y pulsa Reindexar.";
+  }).catch(function (err) { $("avisoAjustes").hidden = false; $("avisoAjustes").textContent = err.message; });
+}
+
+$("abrirAjustes").onclick = abrirAjustes;
+$("cerrarAjustes").onclick = $("fondo").onclick = cerrarAjustes;
+document.onkeydown = function (e) { if (e.key === "Escape" && !$("drawer").hidden) cerrarAjustes(); };
+$("ajustes").oninput = marcarAjustesModificados;
+$("ajustes").onclick = function (e) {  // "Restaurar" de un solo campo: pone su valor por defecto en el formulario
+  var campo = e.target.dataset.restaurar;
+  if (campo) { $("aj_" + campo).value = ultimo.defecto[campo]; marcarAjustesModificados(); }
+};
+$("guardar").onclick = function () {
+  var valores = {};
+  camposAjuste().forEach(function (a) { valores[a.clave] = $("aj_" + a.clave).value; });
+  guardarAjustes(valores);
+};
+$("restaurar").onclick = function () { guardarAjustes(ultimo.defecto); };
+
+crearColumnas();
+pintarAjustes();
 refrescar();
 </script>
 </body>
