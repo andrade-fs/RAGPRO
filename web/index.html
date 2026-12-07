@@ -97,7 +97,8 @@
   .listas { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 6px; }
   .lista { border-radius: 8px; padding: 6px; min-width: 0; font-size: 12px; }
   .lista h5 { margin: 0 0 4px; font-size: 11px; text-transform: uppercase; }
-  .lista ol { margin: 0; padding-left: 16px; }
+  .lista ol { margin: 0; padding-left: 16px; max-height: 11em; overflow-y: auto; }
+  .lista li.elegido { font-weight: 800; text-decoration: underline; }
   .lista li { overflow-wrap: anywhere; }
   .l-vec { background: var(--vec-fondo); color: var(--vec); } .l-lex { background: var(--lex-fondo); color: var(--lex); }
   .l-idx { background: var(--idx-fondo); color: var(--idx); } .l-fus { background: var(--fus-fondo); color: var(--fus); }
@@ -190,7 +191,7 @@
 
   <section class="tarjeta resumen" id="resumen" hidden>
     <h2>Comparativa</h2>
-    <div class="suave">Barras mas cortas = mejor. En verde, la mejor de cada medida.</div>
+    <div class="suave">Barras mas cortas = mejor. En verde, la mejor de cada medida si le saca mas de un 10% a la siguiente.</div>
     <div id="resumenFilas"></div>
   </section>
 
@@ -232,7 +233,7 @@ var ENFOQUES = [
   { clave: "lexico", titulo: "2 · Palabras (FTS5)", tipos: [["palabras (BM25)", "lex"]],
     que: "El indice de palabras de SQLite con ranking BM25. Acierta con terminos exactos, no con sinonimos." },
   { clave: "hibrido", titulo: "2 · Hibrido (RRF)", tipos: [["significado", "vec"], ["palabras", "lex"]],
-    que: "Vectores + palabras fusionados por posicion (RRF): acierta en los dos casos." }
+    que: "Vectores + palabras fusionados por posicion (RRF): suele acertar donde una sola falla." }
 ];
 // Color por buscador (para las listas y los fragmentos)
 var COLOR_LISTA = { "vector": "vec", "lexico": "lex", "indice local": "idx", "fusion RRF": "fus" };
@@ -241,6 +242,7 @@ var COLOR_LISTA = { "vector": "vec", "lexico": "lex", "indice local": "idx", "fu
 var SECCIONES = [
   ["Busqueda", [
     { clave: "top_k", etiqueta: "TOP_K", tipo: "number", ayuda: "Cuantos fragmentos recibe el modelo. Mas = mas tokens y mas ruido." },
+    { clave: "candidatos", etiqueta: "Candidatos (hibrido)", tipo: "number", ayuda: "Cuantos resultados pide cada buscador antes de mezclar; mas candidatos = el RRF tiene mas de donde elegir." },
     { clave: "rrf", etiqueta: "Constante RRF", tipo: "number", ayuda: "Suaviza la fusion del hibrido: mas alta = pesa menos la posicion exacta." },
     { clave: "umbral", etiqueta: "Umbral de similitud (vector)", tipo: "number", ayuda: "El vector descarta fragmentos con similitud menor (0 a 1). 0 = sin umbral." }]],
   ["Fragmentos", [
@@ -300,14 +302,22 @@ function htmlRespuesta(texto) {
   return esc(texto).replace(/\[([\w\-. ]+)\]/g, '<span class="cita">[$1]</span>');
 }
 
-// Una lista de ids a la izquierda, otra a la derecha...: asi se ve de donde viene cada resultado
+// Una lista de ids a la izquierda, otra a la derecha...: asi se ve de donde viene cada resultado.
+// En el hibrido, cada lista dice cuantos candidatos aporto y marca en negrita los que llegaron a la fusion.
 function htmlListas(listas) {
   var html = '<div class="seccion">Que recupero (ids por buscador)</div><div class="listas">';
+  var elegidos = (listas["fusion RRF"] || []).map(claveDe);
   for (var nombre in listas) {
-    html += '<div class="lista l-' + COLOR_LISTA[nombre] + '"><h5>' + nombre + "</h5>" +
-      (listas[nombre].length === 0 ? "(nada)" : "<ol>" + listas[nombre].map(function (x) { return "<li>" + esc(x.id || x) + "</li>"; }).join("") + "</ol>") + "</div>";
+    var items = listas[nombre].map(function (x) {
+      var elegido = nombre !== "fusion RRF" && elegidos.indexOf(claveDe(x)) >= 0;
+      return "<li" + (elegido ? ' class="elegido"' : "") + ">" + esc(x.id || x) + "</li>";
+    });
+    html += '<div class="lista l-' + COLOR_LISTA[nombre] + '"><h5>' + nombre + " (" + items.length + ")</h5>" +
+      (items.length === 0 ? "(nada)" : "<ol>" + items.join("") + "</ol>") + "</div>";
   }
-  return html + "</div>";
+  html += "</div>";
+  if (elegidos.length > 0) html += '<div class="suave">Cada buscador aporta sus candidatos; la fusion RRF se queda con los ' + elegidos.length + " mejores (en negrita).</div>";
+  return html;
 }
 
 // Clave de un resultado: el rowid del fragmento (o el id si es la fase 1B, que trabaja con documentos)
@@ -354,16 +364,23 @@ function acierta(c) {  // null = no hay referencia (pregunta libre)
   return esperado === "NOENC" ? /NO ENCONTRADO/i.test(c.r.texto) : c.r.texto.indexOf("[" + esperado + "]") >= 0;
 }
 
+// Devuelve la columna con el menor valor, pero solo si le saca mas de un 10% a la siguiente (si no, empate: null)
+function ganadorClaro(columnasListas, valor) {
+  var ordenadas = columnasListas.slice().sort(function (a, b) { return valor(a) - valor(b); });
+  if (ordenadas.length < 2 || valor(ordenadas[1]) < valor(ordenadas[0]) * 1.1) return null;
+  return ordenadas[0];
+}
+
 // Compara las columnas ya terminadas: la mas rapida, la de menos tokens, y la que acierta
 function marcarMejores() {
-  var rapida = null, barata = null, listas = [];
+  var listas = [];
   for (var nombre in columnas) {
     var c = columnas[nombre];
-    if (!c.r || c.r.error || c.r.no_cabe) continue;
-    listas.push(c);
-    if (!rapida || c.ms < rapida.ms) rapida = c;
-    if (!barata || c.r.tokens_entrada < barata.r.tokens_entrada) barata = c;
+    if (c.r && !c.r.error && !c.r.no_cabe) listas.push(c);
   }
+  // El tiempo lo domina la llamada al LLM, no la busqueda: con menos de un 10% de diferencia no se marca a nadie
+  var rapida = ganadorClaro(listas, function (c) { return c.ms; });
+  var barata = ganadorClaro(listas, function (c) { return c.r.tokens_entrada; });
   listas.forEach(function (c) {
     var ok = acierta(c);
     c.tiles.innerHTML = tile(c.ms.toLocaleString() + " ms", "tiempo", c === rapida) +
