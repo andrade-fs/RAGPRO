@@ -94,10 +94,10 @@
   .marcas { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; min-height: 0; }
   .col.gana { border-color: var(--bien); box-shadow: 0 0 0 2px var(--bien-fondo); }
   .seccion { font-size: 12px; font-weight: 700; color: var(--suave); text-transform: uppercase; margin: 12px 0 4px; }
-  .listas { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+  .listas { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 6px; }
   .lista { border-radius: 8px; padding: 6px; min-width: 0; font-size: 12px; }
   .lista h5 { margin: 0 0 4px; font-size: 11px; text-transform: uppercase; }
-  .lista ol { margin: 0; padding-left: 18px; }
+  .lista ol { margin: 0; padding-left: 16px; }
   .lista li { overflow-wrap: anywhere; }
   .l-vec { background: var(--vec-fondo); color: var(--vec); } .l-lex { background: var(--lex-fondo); color: var(--lex); }
   .l-idx { background: var(--idx-fondo); color: var(--idx); } .l-fus { background: var(--fus-fondo); color: var(--fus); }
@@ -462,7 +462,9 @@ function pintarDocs(e) {
 $("docs").onclick = function (e) {
   if (e.target.dataset.borrar) api("/api/borrar", { nombre: e.target.dataset.borrar }).then(refrescar);
 };
-document.querySelectorAll("input[name=fuente], input[name=n]").forEach(function (r) { r.onchange = refrescar; });
+document.querySelectorAll("input[name=fuente], input[name=n]").forEach(function (r) {
+  r.onchange = function () { $("progresoCaja").hidden = true; refrescar(); };
+});
 
 // ---------- Subir, indexar ----------
 function subir(lista) {
