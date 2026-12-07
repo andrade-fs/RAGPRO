@@ -38,7 +38,7 @@ def vector_a_bytes(vector):
 
 
 def abrir_db(ruta):
-    db = sqlite3.connect(ruta)
+    db = sqlite3.connect(ruta)  # crea el archivo si no existe: toda la base de datos es ese archivo
     db.enable_load_extension(True)
     sqlite_vec.load(db)
     return db

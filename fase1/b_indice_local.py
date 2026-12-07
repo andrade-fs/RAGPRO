@@ -17,17 +17,30 @@ TOP_K = 4
 
 
 def palabras(texto):
-    # minusculas, sin tildes, sin signos; solo palabras de 4+ letras (adios "de", "el"...)
-    texto = unicodedata.normalize("NFD", texto.lower())
-    texto = "".join(c if (c.isalnum() or c == " ") else " " for c in texto if not unicodedata.combining(c))
-    return [p for p in texto.split() if len(p) >= 4]
+    # Normaliza para que "Gluteo", "glúteo," y "gluteo" cuenten como la misma palabra:
+    # minusculas, sin tildes y sin signos. Y se quedan solo las de 4+ letras,
+    # para ignorar "de", "el", "con"... que aparecen en todos los documentos.
+    limpio = ""
+    for letra in unicodedata.normalize("NFD", texto.lower()):  # NFD separa "u" y "´"
+        if unicodedata.combining(letra):
+            continue  # es una tilde suelta: se descarta
+        if letra.isalnum():
+            limpio += letra
+        else:
+            limpio += " "
+    resultado = []
+    for palabra in limpio.split():
+        if len(palabra) >= 4:
+            resultado.append(palabra)
+    return resultado
 
 
 def construir_indice(corpus):
     indice = {}  # dict = objeto de JS: { "kettlebell": ["r04"], "barra": ["e01", "e02", ...] }
     for doc in corpus:
+        # set() = new Set(): cada palabra cuenta una vez por documento
         for palabra in set(palabras(doc["titulo"] + " " + doc["texto"])):
-            indice.setdefault(palabra, []).append(doc["id"])
+            indice.setdefault(palabra, []).append(doc["id"])  # indice[palabra] ??= []; .push(id)
     return indice
 
 
