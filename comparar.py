@@ -38,7 +38,7 @@ for n in TAMANOS:
     ruta = "index/ragpro_%d.sqlite" % n
     if not os.path.exists(ruta):
         t0 = time.time()
-        indexar(n)
+        indexar(ruta, corpus)
         print("   indexado en %.0f s (solo la primera vez)" % (time.time() - t0))
     db = abrir_db(ruta)
 

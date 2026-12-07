@@ -13,24 +13,35 @@ import sys
 import comun
 from fase2.indexar import abrir_db, vector_a_bytes
 
-TOP_K = 4
 
-
-def buscar(db, pregunta):
+def buscar(db, pregunta, aj=comun.AJUSTES):
     # La pregunta se vectoriza igual que los fragmentos; MATCH = "dame los k mas cercanos"
-    vector = vector_a_bytes(comun.vectorizar(pregunta))
+    vector = vector_a_bytes(comun.vectorizar(pregunta, aj))
     filas = db.execute(
-        "SELECT rowid FROM vec_chunks WHERE embedding MATCH ? AND k = ? ORDER BY distance",
-        (vector, TOP_K)).fetchall()
-    return [fila[0] for fila in filas]  # ids de fragmento, del mejor al peor
+        "SELECT rowid, distance FROM vec_chunks WHERE embedding MATCH ? AND k = ? ORDER BY distance",
+        (vector, aj["top_k"])).fetchall()
+    ids = []  # ids de fragmento, del mejor al peor
+    for rowid, distancia in filas:
+        # Con vectores normalizados, similitud (coseno) = 1 - distancia^2 / 2
+        if aj["umbral"] == 0 or 1 - distancia ** 2 / 2 >= aj["umbral"]:
+            ids.append(rowid)
+    return ids
 
 
-def responder(db, pregunta):
+def responder(db, pregunta, aj=comun.AJUSTES):
+    ids = buscar(db, pregunta, aj)
     contexto = ""
-    for rowid in buscar(db, pregunta):
+    fragmentos = []
+    for rowid in ids:
         doc_id, texto = db.execute("SELECT doc_id, texto FROM chunks WHERE id = ?", (rowid,)).fetchone()
         contexto += "[" + doc_id + "] " + texto + "\n"
-    return comun.preguntar_al_llm(pregunta, contexto)
+        fragmentos.append({"id": doc_id, "texto": texto})
+    if contexto == "":
+        contexto = "(sin resultados)"
+    r = comun.preguntar_al_llm(pregunta, contexto, aj)
+    r["fragmentos"] = fragmentos
+    r["listas"] = {"vector": ids}
+    return r
 
 
 if __name__ == "__main__":

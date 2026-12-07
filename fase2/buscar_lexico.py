@@ -13,10 +13,8 @@ import sys
 import comun
 from fase2.indexar import abrir_db
 
-TOP_K = 4
 
-
-def buscar(db, pregunta):
+def buscar(db, pregunta, aj=comun.AJUSTES):
     # FTS5 pide una sintaxis: palabra1 OR palabra2 OR ... (las comillas evitan errores)
     palabras = []
     for p in pregunta.replace("?", " ").replace(",", " ").split():
@@ -26,18 +24,24 @@ def buscar(db, pregunta):
         return []
     filas = db.execute(
         "SELECT rowid FROM fts_chunks WHERE fts_chunks MATCH ? ORDER BY bm25(fts_chunks) LIMIT ?",
-        (" OR ".join(palabras), TOP_K)).fetchall()
+        (" OR ".join(palabras), aj["top_k"])).fetchall()
     return [fila[0] for fila in filas]
 
 
-def responder(db, pregunta):
+def responder(db, pregunta, aj=comun.AJUSTES):
+    ids = buscar(db, pregunta, aj)
     contexto = ""
-    for rowid in buscar(db, pregunta):
+    fragmentos = []
+    for rowid in ids:
         doc_id, texto = db.execute("SELECT doc_id, texto FROM chunks WHERE id = ?", (rowid,)).fetchone()
         contexto += "[" + doc_id + "] " + texto + "\n"
+        fragmentos.append({"id": doc_id, "texto": texto})
     if contexto == "":
         contexto = "(sin resultados)"
-    return comun.preguntar_al_llm(pregunta, contexto)
+    r = comun.preguntar_al_llm(pregunta, contexto, aj)
+    r["fragmentos"] = fragmentos
+    r["listas"] = {"lexico": ids}
+    return r
 
 
 if __name__ == "__main__":

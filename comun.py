@@ -1,10 +1,13 @@
 """
 comun.py: lo unico que comparten los scripts (como un utils.js).
 
-Entra: nada (se importa).  Sale: tres funciones.
+Entra: nada (se importa).  Sale: cuatro funciones y los AJUSTES por defecto.
     cargar_corpus(n)               -> lista de documentos (dicts, como objetos JS)
+    cargar_subidos()               -> lo mismo, con los .txt/.md de data/subidos/
     preguntar_al_llm(preg, ctx)    -> dict con texto, tokens, ms y coste
     vectorizar(texto)              -> lista de numeros (el "embedding")
+Los ajustes viajan como un dict (como un objeto "options" de JS): cada funcion recibe
+aj=AJUSTES y lee de ahi lo que necesita. Sin ajustes, usa los valores por defecto.
 Si n > 24 inventa relleno reproducible mezclando frases del corpus real.
 Ejemplo (desde la raiz):  python -c "import comun; print(len(comun.cargar_corpus(500)))"
 """
@@ -28,6 +31,22 @@ LLM_KEY = os.environ.get("OPENCODE_GO_API_KEY", "")
 LLM_MODELO = os.environ.get("RAGPRO_MODEL", "deepseek-v4.1-flash")
 EMB_URL = os.environ.get("RAGPRO_EMBED_BASE_URL", "http://127.0.0.1:11434/v1")
 EMB_MODELO = os.environ.get("RAGPRO_EMBED_MODEL", "bge-m3")
+
+# Ajustes por defecto. servidor.py los mezcla con ajustes.json y los pasa a las funciones.
+AJUSTES = {
+    "top_k": 4,            # cuantos fragmentos recibe el modelo
+    "fragmento": 350,      # caracteres maximos por fragmento
+    "solape": 0,           # caracteres que se repiten entre fragmentos vecinos
+    "rrf": 60,             # constante de la fusion RRF
+    "umbral": 0,           # similitud minima del vector (0 = sin umbral)
+    "modelo_llm": LLM_MODELO,
+    "modelo_emb": EMB_MODELO,
+    "temperatura": 0.2,
+    "ventana": 128000,     # tokens maximos de contexto (para el "no cabe")
+    "sistema": ("Responde en espanol, en menos de 60 palabras, usando SOLO el contexto. "
+                "Cita el id del documento que uses entre corchetes, por ejemplo [e01]. "
+                "Si el contexto no alcanza, di NO ENCONTRADO."),
+}
 
 # Precio en USD por millon de tokens: solo sirve para estimar el coste
 PRECIO_ENTRADA = 0.28
@@ -70,12 +89,26 @@ def cargar_corpus(n=24):
     return corpus
 
 
-def preguntar_al_llm(pregunta, contexto):
-    sistema = ("Responde en espanol, en menos de 60 palabras, usando SOLO el contexto. "
-               "Cita el id del documento que uses entre corchetes, por ejemplo [e01]. "
-               "Si el contexto no alcanza, di NO ENCONTRADO.")
-    cuerpo = {"model": LLM_MODELO, "temperature": 0.2, "max_tokens": 1500,
-              "messages": [{"role": "system", "content": sistema},
+def cargar_subidos():
+    # Cada archivo .txt/.md de data/subidos/ es un documento: id = nombre sin extension,
+    # titulo = primera linea. Las lineas se unen con ". " para que trocear las vea como frases.
+    corpus = []
+    carpeta = "data/subidos"
+    for archivo in sorted(os.listdir(carpeta)) if os.path.isdir(carpeta) else []:
+        lineas = []
+        for linea in open(carpeta + "/" + archivo, encoding="utf-8", errors="replace").read().splitlines():
+            if linea.strip() != "":
+                lineas.append(linea.strip().rstrip("."))
+        if lineas == []:
+            continue
+        corpus.append({"id": archivo.rsplit(".", 1)[0], "titulo": lineas[0].lstrip("# ")[:80],
+                       "tipo": "subido", "texto": ". ".join(lineas) + "."})
+    return corpus
+
+
+def preguntar_al_llm(pregunta, contexto, aj=AJUSTES):
+    cuerpo = {"model": aj["modelo_llm"], "temperature": aj["temperatura"], "max_tokens": 1500,
+              "messages": [{"role": "system", "content": aj["sistema"]},
                            {"role": "user", "content": "Contexto:\n" + contexto + "\n\nPregunta: " + pregunta}]}
 
     # Es un fetch() de JS con la libreria estandar: POST de un JSON y leer el JSON de vuelta.
@@ -94,11 +127,11 @@ def preguntar_al_llm(pregunta, contexto):
             "ms": ms, "coste": coste}
 
 
-def vectorizar(texto):
+def vectorizar(texto, aj=AJUSTES):
     # Acepta un texto (devuelve un vector) o una lista de textos (devuelve una lista
     # de vectores): vectorizar de 32 en 32 hace una peticion HTTP por lote, no una por texto.
     es_un_texto = isinstance(texto, str)
-    cuerpo = {"model": EMB_MODELO, "input": [texto] if es_un_texto else texto}
+    cuerpo = {"model": aj["modelo_emb"], "input": [texto] if es_un_texto else texto}
     cabeceras = {"Content-Type": "application/json", "User-Agent": "ragpro-demo/2.0",
                  "Authorization": "Bearer ollama"}  # Ollama local no valida la clave
     pedido = urllib.request.Request(EMB_URL + "/embeddings", json.dumps(cuerpo).encode(), cabeceras)

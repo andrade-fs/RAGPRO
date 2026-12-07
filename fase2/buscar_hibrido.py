@@ -15,29 +15,37 @@ from fase2.buscar_lexico import buscar as buscar_palabras
 from fase2.buscar_vector import buscar as buscar_vectores
 from fase2.indexar import abrir_db
 
-TOP_K = 4
 
-
-def fusionar_rrf(lista_a, lista_b):
-    # Reciprocal Rank Fusion: cada lista da 1/(60 + posicion) a cada resultado.
+def fusionar_rrf(lista_a, lista_b, aj=comun.AJUSTES):
+    # Reciprocal Rank Fusion: cada lista da 1/(rrf + posicion), con rrf = 60 por defecto, a cada resultado.
     # Lo que sale bien en ambas listas suma dos veces y sube.
     puntos = {}
     for lista in [lista_a, lista_b]:
         for posicion, rowid in enumerate(lista):
-            puntos[rowid] = puntos.get(rowid, 0) + 1 / (60 + posicion + 1)
-    return sorted(puntos, key=puntos.get, reverse=True)[:TOP_K]
+            puntos[rowid] = puntos.get(rowid, 0) + 1 / (aj["rrf"] + posicion + 1)
+    return sorted(puntos, key=puntos.get, reverse=True)[:aj["top_k"]]
 
 
-def buscar(db, pregunta):
-    return fusionar_rrf(buscar_vectores(db, pregunta), buscar_palabras(db, pregunta))
+def buscar(db, pregunta, aj=comun.AJUSTES):
+    return fusionar_rrf(buscar_vectores(db, pregunta, aj), buscar_palabras(db, pregunta, aj), aj)
 
 
-def responder(db, pregunta):
+def responder(db, pregunta, aj=comun.AJUSTES):
+    por_vector = buscar_vectores(db, pregunta, aj)
+    por_palabras = buscar_palabras(db, pregunta, aj)
+    ids = fusionar_rrf(por_vector, por_palabras, aj)
     contexto = ""
-    for rowid in buscar(db, pregunta):
+    fragmentos = []
+    for rowid in ids:
         doc_id, texto = db.execute("SELECT doc_id, texto FROM chunks WHERE id = ?", (rowid,)).fetchone()
         contexto += "[" + doc_id + "] " + texto + "\n"
-    return comun.preguntar_al_llm(pregunta, contexto)
+        fragmentos.append({"id": doc_id, "texto": texto})
+    if contexto == "":
+        contexto = "(sin resultados)"
+    r = comun.preguntar_al_llm(pregunta, contexto, aj)
+    r["fragmentos"] = fragmentos
+    r["listas"] = {"vector": por_vector, "lexico": por_palabras, "fusion RRF": ids}
+    return r
 
 
 if __name__ == "__main__":

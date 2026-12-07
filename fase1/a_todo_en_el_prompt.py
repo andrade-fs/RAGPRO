@@ -12,18 +12,19 @@ import sys
 
 import comun
 
-VENTANA_TOKENS = 128000  # lo que admite el modelo de una vez (como el limite de body de Express)
 
-
-def responder(pregunta, corpus):
+def responder(pregunta, corpus, aj=comun.AJUSTES):
     # Un documento por bloque: [id] titulo: texto
     contexto = ""
     for doc in corpus:
         contexto += "[" + doc["id"] + "] " + doc["titulo"] + ": " + doc["texto"] + "\n"
-    # Estimacion rapida: ~4 caracteres por token en espanol. Si no cabe, ni llamamos.
-    if len(contexto) / 4 > VENTANA_TOKENS:
+    # Estimacion rapida: ~4 caracteres por token en espanol. Si no cabe en la ventana del
+    # modelo (como el limite de body de Express), ni llamamos.
+    if len(contexto) / 4 > aj["ventana"]:
         return {"texto": "", "tokens_entrada": round(len(contexto) / 4), "ms": 0, "coste": 0, "no_cabe": True}
-    return comun.preguntar_al_llm(pregunta, contexto)
+    r = comun.preguntar_al_llm(pregunta, contexto, aj)
+    r["n_docs"] = len(corpus)
+    return r
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 """
 indexar.py: construye la "base de datos de busqueda" en UN archivo .sqlite.
 
-Entra: el corpus (comun.cargar_corpus) y un N opcional (cuantos documentos).
+Entra: un corpus (lista de documentos) y la ruta del .sqlite; por consola, un N opcional.
 Sale: index/ragpro_N.sqlite con tres tablas: chunks (el texto), vec_chunks
 (vectores, extension sqlite-vec) y fts_chunks (indice de palabras, FTS5).
 Problema que resuelve respecto a la fase 1: el indice a mano no entiende
@@ -18,15 +18,18 @@ import sqlite_vec
 import comun
 
 
-def trocear(doc):
-    # Un fragmento = frases seguidas hasta ~350 caracteres. Se repite el titulo
-    # en cada uno para que el fragmento tenga sentido suelto.
+def trocear(doc, aj=comun.AJUSTES):
+    # Un fragmento = frases seguidas hasta ~350 caracteres (ajuste "fragmento"). Se repite
+    # el titulo en cada uno para que el fragmento tenga sentido suelto.
     trozos = []
     actual = ""
     for frase in doc["texto"].split(". "):
-        if len(actual) + len(frase) > 350 and actual != "":
+        if len(actual) + len(frase) > aj["fragmento"] and actual != "":
             trozos.append(actual)
-            actual = ""
+            # Solape: la ultima frase se repite al principio del siguiente fragmento
+            # (si cabe en "solape" caracteres), para no cortar una idea justo en el borde
+            ultima = actual.strip().split(". ")[-1]
+            actual = ultima + ". " if len(ultima) <= aj["solape"] else ""
         actual += frase + ". "
     trozos.append(actual)
     return [doc["titulo"] + ". " + t.strip() for t in trozos]
@@ -44,37 +47,41 @@ def abrir_db(ruta):
     return db
 
 
-def indexar(n):
-    ruta = "index/ragpro_%d.sqlite" % n
+def indexar(ruta, corpus, aj=comun.AJUSTES, avisar=None):
+    # avisar(hechos, total) es un callback (como onProgress en JS): la UI lo usa para la barra
     db = abrir_db(ruta)
+    # La dimension del vector depende del modelo de embeddings: se mide con un texto de prueba
+    dimension = len(comun.vectorizar("prueba", aj))
     db.execute("DROP TABLE IF EXISTS chunks")
     db.execute("DROP TABLE IF EXISTS vec_chunks")
     db.execute("DROP TABLE IF EXISTS fts_chunks")
     db.execute("CREATE TABLE chunks (id INTEGER PRIMARY KEY, doc_id TEXT, texto TEXT)")
-    db.execute("CREATE VIRTUAL TABLE vec_chunks USING vec0(embedding float[1024])")
+    db.execute("CREATE VIRTUAL TABLE vec_chunks USING vec0(embedding float[%d])" % dimension)
     db.execute("CREATE VIRTUAL TABLE fts_chunks USING fts5(texto, tokenize='unicode61 remove_diacritics 2')")
 
     fragmentos = []  # lista de [doc_id, texto]
-    for doc in comun.cargar_corpus(n):
-        for texto in trocear(doc):
+    for doc in corpus:
+        for texto in trocear(doc, aj):
             fragmentos.append([doc["id"], texto])
 
     # Vectorizamos de 32 en 32: una peticion HTTP por lote, no una por fragmento
     for i in range(0, len(fragmentos), 32):
         lote = fragmentos[i:i + 32]
-        vectores = comun.vectorizar([f[1] for f in lote])
+        vectores = comun.vectorizar([f[1] for f in lote], aj)
         for j in range(len(lote)):
             rowid = i + j + 1  # el mismo id en las tres tablas es el "join"
             db.execute("INSERT INTO chunks VALUES (?, ?, ?)", (rowid, lote[j][0], lote[j][1]))
             db.execute("INSERT INTO vec_chunks(rowid, embedding) VALUES (?, ?)", (rowid, vector_a_bytes(vectores[j])))
             db.execute("INSERT INTO fts_chunks(rowid, texto) VALUES (?, ?)", (rowid, lote[j][1]))
+        if avisar:
+            avisar(i + len(lote), len(fragmentos))
     db.commit()
     db.close()
-    return ruta, len(fragmentos)
+    return len(fragmentos)
 
 
 if __name__ == "__main__":
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 24
     print("1) troceando, vectorizando (Ollama) y guardando", n, "documentos...")
-    ruta, total = indexar(n)
-    print("2) listo:", total, "fragmentos en", ruta)
+    total = indexar("index/ragpro_%d.sqlite" % n, comun.cargar_corpus(n))
+    print("2) listo:", total, "fragmentos")

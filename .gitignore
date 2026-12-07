@@ -2,3 +2,6 @@
 .venv/
 __pycache__/
 *.sqlite
+ajustes.json
+data/subidos/
+index/estado.json

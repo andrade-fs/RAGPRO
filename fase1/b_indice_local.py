@@ -13,8 +13,6 @@ import unicodedata
 
 import comun
 
-TOP_K = 4
-
 
 def palabras(texto):
     # Normaliza para que "Gluteo", "glúteo," y "gluteo" cuenten como la misma palabra:
@@ -44,7 +42,7 @@ def construir_indice(corpus):
     return indice
 
 
-def buscar(indice, pregunta):
+def buscar(indice, pregunta, aj=comun.AJUSTES):
     puntos = {}
     for palabra in set(palabras(pregunta)):
         docs = indice.get(palabra, [])
@@ -52,17 +50,23 @@ def buscar(indice, pregunta):
             # palabra rara = mas valiosa: suma 1/(en cuantos docs aparece)
             puntos[id_doc] = puntos.get(id_doc, 0) + 1 / len(docs)
     ranking = sorted(puntos, key=puntos.get, reverse=True)  # como arr.sort((a,b)=>b-a)
-    return ranking[:TOP_K]
+    return ranking[:aj["top_k"]]
 
 
-def responder(pregunta, corpus, indice):
+def responder(pregunta, corpus, indice, aj=comun.AJUSTES):
     por_id = {doc["id"]: doc for doc in corpus}
+    ids = buscar(indice, pregunta, aj)
     contexto = ""
-    for id_doc in buscar(indice, pregunta):
+    fragmentos = []  # lo que entra al prompt (la UI lo muestra)
+    for id_doc in ids:
         contexto += "[" + id_doc + "] " + por_id[id_doc]["titulo"] + ": " + por_id[id_doc]["texto"] + "\n"
+        fragmentos.append({"id": id_doc, "texto": por_id[id_doc]["titulo"] + ": " + por_id[id_doc]["texto"]})
     if contexto == "":
         contexto = "(sin resultados)"
-    return comun.preguntar_al_llm(pregunta, contexto)
+    r = comun.preguntar_al_llm(pregunta, contexto, aj)
+    r["fragmentos"] = fragmentos
+    r["listas"] = {"indice local": ids}
+    return r
 
 
 if __name__ == "__main__":
