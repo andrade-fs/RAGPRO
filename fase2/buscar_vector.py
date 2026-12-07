@@ -14,12 +14,15 @@ import comun
 from fase2.indexar import abrir_db, vector_a_bytes
 
 
-def buscar(db, pregunta, aj=comun.AJUSTES):
+def buscar(db, pregunta, aj=comun.AJUSTES, limite=None):
+    # limite = cuantos resultados pide: por defecto top_k; el hibrido pide mas (candidatos)
+    if limite is None:
+        limite = aj["top_k"]
     # La pregunta se vectoriza igual que los fragmentos; MATCH = "dame los k mas cercanos"
     vector = vector_a_bytes(comun.vectorizar(pregunta, aj))
     filas = db.execute(
         "SELECT rowid, distance FROM vec_chunks WHERE embedding MATCH ? AND k = ? ORDER BY distance",
-        (vector, aj["top_k"])).fetchall()
+        (vector, limite)).fetchall()
     ids = []  # ids de fragmento, del mejor al peor
     for rowid, distancia in filas:
         # Con vectores normalizados, similitud (coseno) = 1 - distancia^2 / 2

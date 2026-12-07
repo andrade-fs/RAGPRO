@@ -27,12 +27,15 @@ def fusionar_rrf(lista_a, lista_b, aj=comun.AJUSTES):
 
 
 def buscar(db, pregunta, aj=comun.AJUSTES):
-    return fusionar_rrf(buscar_vectores(db, pregunta, aj), buscar_palabras(db, pregunta, aj), aj)
+    # Cada buscador aporta "candidatos" resultados (20), y la fusion se queda con los top_k mejores:
+    # si cada uno aportara solo top_k, el RRF casi no tendria de donde elegir
+    return fusionar_rrf(buscar_vectores(db, pregunta, aj, aj["candidatos"]),
+                        buscar_palabras(db, pregunta, aj, aj["candidatos"]), aj)
 
 
 def responder(db, pregunta, aj=comun.AJUSTES):
-    por_vector = buscar_vectores(db, pregunta, aj)
-    por_palabras = buscar_palabras(db, pregunta, aj)
+    por_vector = buscar_vectores(db, pregunta, aj, aj["candidatos"])
+    por_palabras = buscar_palabras(db, pregunta, aj, aj["candidatos"])
     ids = fusionar_rrf(por_vector, por_palabras, aj)
     contexto = ""
     fragmentos = []

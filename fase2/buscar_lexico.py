@@ -14,7 +14,10 @@ import comun
 from fase2.indexar import abrir_db
 
 
-def buscar(db, pregunta, aj=comun.AJUSTES):
+def buscar(db, pregunta, aj=comun.AJUSTES, limite=None):
+    # limite = cuantos resultados pide: por defecto top_k; el hibrido pide mas (candidatos)
+    if limite is None:
+        limite = aj["top_k"]
     # FTS5 pide una sintaxis: palabra1 OR palabra2 OR ... (las comillas evitan errores)
     palabras = []
     for p in pregunta.replace("?", " ").replace(",", " ").split():
@@ -24,7 +27,7 @@ def buscar(db, pregunta, aj=comun.AJUSTES):
         return []
     filas = db.execute(
         "SELECT rowid FROM fts_chunks WHERE fts_chunks MATCH ? ORDER BY bm25(fts_chunks) LIMIT ?",
-        (" OR ".join(palabras), aj["top_k"])).fetchall()
+        (" OR ".join(palabras), limite)).fetchall()
     return [fila[0] for fila in filas]
 
 

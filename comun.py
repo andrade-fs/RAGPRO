@@ -35,6 +35,7 @@ EMB_MODELO = os.environ.get("RAGPRO_EMBED_MODEL", "bge-m3")
 # Ajustes por defecto. servidor.py los mezcla con ajustes.json y los pasa a las funciones.
 AJUSTES = {
     "top_k": 4,            # cuantos fragmentos recibe el modelo
+    "candidatos": 20,      # cuantos resultados pide CADA buscador al hibrido antes de mezclar
     "fragmento": 350,      # caracteres maximos por fragmento
     "solape": 0,           # caracteres que se repiten entre fragmentos vecinos
     "rrf": 60,             # constante de la fusion RRF

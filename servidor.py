@@ -45,7 +45,7 @@ def guardar_ajustes(datos):
     for clave in comun.AJUSTES:  # solo claves conocidas, y del mismo tipo que el valor por defecto
         if clave in datos:
             aj[clave] = type(comun.AJUSTES[clave])(datos[clave])
-    for clave in ["top_k", "fragmento", "ventana", "rrf"]:
+    for clave in ["top_k", "candidatos", "fragmento", "ventana", "rrf"]:
         if aj[clave] < 1:
             raise ValueError(clave + " debe ser >= 1")
     json.dump(aj, open("ajustes.json", "w", encoding="utf-8"), indent=2)
