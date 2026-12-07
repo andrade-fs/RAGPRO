@@ -55,29 +55,33 @@ Cada script se lee de arriba abajo y se entiende solo; empieza por su docstring.
 Se usa `python -m fase1.x` (no `python fase1/x.py`) para que `import comun` funcione sin trucos de `sys.path`.
 
 ## Resultado esperado de `comparar.py`
-Medias por pregunta; el coste es el total de las 6 preguntas. Es una corrida real:
+Medias por pregunta; el coste es el total de las 6 preguntas. Es una corrida real (hibrido con `candidatos` = 20; la version anterior, con cada buscador limitado a `top_k`, dio los mismos aciertos: hibrido 6/6 en 24, 500 y 5000; vectores 6/5/4; lexico 6/4/4):
 
 | Enfoque | N | tokens | ms | coste | acierto |
 |---|---:|---:|---:|---:|:---:|
-| a) todo en el prompt | 24 | 2693 | 3009 | $0.0049 | 6/6 |
-| b) indice local | 24 | 524 | 2527 | $0.0012 | 6/6 |
-| c) solo vectores | 24 | 434 | 2465 | $0.0010 | 6/6 |
-| d) solo lexico | 24 | 442 | 2560 | $0.0011 | 6/6 |
-| e) hibrido | 24 | 442 | 2623 | $0.0010 | 6/6 |
-| a) todo en el prompt | 500 | 41658 | 3121 | $0.0703 | 6/6 |
-| b) indice local | 500 | 479 | 2603 | $0.0011 | 4/6 |
-| c) solo vectores | 500 | 438 | 2561 | $0.0010 | 5/6 |
-| d) solo lexico | 500 | 418 | 3208 | $0.0011 | 4/6 |
-| e) hibrido | 500 | 423 | 2649 | $0.0010 | 6/6 |
+| a) todo en el prompt | 24 | 2693 | 4717 | $0.0048 | 6/6 |
+| b) indice local | 24 | 522 | 4752 | $0.0012 | 6/6 |
+| c) solo vectores | 24 | 434 | 4651 | $0.0010 | 6/6 |
+| d) solo lexico | 24 | 442 | 4321 | $0.0010 | 6/6 |
+| e) hibrido | 24 | 425 | 4825 | $0.0010 | 6/6 |
+| a) todo en el prompt | 500 | 41658 | 5009 | $0.0703 | 6/6 |
+| b) indice local | 500 | 479 | 5019 | $0.0011 | 4/6 |
+| c) solo vectores | 500 | 438 | 4352 | $0.0010 | 5/6 |
+| d) solo lexico | 500 | 418 | 6279 | $0.0014 | 4/6 |
+| e) hibrido | 500 | 426 | 3382 | $0.0010 | 6/6 |
 | a) todo en el prompt | 5000 | ~357873 | - | - | no cabe |
-| b) indice local | 5000 | 466 | 2998 | $0.0012 | 4/6 |
-| c) solo vectores | 5000 | 460 | 2598 | $0.0011 | 4/6 |
-| d) solo lexico | 5000 | 409 | 2813 | $0.0010 | 4/6 |
-| e) hibrido | 5000 | 434 | 2544 | $0.0010 | 6/6 |
+| b) indice local | 5000 | 466 | 4026 | $0.0012 | 4/6 |
+| c) solo vectores | 5000 | 460 | 3137 | $0.0010 | 4/6 |
+| d) solo lexico | 5000 | 409 | 3483 | $0.0011 | 4/6 |
+| e) hibrido | 5000 | 439 | 2986 | $0.0010 | 6/6 |
 
 Que debe verse: "todo en el prompt" multiplica el coste por ~14 de 24 a 500 documentos y con 5000 no cabe
 (el script lo detecta y no llama al modelo); el indice local y el lexico fallan con sinonimos, los vectores con terminos
-exactos, y el hibrido acierta en los dos casos con el mismo coste bajo.
+exactos, y el hibrido suele acertar donde una sola busqueda falla, con el mismo coste bajo (en esta corrida, 6/6 en los tres tamanos; no es una garantia).
+
+**Candidatos vs top_k.** `top_k` (4) es cuantos fragmentos recibe el modelo. Los modos vector y lexico solos piden `top_k` a su buscador.
+El hibrido pide `candidatos` (20) a CADA buscador y `fusionar_rrf` recorta a `top_k`: si cada uno aportara solo `top_k`, el RRF casi no tendria de donde elegir
+(caso real: "que ejercicio es mejor para pecho", N=24; `e03` estaba 4o en el lexico, el vector no lo traia y la fusion lo dejaba fuera).
 
 **Advertencias**
 - El acierto puede variar **±1** entre corridas: el LLM no es determinista (aunque la busqueda si lo es) y el criterio es simple.
@@ -99,10 +103,10 @@ Una pantalla: escribes UNA pregunta y se lanzan los 5 enfoques a la vez (5 `fetc
 .venv/bin/python servidor.py        # http://127.0.0.1:8765 (si esta ocupado: RAGPRO_PUERTO=8766 .venv/bin/python servidor.py)
 ```
 - `servidor.py` (un `http.server` de la libreria estandar, solo en 127.0.0.1) y `web/index.html` (JS a mano, sin build ni librerias). El servidor importa `responder()` de `fase1/` y `fase2/`.
-- **Columnas**: respuesta, ms (con contador mientras espera), tokens, coste, marca de "primera en terminar" y *que recupero* (ids de cada buscador y, plegados, los fragmentos que entraron al prompt; el hibrido muestra lista vector, lista lexico y fusion RRF). 1A dice "no cabe" sin llamar al modelo si el corpus supera la ventana.
+- **Columnas**: respuesta, ms (con contador mientras espera), tokens, coste, marcas de "mas rapida" y "menos tokens" (solo si sacan mas de un 10% a la siguiente) y *que recupero* (ids de cada buscador y, plegados, los fragmentos que entraron al prompt; el hibrido muestra lista vector, lista lexico y fusion RRF). 1A dice "no cabe" sin llamar al modelo si el corpus supera la ventana.
 - **Fuente y N**: Demo (24/500/5000), Mis documentos o Ambos. Si falta el `.sqlite`, boton "Indexar" con progreso. Indexar es un coste que se paga una vez, no por pregunta.
 - **Mis documentos**: sube `.txt`/`.md` (max 2 MB c/u) a `data/subidos/` (gitignored); cada archivo es un documento. Lista con fragmentos por documento y borrar. Tras subir o borrar, "Reindexar" (la fase 1B reconstruye su dict en memoria).
-- **Ajustes** (`ajustes.json`, gitignored): TOP_K, tamano de fragmento, solape, constante RRF, umbral de similitud del vector, modelos, temperatura, ventana y prompt de sistema. Cada uno explica que afecta y se puede restaurar. Cambiar fragmento, solape o modelo de embeddings marca el indice como desactualizado.
+- **Ajustes** (`ajustes.json`, gitignored): TOP_K, candidatos del hibrido, tamano de fragmento, solape, constante RRF, umbral de similitud del vector, modelos, temperatura, ventana y prompt de sistema. Cada uno explica que afecta y se puede restaurar. Cambiar fragmento, solape o modelo de embeddings marca el indice como desactualizado.
 - Los scripts reciben los ajustes como un dict (`aj`) con valores por defecto, asi que siguen funcionando por consola.
 
 **Siguiente paso (no hecho):** subir PDF/DOCX necesita una libreria para extraer el texto; se anade si hace falta.
