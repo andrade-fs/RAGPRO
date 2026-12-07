@@ -1,0 +1,64 @@
+"""
+b_indice_local.py: indice invertido hecho a mano, solo el top-k al prompt.
+
+Entra: una pregunta y el corpus.
+Sale: la respuesta del LLM, construida con solo los k documentos mas parecidos.
+Problema que resuelve respecto a (a): el prompt ya no crece con el corpus,
+asi que baja el coste. Pero solo encuentra palabras IDENTICAS: si preguntas
+"nalgas" y el texto dice "gluteo", no lo encuentra (para eso esta la fase 2).
+Ejemplo (desde la raiz):  python -m fase1.b_indice_local "que rutina usa kettlebell y burpees?"
+"""
+import sys
+import unicodedata
+
+import comun
+
+TOP_K = 4
+
+
+def palabras(texto):
+    # minusculas, sin tildes, sin signos; solo palabras de 4+ letras (adios "de", "el"...)
+    texto = unicodedata.normalize("NFD", texto.lower())
+    texto = "".join(c if (c.isalnum() or c == " ") else " " for c in texto if not unicodedata.combining(c))
+    return [p for p in texto.split() if len(p) >= 4]
+
+
+def construir_indice(corpus):
+    indice = {}  # dict = objeto de JS: { "kettlebell": ["r04"], "barra": ["e01", "e02", ...] }
+    for doc in corpus:
+        for palabra in set(palabras(doc["titulo"] + " " + doc["texto"])):
+            indice.setdefault(palabra, []).append(doc["id"])
+    return indice
+
+
+def buscar(indice, pregunta):
+    puntos = {}
+    for palabra in set(palabras(pregunta)):
+        docs = indice.get(palabra, [])
+        for id_doc in docs:
+            # palabra rara = mas valiosa: suma 1/(en cuantos docs aparece)
+            puntos[id_doc] = puntos.get(id_doc, 0) + 1 / len(docs)
+    ranking = sorted(puntos, key=puntos.get, reverse=True)  # como arr.sort((a,b)=>b-a)
+    return ranking[:TOP_K]
+
+
+def responder(pregunta, corpus, indice):
+    por_id = {doc["id"]: doc for doc in corpus}
+    contexto = ""
+    for id_doc in buscar(indice, pregunta):
+        contexto += "[" + id_doc + "] " + por_id[id_doc]["titulo"] + ": " + por_id[id_doc]["texto"] + "\n"
+    if contexto == "":
+        contexto = "(sin resultados)"
+    return comun.preguntar_al_llm(pregunta, contexto)
+
+
+if __name__ == "__main__":
+    pregunta = sys.argv[1] if len(sys.argv) > 1 else "que rutina usa kettlebell y burpees?"
+    print("1) cargando corpus...")
+    corpus = comun.cargar_corpus(24)
+    print("2) construyendo indice invertido...")
+    indice = construir_indice(corpus)
+    print("3) buscando:", buscar(indice, pregunta))
+    r = responder(pregunta, corpus, indice)
+    print("4) respuesta:", r["texto"])
+    print("   tokens entrada:", r["tokens_entrada"], "| ms:", r["ms"], "| coste: $%.5f" % r["coste"])
