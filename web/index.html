@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>RAGPRO v2: comparador</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 0; background: #f4f5f7; color: #1d2330; }
+  main { max-width: 1500px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .nota { color: #5b6475; font-size: 12px; }
+  .barra { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+  input[type=text] { flex: 1; min-width: 280px; padding: 8px; font-size: 15px; }
+  button { padding: 6px 12px; cursor: pointer; border: 1px solid #99a; border-radius: 4px; background: #fff; }
+  button.principal { background: #2456d6; color: #fff; border-color: #2456d6; }
+  .ejemplo { font-size: 12px; }
+  #columnas { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 12px 0; }
+  .col { background: #fff; border: 1px solid #d5d8e0; border-radius: 6px; padding: 10px; min-width: 0; }
+  .col h3 { margin: 0 0 6px; font-size: 14px; }
+  .col.primera { border-color: #1a9a4a; box-shadow: 0 0 0 2px #bfe8cc; }
+  .badge { background: #1a9a4a; color: #fff; border-radius: 10px; padding: 1px 8px; font-size: 11px; }
+  .metricas { font-size: 12px; color: #5b6475; margin: 6px 0; }
+  .respuesta { white-space: pre-wrap; }
+  .error { color: #b3261e; }
+  .listas { font-size: 12px; margin-top: 6px; }
+  details { font-size: 12px; margin-top: 6px; }
+  .frag { border-top: 1px solid #eee; padding: 4px 0; }
+  .panel { background: #fff; border: 1px solid #d5d8e0; border-radius: 6px; padding: 10px; margin: 10px 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+  .fila { display: grid; grid-template-columns: 170px 1fr; gap: 8px; margin: 6px 0; align-items: start; }
+  .fila textarea, .fila input { width: 100%; box-sizing: border-box; }
+  #zona { border: 2px dashed #99a; border-radius: 6px; padding: 14px; text-align: center; margin: 8px 0; }
+  #zona.encima { background: #e8efff; }
+  .aviso { background: #fff4d6; border: 1px solid #e6c260; padding: 6px 8px; border-radius: 4px; margin: 6px 0; }
+  progress { width: 220px; }
+  @media (max-width: 1100px) { #columnas { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>RAGPRO v2: 5 formas de buscar, una pregunta</h1>
+  <div class="nota">Los 5 fetch() salen a la vez desde el navegador y cada columna se pinta cuando le llega su respuesta.</div>
+
+  <div class="barra">
+    <input type="text" id="pregunta" placeholder="Escribe una pregunta...">
+    <button class="principal" id="preguntar">Preguntar</button>
+  </div>
+  <div class="barra">
+    <span class="nota">Ejemplos:</span>
+    <button class="ejemplo" data-p="que levantamiento con barra sirve para desarrollar las nalgas?">sinonimo (nalgas)</button>
+    <button class="ejemplo" data-p="que ejercicio trabaja el serrato?">termino exacto (serrato)</button>
+    <button class="ejemplo" data-p="por que el cielo es azul?">fuera de corpus (quien alucina?)</button>
+  </div>
+  <div class="barra">
+    Fuente:
+    <select id="fuente"><option value="demo">Demo</option><option value="mios">Mis documentos</option><option value="ambos">Ambos</option></select>
+    N (demo):
+    <select id="n"><option>24</option><option>500</option><option>5000</option></select>
+    <span id="indice"></span>
+    <button id="indexar">Indexar</button>
+    <progress id="barra" value="0" max="1" hidden></progress> <span id="progreso"></span>
+  </div>
+  <div class="nota">Indexar (trocear + vectorizar) es un coste que se paga UNA vez por corpus, no por pregunta. Las preguntas ya no lo repiten.</div>
+
+  <div id="columnas"></div>
+
+  <details class="panel" open>
+    <summary>Mis documentos (.txt y .md)</summary>
+    <div id="zona">Arrastra aqui archivos o <input type="file" id="archivos" multiple accept=".txt,.md"></div>
+    <div id="mensaje" class="error"></div>
+    <div id="docs"></div>
+  </details>
+
+  <details class="panel">
+    <summary>Ajustes</summary>
+    <div id="aviso"></div>
+    <div id="ajustes"></div>
+    <button class="principal" id="guardar">Guardar</button>
+    <button id="restaurar">Restaurar valores por defecto</button>
+  </details>
+</main>
+
+<script>
+var ENFOQUES = [["1a", "1A · Todo el corpus en el prompt"], ["1b", "1B · Indice local (dict)"],
+                ["vector", "2 · Vector (sqlite-vec)"], ["lexico", "2 · Lexico (FTS5)"], ["hibrido", "2 · Hibrido (RRF)"]];
+
+// clave: [etiqueta, que afecta, tipo]. Los valores por defecto los manda el servidor.
+var AYUDA = {
+  top_k: ["TOP_K", "cuantos fragmentos recibe el modelo; mas = mas tokens y mas ruido", "number"],
+  fragmento: ["Tamano de fragmento", "caracteres por fragmento; cambiarlo obliga a reindexar", "number"],
+  solape: ["Solape", "caracteres que se repiten entre fragmentos vecinos; cambiarlo obliga a reindexar", "number"],
+  rrf: ["Constante RRF", "suaviza la fusion: mas alta = pesa menos la posicion exacta", "number"],
+  umbral: ["Umbral de similitud", "el vector descarta fragmentos con similitud menor (0 a 1); 0 = sin umbral", "number"],
+  modelo_llm: ["Modelo LLM", "el que redacta la respuesta (por defecto, el del .env)", "text"],
+  modelo_emb: ["Modelo de embeddings", "el que vectoriza (Ollama); cambiarlo obliga a reindexar", "text"],
+  temperatura: ["Temperatura", "0 = respuestas estables; mas alta = mas variadas", "number"],
+  ventana: ["Ventana maxima (tokens)", "si el corpus estimado la supera, 1A dice 'no cabe' y no llama al modelo", "number"],
+  sistema: ["Prompt de sistema", "las instrucciones fijas del modelo (aqui se pide citar ids entre corchetes)", "textarea"]
+};
+
+var $ = function (id) { return document.getElementById(id); };
+function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
+function api(ruta, datos) {  // fetch de ida y vuelta con JSON; si hay "error" lanza excepcion
+  var opciones = datos === undefined ? {} : { method: "POST", body: JSON.stringify(datos) };
+  return fetch(ruta, opciones).then(function (r) { return r.json(); }).then(function (j) {
+    if (j.error) throw new Error(j.error);
+    return j;
+  });
+}
+function corpus() { return { fuente: $("fuente").value, n: $("n").value }; }
+
+// ---------- Las 5 columnas ----------
+var columnas = {}, hayPrimera = false;
+
+function pintarColumna(clave, r, ms) {
+  var c = columnas[clave], html = "";
+  clearInterval(c.reloj);
+  if (r.error === "sin_indice") {
+    html = '<p class="error">Falta el indice de esta fuente.</p><button data-indexar>Indexar ahora</button>';
+  } else if (r.error) {
+    html = '<p class="error">' + esc(r.error) + "</p>";
+  } else if (r.no_cabe) {
+    html = '<p class="error"><b>No cabe</b> (~' + r.tokens_entrada + " tokens). No se llamo al modelo.</p>";
+  } else {
+    html = '<div class="respuesta">' + esc(r.texto) + '</div><div class="metricas">' + ms + " ms · " +
+      r.tokens_entrada + " tokens entrada · $" + r.coste.toFixed(5) + "</div>";
+    if (r.n_docs) html += '<div class="listas">Recupero: <b>los ' + r.n_docs + " documentos</b> (todo el corpus)</div>";
+    for (var nombre in r.listas || {}) {
+      html += '<div class="listas"><b>' + nombre + ":</b> " + (r.listas[nombre].join(", ") || "(nada)") + "</div>";
+    }
+    if (r.fragmentos) {
+      html += "<details><summary>Entraron al prompt (" + r.fragmentos.length + ")</summary>";
+      r.fragmentos.forEach(function (f) { html += '<div class="frag"><b>[' + esc(f.id) + "]</b> " + esc(f.texto) + "</div>"; });
+      html += "</details>";
+    }
+    if (!hayPrimera) {  // el primero que llega con respuesta
+      hayPrimera = true;
+      c.caja.classList.add("primera");
+      c.caja.querySelector("h3").innerHTML += ' <span class="badge">primera en terminar</span>';
+    }
+  }
+  c.cuerpo.innerHTML = html;
+}
+
+function preguntar(texto) {
+  if (texto.trim() === "") return;
+  hayPrimera = false;
+  $("columnas").innerHTML = "";
+  ENFOQUES.forEach(function (e) {
+    var caja = document.createElement("div");
+    caja.className = "col";
+    caja.innerHTML = "<h3>" + e[1] + '</h3><div class="metricas reloj">0 ms...</div><div class="cuerpo"></div>';
+    $("columnas").appendChild(caja);
+    var inicio = Date.now();
+    var c = columnas[e[0]] = { caja: caja, cuerpo: caja.querySelector(".cuerpo") };
+    c.reloj = setInterval(function () { caja.querySelector(".reloj").textContent = (Date.now() - inicio) + " ms (esperando)..."; }, 100);
+    var datos = Object.assign({ enfoque: e[0], pregunta: texto }, corpus());
+    // Cada fetch pinta SU columna al terminar. No hay Promise.all: nadie espera a nadie.
+    api("/api/preguntar", datos)
+      .then(function (r) { caja.querySelector(".reloj").remove(); pintarColumna(e[0], r, Date.now() - inicio); })
+      .catch(function (err) { caja.querySelector(".reloj").remove(); pintarColumna(e[0], { error: err.message }, 0); });
+  });
+}
+
+$("preguntar").onclick = function () { preguntar($("pregunta").value); };
+$("pregunta").onkeydown = function (e) { if (e.key === "Enter") preguntar($("pregunta").value); };
+document.querySelectorAll(".ejemplo").forEach(function (b) {
+  b.onclick = function () { $("pregunta").value = b.dataset.p; preguntar(b.dataset.p); };
+});
+$("columnas").onclick = function (e) { if (e.target.dataset.indexar !== undefined) indexar(); };
+
+// ---------- Estado: indice, documentos y ajustes ----------
+var ultimo = null;
+function refrescar() {
+  return api("/api/estado?fuente=" + $("fuente").value + "&n=" + $("n").value).then(function (e) {
+    ultimo = e;
+    var i = e.indice;
+    $("indice").innerHTML = !i.existe ? "<b>sin indice</b>" : (i.desactualizado ?
+      '<b class="error">indice DESACTUALIZADO: reindexa</b>' : "indice listo") +
+      (i.existe && i.fecha !== "-" ? " (" + i.fragmentos + " fragmentos, tardo " + i.segundos + " s)" : "");
+    $("indexar").textContent = i.existe ? "Reindexar" : "Indexar";
+    $("docs").innerHTML = e.docs.length === 0 ? '<span class="nota">Aun no hay documentos subidos.</span>' : e.docs.map(function (d, k) {
+      return esc(d.id) + ' <span class="nota">(' + d.fragmentos + " fragmentos, " + esc(e.archivos[k]) + ')</span> <button data-borrar="' +
+        esc(e.archivos[k]) + '">borrar</button><br>';
+    }).join("");
+    if (!document.activeElement || !document.activeElement.closest("#ajustes")) pintarAjustes(e);
+  });
+}
+
+function pintarAjustes(e) {
+  $("ajustes").innerHTML = "";
+  for (var clave in AYUDA) {
+    var a = AYUDA[clave], fila = document.createElement("div");
+    fila.className = "fila";
+    var campo = a[2] === "textarea" ? '<textarea rows="4" data-clave="' + clave + '"></textarea>' :
+      '<input type="' + a[2] + '" step="any" data-clave="' + clave + '">';
+    fila.innerHTML = "<label><b>" + a[0] + '</b><br><span class="nota">defecto: ' + esc(a[2] === "textarea" ? "(ver abajo)" : e.defecto[clave]) +
+      "</span></label><div>" + campo + '<div class="nota">' + a[1] + "</div></div>";
+    fila.querySelector("[data-clave]").value = e.ajustes[clave];
+    $("ajustes").appendChild(fila);
+  }
+}
+
+function guardarAjustes(valores) {
+  return api("/api/ajustes", valores).then(refrescar).then(function () {
+    $("aviso").innerHTML = ultimo.indice.desactualizado ? '<div class="aviso">Cambiaste fragmento, solape o embeddings: el indice esta desactualizado, pulsa Reindexar.</div>' : "";
+  }).catch(function (err) { $("aviso").innerHTML = '<div class="aviso">' + esc(err.message) + "</div>"; });
+}
+$("guardar").onclick = function () {
+  var valores = {};
+  document.querySelectorAll("#ajustes [data-clave]").forEach(function (c) { valores[c.dataset.clave] = c.value; });
+  guardarAjustes(valores);
+};
+$("restaurar").onclick = function () { guardarAjustes(ultimo.defecto).then(function () { pintarAjustes(ultimo); }); };
+$("fuente").onchange = $("n").onchange = refrescar;
+
+// ---------- Subir, borrar e indexar ----------
+function subir(lista) {
+  $("mensaje").textContent = "";
+  var subidas = Array.from(lista).map(function (f) {
+    return f.text().then(function (texto) { return api("/api/subir", { nombre: f.name, texto: texto }); })
+      .catch(function (err) { $("mensaje").textContent += err.message + " "; });
+  });
+  Promise.all(subidas).then(refrescar);
+}
+$("archivos").onchange = function () { subir(this.files); this.value = ""; };
+$("zona").ondragover = function (e) { e.preventDefault(); this.classList.add("encima"); };
+$("zona").ondragleave = function () { this.classList.remove("encima"); };
+$("zona").ondrop = function (e) { e.preventDefault(); this.classList.remove("encima"); subir(e.dataTransfer.files); };
+$("docs").onclick = function (e) {
+  if (e.target.dataset.borrar) api("/api/borrar", { nombre: e.target.dataset.borrar }).then(refrescar);
+};
+
+function indexar() {
+  api("/api/indexar", corpus()).then(vigilar).catch(function (err) { $("progreso").textContent = err.message; });
+}
+$("indexar").onclick = indexar;
+
+function vigilar() {  // pregunta /api/progreso cada medio segundo hasta que termine
+  var inicio = Date.now();
+  $("barra").hidden = false;
+  var reloj = setInterval(function () {
+    api("/api/progreso").then(function (p) {
+      $("barra").max = p.total || 1;
+      $("barra").value = p.hechos;
+      $("progreso").textContent = p.hechos + "/" + p.total + " fragmentos · " + ((Date.now() - inicio) / 1000).toFixed(0) + " s";
+      if (!p.activo) {
+        clearInterval(reloj);
+        $("barra").hidden = true;
+        $("progreso").textContent = p.error ? "error: " + p.error : "listo en " + ((Date.now() - inicio) / 1000).toFixed(1) + " s";
+        $("aviso").innerHTML = "";
+        refrescar();
+      }
+    });
+  }, 500);
+}
+
+refrescar();
+</script>
+</body>
+</html>

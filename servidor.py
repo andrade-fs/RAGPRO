@@ -1,0 +1,217 @@
+"""
+servidor.py: el backend del frontal. Un http.server de la libreria estandar (como un Express minimo).
+
+Entra: peticiones HTTP del navegador (JSON). Sale: JSON, y la pagina web/index.html.
+Rutas:  GET /  /api/estado  /api/progreso   |   POST /api/preguntar  /api/ajustes
+        /api/subir  /api/borrar  /api/indexar
+Solo escucha en 127.0.0.1 (nadie de fuera puede llamarlo). No reutiliza logica: importa
+responder() de cada script de fase1/ y fase2/. La API key vive en comun.py y nunca sale de aqui.
+Ejemplo (desde la raiz):  python servidor.py   y abre http://127.0.0.1:8765
+"""
+import json
+import os
+import re
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
+
+import comun
+from fase1 import a_todo_en_el_prompt, b_indice_local
+from fase2 import buscar_hibrido, buscar_lexico, buscar_vector
+from fase2.indexar import abrir_db, indexar, trocear
+
+PUERTO = int(os.environ.get("RAGPRO_PUERTO", "8765"))  # si el 8765 esta ocupado: RAGPRO_PUERTO=8766
+MAX_ARCHIVO = 2 * 1024 * 1024  # 2 MB por documento
+NOMBRE_VALIDO = r"[\w\- ]+\.(txt|md)"  # sin "/" ni "..": solo un nombre de archivo
+
+# Estado en memoria del proceso (como variables de modulo en Node)
+progreso = {"activo": False, "hechos": 0, "total": 0, "error": ""}
+cache_1b = {}  # el indice local (dict) de la fase 1B, por fuente: se reconstruye si cambian los docs
+
+
+def leer_json(ruta, defecto):
+    return json.load(open(ruta, encoding="utf-8")) if os.path.exists(ruta) else defecto
+
+
+def leer_ajustes():
+    aj = dict(comun.AJUSTES)
+    aj.update(leer_json("ajustes.json", {}))
+    return aj
+
+
+def guardar_ajustes(datos):
+    aj = leer_ajustes()
+    for clave in comun.AJUSTES:  # solo claves conocidas, y del mismo tipo que el valor por defecto
+        if clave in datos:
+            aj[clave] = type(comun.AJUSTES[clave])(datos[clave])
+    for clave in ["top_k", "fragmento", "ventana", "rrf"]:
+        if aj[clave] < 1:
+            raise ValueError(clave + " debe ser >= 1")
+    json.dump(aj, open("ajustes.json", "w", encoding="utf-8"), indent=2)
+    return aj
+
+
+def archivos_subidos():
+    return sorted(os.listdir("data/subidos")) if os.path.isdir("data/subidos") else []
+
+
+def firma(fuente, n):
+    # "Huella" del corpus: si cambia (otro N, otro documento subido), el indice esta desactualizado
+    mios = ",".join(a + ":" + str(os.path.getsize("data/subidos/" + a)) for a in archivos_subidos())
+    return {"demo": "demo:%d" % n, "mios": "mios:" + mios, "ambos": "demo:%d+mios:%s" % (n, mios)}[fuente]
+
+
+def corpus_de(fuente, n):
+    if fuente == "demo":
+        return comun.cargar_corpus(n)
+    if fuente == "mios":
+        return comun.cargar_subidos()
+    return comun.cargar_corpus(n) + comun.cargar_subidos()
+
+
+def ruta_indice(fuente, n):
+    return "index/ragpro_%s.sqlite" % (n if fuente == "demo" else fuente)
+
+
+def estado_indice(fuente, n, aj):
+    ruta = ruta_indice(fuente, n)
+    if not os.path.exists(ruta):
+        return {"existe": False}
+    # Los indices que creo comparar.py no tienen ficha: se asume que usan los valores por defecto
+    ficha = leer_json("index/estado.json", {}).get(ruta, {"firma": firma(fuente, n), "fecha": "-", "segundos": 0})
+    for clave in ["fragmento", "solape", "modelo_emb"]:
+        ficha.setdefault(clave, comun.AJUSTES[clave])
+    cambio = ficha["firma"] != firma(fuente, n) or any(ficha[c] != aj[c] for c in ["fragmento", "solape", "modelo_emb"])
+    ficha.update({"existe": True, "desactualizado": cambio})
+    return ficha
+
+
+def trabajo_indexar(fuente, n, aj):
+    # Corre en un hilo aparte: la UI pregunta /api/progreso mientras tanto
+    progreso.update({"activo": True, "hechos": 0, "total": 0, "error": ""})
+    try:
+        inicio = time.time()
+        corpus = corpus_de(fuente, n)
+        ruta = ruta_indice(fuente, n)
+        total = indexar(ruta, corpus, aj, lambda hechos, total: progreso.update({"hechos": hechos, "total": total}))
+        cache_1b[(fuente, n)] = (firma(fuente, n), b_indice_local.construir_indice(corpus))  # fase 1B
+        fichas = leer_json("index/estado.json", {})
+        fichas[ruta] = {"firma": firma(fuente, n), "fragmento": aj["fragmento"], "solape": aj["solape"],
+                        "modelo_emb": aj["modelo_emb"], "fragmentos": total,
+                        "segundos": round(time.time() - inicio, 1), "fecha": time.strftime("%Y-%m-%d %H:%M")}
+        json.dump(fichas, open("index/estado.json", "w", encoding="utf-8"), indent=2)
+        print("indexado", ruta, total, "fragmentos")
+    except Exception as error:
+        progreso["error"] = str(error)
+    progreso["activo"] = False
+
+
+def preguntar(datos):
+    aj = leer_ajustes()
+    fuente, n, enfoque, pregunta = datos["fuente"], int(datos["n"]), datos["enfoque"], datos["pregunta"]
+    corpus = corpus_de(fuente, n)
+    if corpus == []:
+        return {"error": "No hay documentos subidos."}
+    if enfoque == "1a":
+        return a_todo_en_el_prompt.responder(pregunta, corpus, aj)
+    if enfoque == "1b":
+        if cache_1b.get((fuente, n), ("", 0))[0] != firma(fuente, n):
+            cache_1b[(fuente, n)] = (firma(fuente, n), b_indice_local.construir_indice(corpus))
+        return b_indice_local.responder(pregunta, corpus, cache_1b[(fuente, n)][1], aj)
+    if not os.path.exists(ruta_indice(fuente, n)):
+        return {"error": "sin_indice"}
+    db = abrir_db(ruta_indice(fuente, n))  # una conexion por peticion: sqlite no las comparte entre hilos
+    try:
+        modulo = {"vector": buscar_vector, "lexico": buscar_lexico, "hibrido": buscar_hibrido}[enfoque]
+        r = modulo.responder(db, pregunta, aj)
+        for nombre in r["listas"]:  # rowid de fragmento -> id de documento, para mostrarlo
+            r["listas"][nombre] = [db.execute("SELECT doc_id FROM chunks WHERE id = ?", (i,)).fetchone()[0]
+                                   for i in r["listas"][nombre]]
+        return r
+    finally:
+        db.close()
+
+
+def estado(consulta):
+    aj = leer_ajustes()
+    fuente, n = consulta.get("fuente", ["demo"])[0], int(consulta.get("n", ["24"])[0])
+    docs = []
+    for doc in comun.cargar_subidos():
+        docs.append({"id": doc["id"], "fragmentos": len(trocear(doc, aj))})
+    return {"ajustes": aj, "defecto": comun.AJUSTES, "indice": estado_indice(fuente, n, aj),
+            "docs": docs, "archivos": archivos_subidos()}
+
+
+def subir(datos):
+    nombre, texto = datos["nombre"], datos["texto"]
+    if not re.fullmatch(NOMBRE_VALIDO, nombre) or nombre.startswith("."):
+        raise ValueError("nombre no valido (solo .txt o .md, sin rutas): " + nombre)
+    if len(texto.encode()) > MAX_ARCHIVO:
+        raise ValueError(nombre + ": mas de 2 MB")
+    os.makedirs("data/subidos", exist_ok=True)
+    open("data/subidos/" + nombre, "w", encoding="utf-8").write(texto)
+    return {"ok": True}
+
+
+def borrar(datos):
+    if not re.fullmatch(NOMBRE_VALIDO, datos["nombre"]) or not os.path.exists("data/subidos/" + datos["nombre"]):
+        raise ValueError("no existe: " + datos["nombre"])
+    os.remove("data/subidos/" + datos["nombre"])
+    return {"ok": True}
+
+
+def indexar_ahora(datos):
+    if progreso["activo"]:
+        raise ValueError("ya hay una indexacion en curso")
+    threading.Thread(target=trabajo_indexar, args=(datos["fuente"], int(datos["n"]), leer_ajustes())).start()
+    return {"ok": True}
+
+
+RUTAS_POST = {"/api/preguntar": preguntar, "/api/ajustes": guardar_ajustes, "/api/subir": subir,
+              "/api/borrar": borrar, "/api/indexar": indexar_ahora}
+
+
+class Manejador(BaseHTTPRequestHandler):
+    def enviar(self, codigo, dato, tipo="application/json"):
+        cuerpo = dato if isinstance(dato, bytes) else json.dumps(dato).encode()
+        self.send_response(codigo)
+        self.send_header("Content-Type", tipo + "; charset=utf-8")
+        self.send_header("Content-Length", str(len(cuerpo)))
+        self.end_headers()
+        self.wfile.write(cuerpo)
+
+    def origen_valido(self):
+        # Sin esto, cualquier web que tengas abierta podria llamar a localhost desde tu navegador
+        propios = ["127.0.0.1:%d" % PUERTO, "localhost:%d" % PUERTO]
+        origen = self.headers.get("Origin", "http://127.0.0.1:%d" % PUERTO)
+        return self.headers.get("Host") in propios and origen.split("//")[1] in propios
+
+    def do_GET(self):
+        url = urlparse(self.path)
+        if not self.origen_valido():
+            self.enviar(403, {"error": "origen no permitido"})
+        elif url.path == "/":
+            self.enviar(200, open("web/index.html", "rb").read(), "text/html")
+        elif url.path == "/api/estado":
+            self.enviar(200, estado(parse_qs(url.query)))
+        elif url.path == "/api/progreso":
+            self.enviar(200, progreso)
+        else:
+            self.enviar(404, {"error": "no existe"})
+
+    def do_POST(self):
+        if not self.origen_valido() or self.path not in RUTAS_POST:
+            return self.enviar(403, {"error": "no permitido"})
+        try:
+            largo = int(self.headers.get("Content-Length", 0))
+            if largo > MAX_ARCHIVO * 2:
+                raise ValueError("peticion demasiado grande")
+            self.enviar(200, RUTAS_POST[self.path](json.loads(self.rfile.read(largo))))
+        except Exception as error:  # el mensaje no lleva la key: viene de urllib o de ValueError
+            self.enviar(400, {"error": str(error)})
+
+
+if __name__ == "__main__":
+    print("1) servidor en http://127.0.0.1:%d (solo local). Ctrl+C para parar" % PUERTO)
+    ThreadingHTTPServer(("127.0.0.1", PUERTO), Manejador).serve_forever()

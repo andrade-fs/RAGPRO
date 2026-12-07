@@ -92,3 +92,17 @@ exactos, y el hibrido acierta en los dos casos con el mismo coste bajo.
   Los documentos clave siguen intactos y se descartan las frases que tocan sus temas.
 - "No cabe" = el prompt estimado supera la ventana (128k tokens); no se llama al modelo.
 - Coste = tokens x tarifa de `comun.py` (0,28 / 0,42 USD por millon de tokens de entrada / salida). Los embeddings son locales y gratis.
+
+## Frontal
+Una pantalla: escribes UNA pregunta y se lanzan los 5 enfoques a la vez (5 `fetch()` del navegador; cada columna se pinta al llegar su respuesta).
+```sh
+.venv/bin/python servidor.py        # http://127.0.0.1:8765 (si esta ocupado: RAGPRO_PUERTO=8766 .venv/bin/python servidor.py)
+```
+- `servidor.py` (un `http.server` de la libreria estandar, solo en 127.0.0.1) y `web/index.html` (JS a mano, sin build ni librerias). El servidor importa `responder()` de `fase1/` y `fase2/`.
+- **Columnas**: respuesta, ms (con contador mientras espera), tokens, coste, marca de "primera en terminar" y *que recupero* (ids de cada buscador y, plegados, los fragmentos que entraron al prompt; el hibrido muestra lista vector, lista lexico y fusion RRF). 1A dice "no cabe" sin llamar al modelo si el corpus supera la ventana.
+- **Fuente y N**: Demo (24/500/5000), Mis documentos o Ambos. Si falta el `.sqlite`, boton "Indexar" con progreso. Indexar es un coste que se paga una vez, no por pregunta.
+- **Mis documentos**: sube `.txt`/`.md` (max 2 MB c/u) a `data/subidos/` (gitignored); cada archivo es un documento. Lista con fragmentos por documento y borrar. Tras subir o borrar, "Reindexar" (la fase 1B reconstruye su dict en memoria).
+- **Ajustes** (`ajustes.json`, gitignored): TOP_K, tamano de fragmento, solape, constante RRF, umbral de similitud del vector, modelos, temperatura, ventana y prompt de sistema. Cada uno explica que afecta y se puede restaurar. Cambiar fragmento, solape o modelo de embeddings marca el indice como desactualizado.
+- Los scripts reciben los ajustes como un dict (`aj`) con valores por defecto, asi que siguen funcionando por consola.
+
+**Siguiente paso (no hecho):** subir PDF/DOCX necesita una libreria para extraer el texto; se anade si hace falta.
