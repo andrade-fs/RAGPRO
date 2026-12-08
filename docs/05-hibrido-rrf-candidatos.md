@@ -15,7 +15,7 @@ El **hibrido** ejecuta los dos y **fusiona** los rankings. Problema: sus puntuac
 
 ## RRF: la formula
 Cada lista da a cada resultado `1 / (rrf + posicion)`, con `rrf = 60` por defecto y posicion = 1, 2, 3... Se suman los puntos de todas las listas. Lo que sale en las dos sube.
-Son 4 lineas de codigo (`fusionar_rrf` en `fase2/buscar_hibrido.py`):
+Son 4 lineas de codigo (`fusionar_rrf` en `fase2/buscar_hibrido.py`). Ahi `rowid` es el id numerico de un fragmento en el indice ([06](06-el-sqlite-por-dentro.md)); para leer esta guia basta pensar "id":
 
 ```python
 puntos = {}

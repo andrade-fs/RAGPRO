@@ -10,6 +10,8 @@ Un **LLM** (modelo de lenguaje, el "ChatGPT" que llamas por API) solo sabe lo qu
 **RAG** (*Retrieval-Augmented Generation*, "generacion aumentada con recuperacion") es la idea: en vez de pegar TODOS los documentos,
 **recuperas** (retrieve) los pocos relevantes y se los das al modelo para que **genere** la respuesta con ellos.
 
+El conjunto de documentos donde se busca se llama **corpus**: aqui, 24 documentos reales sobre entrenamiento (ejercicios `e..`, rutinas `r..`, nutricion `n..`) mas relleno inventado para probar con 500 o 5000.
+
 La pregunta de todo el repo es: *como elijo esos pocos documentos?* Hay tres respuestas, de peor a mejor.
 
 ## Respuesta 1: no elijas, pega todo (fase 1A)
@@ -33,8 +35,8 @@ El prompt baja a ~500 tokens, **sin importar el tamano del corpus**. Problema: s
 `fase2/`. Se trocea cada documento en **fragmentos** (*chunks*, [03](03-chunking.md)) y se guardan en UN archivo `.sqlite` de dos formas:
 
 - **Vectores** (*embeddings*, [02](02-embeddings.md)): cada fragmento se convierte en una lista de 1024 numeros que representa su **significado**. Entiende sinonimos ("nalgas" ~ "gluteo"), pero se despista con terminos raros y exactos ("serrato").
-- **Palabras** (FTS5, ranking **BM25**, [04](04-busqueda-lexica-bm25-fts5.md)): el indice de palabras bien hecho. Acierta con terminos exactos, no entiende sinonimos.
-- **Hibrido** ([05](05-hibrido-rrf-candidatos.md)): las dos a la vez, mezcladas con **RRF**. Lo que falla una lo acierta la otra.
+- **Palabras** (**FTS5** es el buscador de palabras que ya trae SQLite; ordena con una formula llamada **BM25**; [04](04-busqueda-lexica-bm25-fts5.md)): el indice de palabras bien hecho. Acierta con terminos exactos, no entiende sinonimos.
+- **Hibrido** ([05](05-hibrido-rrf-candidatos.md)): las dos a la vez, mezcladas con **RRF** (una formula que fusiona dos rankings usando solo las posiciones). Lo que falla una lo acierta la otra.
 
 ## La tesis, en una tabla
 Resultados reales de `comparar.py` (6 preguntas fijas: 3 con sinonimo, 3 con termino exacto; mas honestidad en [07](07-medir-y-evaluar.md)):

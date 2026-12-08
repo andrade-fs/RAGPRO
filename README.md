@@ -10,6 +10,10 @@ Pensado para devs de JS que no conocen Python ni RAG: cada archivo se lee solo, 
 > Un indice de palabras arregla el coste pero no entiende sinonimos. Los vectores entienden sinonimos pero se despistan con terminos exactos.
 > Mezclar las dos busquedas (hibrido, RRF) suele acertar donde una sola falla, con el mismo coste bajo.
 
+Cuatro palabras que saldran todo el rato (el resto, en el [glosario](docs/09-glosario.md)):
+**embedding** = un texto convertido en una lista de numeros que representa su significado; **top-k** = "los k mejores resultados" (k = 4);
+**FTS5 / BM25** = el buscador de palabras de SQLite y su formula de ranking; **RRF** = una formula para fusionar dos rankings usando solo las posiciones.
+
 ## Las fases y el viaje de un dato
 ```
                               pregunta del usuario
@@ -177,10 +181,11 @@ Primero: `sh scripts/check.sh` te dice exactamente que falta.
 | `python: command not found` / `pip: command not found` | En muchos sistemas solo existe `python3`. Usa `python3 -m venv .venv` y despues `.venv/bin/python` y `.venv/bin/pip` (dentro del venv `python` si existe). |
 | `ModuleNotFoundError: No module named 'sqlite_vec'` | Estas usando el Python del sistema, no el del entorno. Usa `.venv/bin/python ...` (o `source .venv/bin/activate`) y, si no instalaste las dependencias, `.venv/bin/pip install -r requirements.txt`. |
 | `AttributeError: 'sqlite3.Connection' object has no attribute 'enable_load_extension'` (o `not authorized`) | Tu Python se compilo sin soporte de extensiones de SQLite (el de Apple/macOS, algunos pyenv). Instala uno que si lo tenga (`brew install python`), borra `.venv` y recrealo con ese: `rm -rf .venv && /opt/homebrew/bin/python3 -m venv .venv`. |
-| `urllib.error.HTTPError: HTTP Error 401` al preguntar | Falta `.env` o la clave esta vacia/incorrecta. `cp .env.example .env`, pon `OPENCODE_GO_API_KEY`, reinicia el servidor (la clave se lee al arrancar). `sh scripts/check.sh` lo verifica sin mostrarla. |
+| `HTTP Error 401: Unauthorized` al preguntar (o error 401 en una columna de la pantalla) | Falta `.env` o la clave esta vacia/incorrecta. `cp .env.example .env`, pon `OPENCODE_GO_API_KEY`, reinicia el servidor (la clave se lee al arrancar). `sh scripts/check.sh` lo verifica sin mostrarla. |
 | Las columnas 1A/1B funcionan pero Vector/Palabras/Hibrido dicen **"Falta el indice"** | No has indexado ese corpus: `.venv/bin/python -m fase2.indexar 24` o el boton **Indexar** de la pantalla. |
-| `URLError: [Errno 61] Connection refused` o "Connection refused" al indexar/preguntar con vectores | Ollama no esta corriendo. En otra terminal: `ollama serve`. |
-| Error de Ollama `model "bge-m3" not found` (HTTP 404) | `ollama pull bge-m3` (una vez). Comprueba con `ollama list`. |
+| `URLError: <urlopen error [Errno 61] Connection refused>` al indexar o preguntar con vectores | Ollama no esta corriendo. En otra terminal: `ollama serve`. |
+| `HTTP Error 404: Not Found` al vectorizar | Ollama esta corriendo pero no tiene el modelo: `ollama pull bge-m3` (una vez; comprueba con `ollama list`). Si el modelo del `.env` (`RAGPRO_EMBED_MODEL`) es otro, bajalo con ese nombre. |
+| `HTTP Error 404: Not Found` al llamar al LLM (no al vectorizar) | La URL base o el nombre del modelo del LLM no existen en tu proveedor: revisa `RAGPRO_BASE_URL` y `RAGPRO_MODEL` en `.env`. |
 | `OSError: [Errno 48] Address already in use` al arrancar el servidor | El puerto 8765 esta ocupado. Usa otro: `RAGPRO_PUERTO=8766 .venv/bin/python servidor.py` y abre ese puerto. (Para ver quien lo usa: `lsof -nP -iTCP:8765 -sTCP:LISTEN`.) |
 | La pantalla dice **"Indice desactualizado: reindexa"** | Cambiaste el tamano de fragmento, el solape, el modelo de embeddings o subiste/borraste documentos. Pulsa **Reindexar**; hasta entonces el indice viejo sigue respondiendo. |
 | `sqlite3: command not found` | No hace falta el comando `sqlite3`: Python ya lleva SQLite dentro. Solo lo necesitas si quieres curiosear el `.sqlite` desde terminal (ver [docs/06](docs/06-el-sqlite-por-dentro.md)); y ahi no veras `vec_chunks` sin la extension `sqlite-vec`. |

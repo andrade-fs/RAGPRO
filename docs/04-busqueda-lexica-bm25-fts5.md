@@ -16,7 +16,7 @@ for doc in corpus:
         indice.setdefault(palabra, []).append(doc["id"])                # indice[palabra] ??= []; .push(id)
 ```
 
-`palabras(texto)` **normaliza**: minusculas, sin tildes ("Gluteo", "glúteo," y "gluteo" cuentan igual) y descarta las de menos de 4 letras ("de", "el", "con" aparecen en todos los textos y no discriminan).
+`palabras(texto)` **normaliza** (el "tokenizador": la parte que trocea el texto en palabras limpias): minusculas, sin tildes ("Gluteo", "glúteo," y "gluteo" cuentan igual) y descarta las de menos de 4 letras ("de", "el", "con" aparecen en todos los textos y no discriminan).
 Esa normalizacion tambien se aplica a la pregunta: si no, "Serrato?" no encontraria "serrato".
 
 `buscar(indice, pregunta)` puntua: cada palabra de la pregunta suma `1 / (en cuantos docs aparece)` a cada documento que la contiene.

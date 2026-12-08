@@ -3,7 +3,7 @@
 > Antes de leer: [01](01-que-es-rag.md). Idea previa: una lista de numeros (`[0.1, -0.3, ...]`) es lo mismo en JS y en Python.
 
 ## Que es un embedding
-Un **embedding** (o "vector") convierte un texto en una lista de numeros de longitud fija. Un modelo especial (aqui **bge-m3**, que corre en tu maquina con Ollama)
+Un **embedding** (o "vector") convierte un texto en una lista de numeros de longitud fija. Un modelo especial (aqui **bge-m3**, que corre en tu maquina con **Ollama**, un programa que ejecuta modelos de IA en local y los expone por HTTP)
 se entreno para que **textos con significado parecido den listas parecidas**. Es como un mapa: cada texto es un punto, y los que hablan de lo mismo quedan cerca.
 
 Dato real de este repo (`comun.vectorizar("nalgas")`):
@@ -52,7 +52,7 @@ Un umbral de ~0.4 cortaria lo irrelevante, pero el valor por defecto es 0 (sin u
 - **Multilingue**: bge-m3 entiende espanol e ingles bien.
 - Contrapartida: necesitas `ollama serve` arrancado. Si esta caido, indexar y las fases con vectores fallan (ver *Troubleshooting* del README).
 
-El modelo se cambia en `.env` (`RAGPRO_EMBED_MODEL`) o en Ajustes. **Si lo cambias hay que reindexar**: los vectores de modelos distintos no son comparables
+El modelo se cambia en `.env` (`RAGPRO_EMBED_MODEL`) o en Ajustes. **Si lo cambias hay que reindexar** (reconstruir el indice guardado): los vectores de modelos distintos no son comparables
 (y puede cambiar hasta la dimension: `indexar.py` la mide con un texto de prueba).
 
 Siguiente: [03 · Chunking](03-chunking.md) (que texto exacto se vectoriza).
