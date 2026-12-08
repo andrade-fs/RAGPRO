@@ -146,16 +146,22 @@ Medias por pregunta; el coste es el total de las 6 preguntas. Es una corrida rea
 | c) solo vectores | 24 | 434 | 4651 | $0.0010 | 6/6 |
 | d) solo lexico | 24 | 442 | 4321 | $0.0010 | 6/6 |
 | e) hibrido | 24 | 425 | 4825 | $0.0010 | 6/6 |
+| f) RLM (fase 3) | 24 | 4137 | 23717 | $0.0081 | 11/12 * |
 | a) todo en el prompt | 500 | 41658 | 5009 | $0.0703 | 6/6 |
 | b) indice local | 500 | 479 | 5019 | $0.0011 | 4/6 |
 | c) solo vectores | 500 | 438 | 4352 | $0.0010 | 5/6 |
 | d) solo lexico | 500 | 418 | 6279 | $0.0014 | 4/6 |
 | e) hibrido | 500 | 426 | 3382 | $0.0010 | 6/6 |
+| f) RLM (fase 3) | 500 | 5707 | 33184 | $0.0124 | 10/12 * |
 | a) todo en el prompt | 5000 | ~357873 | - | - | no cabe |
 | b) indice local | 5000 | 466 | 4026 | $0.0012 | 4/6 |
 | c) solo vectores | 5000 | 460 | 3137 | $0.0010 | 4/6 |
 | d) solo lexico | 5000 | 409 | 3483 | $0.0011 | 4/6 |
 | e) hibrido | 5000 | 439 | 2986 | $0.0010 | 6/6 |
+| f) RLM (fase 3) | 5000 | 5047 | 36518 | $0.0101 | 12/12 * |
+
+\* **RLM (fase 3)**: tokens = totales (modelo raiz + sub-llamadas); acierto sobre **12** (2 ejecuciones por pregunta; no es determinista); ms inflados (se midio con tres benchmarks y la pantalla a la vez; una ejecucion suelta tarda ~8 s con N = 24 y ~25 s con N = 5000); 0 sub-llamadas en las 36 ejecuciones (el modelo usa `re`, un grep escrito por el LLM); 4-5 iteraciones de media. Se lanza con `python comparar.py rlm`.
+**Lectura honesta:** con 24 documentos RLM **empeora** (mas tokens que pegar todo, mas lento, 11/12); con 500 gasta ~7 veces menos que 1A pero ~13 veces mas que el hibrido; con 5000 acierta 12/12 donde 1A no cabe, pero el hibrido tambien acierta con ~440 tokens. Su ventaja es **no necesitar indice**. Detalle y fallos observados en [docs/12](docs/12-rlm.md).
 
 Que debe verse: "todo en el prompt" multiplica el coste por ~14 de 24 a 500 documentos y con 5000 no cabe
 (el script lo detecta y no llama al modelo); el indice local y el lexico fallan con sinonimos, los vectores con terminos
