@@ -1,11 +1,104 @@
 # RAGPRO v2: RAG sin magia, para devs de JS
 
 **RAG** = en vez de pasarle al LLM todos tus documentos, buscas los pocos relevantes y le pasas solo esos.
-Este repo resuelve la misma pregunta con 5 formas de buscar, de peor a mejor, y las compara con numeros.
-Python plano (funciones y dicts), SQLite y dos peticiones HTTP. Sin frameworks, sin clases, sin servidor.
+Este repo resuelve la misma pregunta con **5 formas de buscar**, de peor a mejor, y las **compara con numeros** (en terminal y en una pantalla web).
+Python plano (funciones y dicts), SQLite y dos peticiones HTTP. Sin frameworks, sin clases (salvo una del servidor), sin build.
+Pensado para devs de JS que no conocen Python ni RAG: cada archivo se lee solo, y hay [guias en `docs/`](docs/README.md).
+
+## La tesis
+> Pegar todo el corpus en el prompt funciona con poco texto y revienta al crecer (coste x14, y luego "no cabe").
+> Un indice de palabras arregla el coste pero no entiende sinonimos. Los vectores entienden sinonimos pero se despistan con terminos exactos.
+> Mezclar las dos busquedas (hibrido, RRF) suele acertar donde una sola falla, con el mismo coste bajo.
+
+## Las fases y el viaje de un dato
+```
+                              pregunta del usuario
+                                      |
+        +-----------------------------+-------------------------------+
+        |  FASE 1 (sin base de datos) |   FASE 2 (indice en UN .sqlite) |
+        |                             |                                 |
+   1A todo el corpus            1B indice de palabras       vector        palabras (FTS5)      hibrido
+   en el prompt                 a mano (un dict)       (sqlite-vec)       (BM25)            vector + palabras
+        |                             |                     |               |             (cada uno pide 20, RRF -> 4)
+        |                       top 4 documentos        top 4 fragmentos  top 4 fragmentos   top 4 fragmentos
+        +-----------------------------+-----------------+---------------+---------+-------------+
+                                      |
+                  prompt = instrucciones + [id] texto de lo recuperado + pregunta
+                                      |
+                           LLM (POST /chat/completions)
+                                      |
+                       respuesta citando ids: "...[e09]"
+```
+Y como llega un documento al indice (una sola vez, antes de preguntar), en `fase2/indexar.py`:
+```
+data/actividades.json --> trocear() --> fragmentos de ~350 car. --> Ollama/bge-m3 --> vectores (1024 numeros)
+ (o tus .txt/.md)                              |                                          |
+                                               +--> tabla chunks (texto) <-- mismo rowid --> vec_chunks (vectores)
+                                               +--> tabla fts_chunks (indice de palabras)   (mismo rowid tambien)
+```
+
+## Requisitos
+- **Python 3.9 o superior** (probado con 3.15). En **macOS usa el Python de Homebrew** (`brew install python`): el de Apple no permite cargar extensiones de SQLite y `sqlite-vec` fallaria.
+- **Ollama** ([ollama.com](https://ollama.com)) con el modelo `bge-m3` (embeddings locales, gratis). Descarga ~1.2 GB.
+- Una **API key** de un LLM compatible con OpenAI (por defecto, OpenCode Go; cualquier proveedor con `/chat/completions` sirve).
+- `curl` (solo lo usa `scripts/check.sh`). Nada de Node, Docker ni bases de datos externas.
+
+## Puesta en marcha (copia y pega, desde la raiz del repo)
+```sh
+# 1) Entorno Python aislado (como node_modules, pero para Python) y su unica dependencia
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+
+# 2) Tu clave del LLM (el .env esta en .gitignore y no se sube nunca)
+cp .env.example .env            # y edita OPENCODE_GO_API_KEY
+
+# 3) Embeddings locales: en OTRA terminal deja Ollama corriendo...
+ollama serve                    # (si ya esta corriendo, te dira que el puerto esta en uso: esta bien)
+#    ...y baja el modelo una vez
+ollama pull bge-m3
+
+# 4) Comprueba que no falta nada y que el codigo esta sano (no gasta tokens)
+sh scripts/check.sh
+.venv/bin/python scripts/smoke.py
+
+# 5) Construye el indice de los 24 documentos de ejemplo (unos segundos)
+.venv/bin/python -m fase2.indexar 24
+
+# 6) Levanta la pantalla
+.venv/bin/python servidor.py    # abre http://127.0.0.1:8765
+```
+Comandos con `.venv/bin/python` en vez de `python`: asi usas el Python del entorno sin "activarlo". Si prefieres activarlo (`source .venv/bin/activate`), despues basta con `python` y `pip`.
+**Siempre desde la raiz del repo**: `comun.py` busca `.env` y `data/` con rutas relativas.
+
+En la pantalla: escribe una pregunta o pulsa un ejemplo, y las 5 columnas se rellenan solas (ver [Frontal](#frontal)).
+Si algo falla, mira [Troubleshooting](#troubleshooting).
+
+## Mapa del repo
+```
+README.md                      esta puerta de entrada
+docs/                          10 guias cortas + ruta de aprendizaje y ejercicios (empieza por docs/README.md)
+comun.py                       lo compartido: cargar corpus (+relleno sintetico), llamar al LLM, vectorizar, ajustes por defecto
+fase1/a_todo_en_el_prompt.py   1A: pegar TODO el corpus en el prompt (y detectar "no cabe")
+fase1/b_indice_local.py        1B: indice de palabras a mano (un dict palabra -> documentos)
+fase2/indexar.py               trocear + vectorizar + guardar todo en UN .sqlite (tres tablas)
+fase2/buscar_vector.py         busqueda por significado (sqlite-vec)
+fase2/buscar_lexico.py         busqueda por palabras (FTS5, BM25)
+fase2/buscar_hibrido.py        las dos fusionadas con RRF
+comparar.py                    las 5 fases con 6 preguntas fijas y N = 24, 500 y 5000: tabla final
+servidor.py                    backend de la pantalla (http.server de la libreria estandar, solo 127.0.0.1)
+web/index.html                 la pantalla entera: HTML + CSS + JS a mano, sin librerias
+scripts/check.sh               comprueba el entorno y dice que falta (sin imprimir secretos)
+scripts/smoke.py               8 pruebas offline (sin LLM ni Ollama)
+data/actividades.json          los 24 documentos de ejemplo (ejercicios, rutinas, nutricion)
+data/subidos/                  tus .txt/.md subidos desde la pantalla (se crea solo; en .gitignore)
+index/                         los .sqlite generados (se crea solo; en .gitignore)
+ajustes.json                   ajustes del panel (se crea solo; en .gitignore)
+.env / .env.example            configuracion y claves (.env es tuyo y no se sube)
+requirements.txt               dependencias de Python con version fijada (solo sqlite-vec)
+```
 
 ## Orden de lectura
-Cada script se lee de arriba abajo y se entiende solo; empieza por su docstring.
+Cada script se lee de arriba abajo y se entiende solo; empieza por su docstring (que entra, que sale, que problema resuelve).
 
 | # | Archivo | Que ensena |
 |---|---|---|
@@ -17,42 +110,18 @@ Cada script se lee de arriba abajo y se entiende solo; empieza por su docstring.
 | 6 | `fase2/buscar_lexico.py` | Busqueda por palabras (SQL puro): lo contrario |
 | 7 | `fase2/buscar_hibrido.py` | Las dos juntas, fusionadas con RRF (~10 lineas), y luego el LLM |
 | 8 | `comparar.py` | Tabla con tokens, ms, coste y acierto con 24, 500 y 5000 documentos |
+| 9 | `servidor.py` y `web/index.html` | La pantalla: backend y frontend |
 
-## Como correrlo (desde la raiz del repo)
-
-1. **Entorno Python** (solo hace falta `sqlite-vec`):
-   ```sh
-   python3 -m venv .venv
-   .venv/bin/pip install -r requirements.txt
-   ```
-2. **Embeddings locales con Ollama** (gratis, no salen de tu maquina):
-   ```sh
-   ollama serve          # en otra terminal, si no esta ya corriendo
-   ollama pull bge-m3
-   ```
-3. **LLM** (cualquier API compatible con OpenAI): copia la plantilla y pon tu clave.
-   ```sh
-   cp .env.example .env  # edita OPENCODE_GO_API_KEY (y la URL/modelo si usas otro proveedor)
-   ```
-   `.env` esta en `.gitignore`. Es como el `.env` de Node: `comun.py` lo lee solo.
-4. **Fase 1** (no necesita indice):
-   ```sh
-   .venv/bin/python -m fase1.a_todo_en_el_prompt "que rutina usa kettlebell y burpees?"
-   .venv/bin/python -m fase1.b_indice_local
-   ```
-5. **Fase 2** (primero hay que indexar, una vez):
-   ```sh
-   .venv/bin/python -m fase2.indexar 24
-   .venv/bin/python -m fase2.buscar_vector
-   .venv/bin/python -m fase2.buscar_lexico
-   .venv/bin/python -m fase2.buscar_hibrido "que levantamiento con barra sirve para desarrollar las nalgas?"
-   ```
-6. **La comparacion completa** (~4-6 min la primera vez; despues reutiliza `index/`):
-   ```sh
-   .venv/bin/python comparar.py
-   ```
-
-Se usa `python -m fase1.x` (no `python fase1/x.py`) para que `import comun` funcione sin trucos de `sys.path`.
+Para las fases sueltas por terminal (cada una acepta una pregunta como argumento):
+```sh
+.venv/bin/python -m fase1.a_todo_en_el_prompt "que rutina usa kettlebell y burpees?"
+.venv/bin/python -m fase1.b_indice_local
+.venv/bin/python -m fase2.buscar_vector
+.venv/bin/python -m fase2.buscar_lexico
+.venv/bin/python -m fase2.buscar_hibrido "que levantamiento con barra sirve para desarrollar las nalgas?"
+.venv/bin/python comparar.py     # ~5 min la primera vez: indexa 24+500+5000 docs y hace ~80 llamadas al LLM
+```
+Se usa `python -m fase1.x` (no `python fase1/x.py`) para que `import comun` funcione sin trucos de `sys.path` (ver [docs/10](docs/10-python-para-devs-js.md)).
 
 ## Resultado esperado de `comparar.py`
 Medias por pregunta; el coste es el total de las 6 preguntas. Es una corrida real (hibrido con `candidatos` = 20; la version anterior, con cada buscador limitado a `top_k`, dio los mismos aciertos: hibrido 6/6 en 24, 500 y 5000; vectores 6/5/4; lexico 6/4/4):
@@ -79,34 +148,44 @@ Que debe verse: "todo en el prompt" multiplica el coste por ~14 de 24 a 500 docu
 (el script lo detecta y no llama al modelo); el indice local y el lexico fallan con sinonimos, los vectores con terminos
 exactos, y el hibrido suele acertar donde una sola busqueda falla, con el mismo coste bajo (en esta corrida, 6/6 en los tres tamanos; no es una garantia).
 
-**Candidatos vs top_k.** `top_k` (4) es cuantos fragmentos recibe el modelo. Los modos vector y lexico solos piden `top_k` a su buscador.
-El hibrido pide `candidatos` (20) a CADA buscador y `fusionar_rrf` recorta a `top_k`: si cada uno aportara solo `top_k`, el RRF casi no tendria de donde elegir
-(caso real: "que ejercicio es mejor para pecho", N=24; `e03` estaba 4o en el lexico, el vector no lo traia y la fusion lo dejaba fuera).
-
-**Advertencias**
-- El acierto puede variar **±1** entre corridas: el LLM no es determinista (aunque la busqueda si lo es) y el criterio es simple.
-- Los resultados dependen del **diseno del relleno** y de las preguntas. Con un relleno que repite los temas de las preguntas,
-  el hibrido tambien baja (una version anterior daba 4/6). Es una demo para ver por que hacen falta las dos busquedas, no un benchmark.
-- Los ms incluyen la busqueda y la llamada al LLM (dominada por el LLM); el tiempo de indexar no cuenta.
-
-## Como se mide
-- 6 preguntas fijas: 3 con sinonimos o parafrasis ("nalgas" en vez de "gluteo") y 3 con terminos exactos ("serrato", "kettlebell", "goblet").
-- Acierto = la respuesta cita el id del documento correcto.
-- Para N > 24 el relleno es sintetico y reproducible (semilla 42): frases mezcladas de documentos que no usan las preguntas.
-  Los documentos clave siguen intactos y se descartan las frases que tocan sus temas.
-- "No cabe" = el prompt estimado supera la ventana (128k tokens); no se llama al modelo.
-- Coste = tokens x tarifa de `comun.py` (0,28 / 0,42 USD por millon de tokens de entrada / salida). Los embeddings son locales y gratis.
+### Honestidad sobre estos numeros
+- **Son solo 6 preguntas** y el **acierto varia ±1 entre corridas** (la busqueda es determinista; el LLM no, y el criterio es simple: "la respuesta cita el id correcto").
+- El **relleno es sintetico** (frases mezcladas con semilla 42 de documentos que no tocan los temas de las preguntas). Con un relleno que repitiera esos temas el hibrido tambien baja (una version anterior daba 4/6). Es una demo para ver por que hacen falta las dos busquedas, **no un benchmark**.
+- Los **ms** son casi todo la llamada al LLM, no la busqueda: no se pueden comparar entre fases (la pantalla solo marca "mas rapida" si la diferencia supera el 10 %).
+- **El caso del pecho** ("que ejercicio es mejor para pecho", N=24) destapo un fallo que la tabla no veia: con cada buscador limitado a `top_k` (4), el documento correcto `e03` estaba 4o en las palabras, el vector no lo traia y la fusion RRF lo dejaba fuera.
+  Se arreglo separando **`candidatos`** (20: cuantos resultados pide cada buscador antes de mezclar) de **`top_k`** (4: cuantos recibe el modelo). Aun asi el modelo siguio diciendo NO ENCONTRADO en esa corrida (la pregunta pide "el mejor" y el texto no lo afirma): recuperar mejor no garantiza responder mejor. Detalle en [docs/05](docs/05-hibrido-rrf-candidatos.md).
+- Para ver el patron **sin ruido del LLM** (solo "el documento correcto, entra en el top-4?") hay una tabla determinista en [docs/07](docs/07-medir-y-evaluar.md).
+- Coste = tokens x tarifa fija de `comun.py` (0,28 / 0,42 USD por millon de tokens de entrada / salida). Los embeddings son locales y gratis; el tiempo de indexar no cuenta.
+- "No cabe" = el prompt estimado (caracteres / 4) supera la ventana de 128.000 tokens; no se llama al modelo.
 
 ## Frontal
-Una pantalla: escribes UNA pregunta y se lanzan los 5 enfoques a la vez (5 `fetch()` del navegador; cada columna se pinta al llegar su respuesta).
-```sh
-.venv/bin/python servidor.py        # http://127.0.0.1:8765 (si esta ocupado: RAGPRO_PUERTO=8766 .venv/bin/python servidor.py)
-```
+Una pantalla: escribes UNA pregunta y se lanzan los 5 enfoques a la vez (5 `fetch()` del navegador; cada columna se pinta al llegar su respuesta). Se levanta con `.venv/bin/python servidor.py` (paso 6 de arriba).
 - `servidor.py` (un `http.server` de la libreria estandar, solo en 127.0.0.1) y `web/index.html` (JS a mano, sin build ni librerias). El servidor importa `responder()` de `fase1/` y `fase2/`.
-- **Columnas**: respuesta, ms (con contador mientras espera), tokens, coste, marcas de "mas rapida" y "menos tokens" (solo si sacan mas de un 10% a la siguiente) y *que recupero* (ids de cada buscador y, plegados, los fragmentos que entraron al prompt; el hibrido muestra lista vector, lista lexico y fusion RRF). 1A dice "no cabe" sin llamar al modelo si el corpus supera la ventana.
-- **Fuente y N**: Demo (24/500/5000), Mis documentos o Ambos. Si falta el `.sqlite`, boton "Indexar" con progreso. Indexar es un coste que se paga una vez, no por pregunta.
-- **Mis documentos**: sube `.txt`/`.md` (max 2 MB c/u) a `data/subidos/` (gitignored); cada archivo es un documento. Lista con fragmentos por documento y borrar. Tras subir o borrar, "Reindexar" (la fase 1B reconstruye su dict en memoria).
-- **Ajustes** (`ajustes.json`, gitignored): TOP_K, candidatos del hibrido, tamano de fragmento, solape, constante RRF, umbral de similitud del vector, modelos, temperatura, ventana y prompt de sistema. Cada uno explica que afecta y se puede restaurar. Cambiar fragmento, solape o modelo de embeddings marca el indice como desactualizado.
+- **Columnas**: titulo, una frase que explica la fase y un badge con su tipo de busqueda; respuesta, ms (con contador mientras espera), tokens, coste, marcas de "mas rapida", "menos tokens" y "acierta" (esta ultima solo en los 3 ejemplos, que llevan el id esperado; las marcas de tiempo/tokens solo si sacan mas de un 10 % a la siguiente) y *que recupero*: ids de cada buscador y, plegados, los fragmentos que entraron al prompt. El hibrido muestra `vector (20)`, `lexico (n)` y `fusion RRF (4)` lado a lado, con en negrita los candidatos que llegaron a la fusion. 1A dice "no cabe" sin llamar al modelo si el corpus supera la ventana.
+- **Corpus y N**: Demo (24/500/5000), Mis documentos o Ambos. Si falta el `.sqlite`, boton **Indexar** con progreso. Indexar es un coste que se paga una vez por corpus, no por pregunta.
+- **Mis documentos**: sube `.txt`/`.md` (max 2 MB c/u) a `data/subidos/`; cada archivo es un documento (id = nombre sin extension, titulo = primera linea). Lista con fragmentos por documento y borrar. Tras subir o borrar, **Reindexar** (la fase 1B reconstruye su dict en memoria).
+- **Ajustes** (panel lateral, `ajustes.json`): TOP_K, candidatos del hibrido, tamano de fragmento, solape, constante RRF, umbral de similitud del vector, modelos, temperatura, ventana y prompt de sistema. Cada uno explica que afecta, muestra su defecto, se resalta si lo cambias y se puede restaurar. Cambiar fragmento, solape o modelo de embeddings marca el indice como desactualizado ([docs/08](docs/08-ajustes.md)).
 - Los scripts reciben los ajustes como un dict (`aj`) con valores por defecto, asi que siguen funcionando por consola.
 
 **Siguiente paso (no hecho):** subir PDF/DOCX necesita una libreria para extraer el texto; se anade si hace falta.
+
+## Troubleshooting
+Primero: `sh scripts/check.sh` te dice exactamente que falta.
+
+| Sintoma | Causa y arreglo |
+|---|---|
+| `python: command not found` / `pip: command not found` | En muchos sistemas solo existe `python3`. Usa `python3 -m venv .venv` y despues `.venv/bin/python` y `.venv/bin/pip` (dentro del venv `python` si existe). |
+| `ModuleNotFoundError: No module named 'sqlite_vec'` | Estas usando el Python del sistema, no el del entorno. Usa `.venv/bin/python ...` (o `source .venv/bin/activate`) y, si no instalaste las dependencias, `.venv/bin/pip install -r requirements.txt`. |
+| `AttributeError: 'sqlite3.Connection' object has no attribute 'enable_load_extension'` (o `not authorized`) | Tu Python se compilo sin soporte de extensiones de SQLite (el de Apple/macOS, algunos pyenv). Instala uno que si lo tenga (`brew install python`), borra `.venv` y recrealo con ese: `rm -rf .venv && /opt/homebrew/bin/python3 -m venv .venv`. |
+| `urllib.error.HTTPError: HTTP Error 401` al preguntar | Falta `.env` o la clave esta vacia/incorrecta. `cp .env.example .env`, pon `OPENCODE_GO_API_KEY`, reinicia el servidor (la clave se lee al arrancar). `sh scripts/check.sh` lo verifica sin mostrarla. |
+| Las columnas 1A/1B funcionan pero Vector/Palabras/Hibrido dicen **"Falta el indice"** | No has indexado ese corpus: `.venv/bin/python -m fase2.indexar 24` o el boton **Indexar** de la pantalla. |
+| `URLError: [Errno 61] Connection refused` o "Connection refused" al indexar/preguntar con vectores | Ollama no esta corriendo. En otra terminal: `ollama serve`. |
+| Error de Ollama `model "bge-m3" not found` (HTTP 404) | `ollama pull bge-m3` (una vez). Comprueba con `ollama list`. |
+| `OSError: [Errno 48] Address already in use` al arrancar el servidor | El puerto 8765 esta ocupado. Usa otro: `RAGPRO_PUERTO=8766 .venv/bin/python servidor.py` y abre ese puerto. (Para ver quien lo usa: `lsof -nP -iTCP:8765 -sTCP:LISTEN`.) |
+| La pantalla dice **"Indice desactualizado: reindexa"** | Cambiaste el tamano de fragmento, el solape, el modelo de embeddings o subiste/borraste documentos. Pulsa **Reindexar**; hasta entonces el indice viejo sigue respondiendo. |
+| `sqlite3: command not found` | No hace falta el comando `sqlite3`: Python ya lleva SQLite dentro. Solo lo necesitas si quieres curiosear el `.sqlite` desde terminal (ver [docs/06](docs/06-el-sqlite-por-dentro.md)); y ahi no veras `vec_chunks` sin la extension `sqlite-vec`. |
+| `no such module: vec0` | Estas abriendo el `.sqlite` sin cargar la extension sqlite-vec (por ejemplo con el `sqlite3` de la terminal). Usa `abrir_db()` de `fase2/indexar.py` desde Python. |
+| `FileNotFoundError: data/actividades.json` | Estas ejecutando desde otra carpeta. Ejecuta siempre desde la raiz del repo. |
+| Indexar 5000 tarda mucho | Normal la primera vez (~5.000 fragmentos, decenas de segundos a minutos segun tu maquina). Se paga una vez; despues se reutiliza `index/`. |
+
+Si cambias de modelo de embeddings en `.env`, **reindexa** todo (los vectores de modelos distintos no son comparables).
