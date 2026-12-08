@@ -38,6 +38,21 @@ def prueba_corpus_demo():
     assert comun.cargar_corpus(5000)[:500] == comun.cargar_corpus(500)
 
 
+def prueba_corpus_demo2():
+    corpus = comun.cargar_demo2()
+    assert len(corpus) == 37
+    ids = [d["id"] for d in corpus]
+    for esperado in ["e08", "e09", "r01", "r04", "r05", "n06", "g01", "b01", "b02"]:  # los de las preguntas de prueba
+        assert esperado in ids, esperado
+    # Los temas que el relleno del corpus demo excluye solo pueden estar en los documentos de las preguntas
+    prohibido = ["glute", "dolor", "recuper", "kettlebell", "burpee", "serrato", "goblet", "volumen", "descarga"]
+    for doc in corpus:
+        if doc["id"] not in ["e08", "e09", "r01", "r04", "r05", "n06"]:
+            for palabra in prohibido:
+                assert palabra not in doc["texto"].lower(), doc["id"] + " contiene " + palabra
+    assert len(corpus[0]["texto"]) > 800  # documentos largos, no una frase
+
+
 def prueba_corpus_subido():
     # Carpeta temporal: no toca tus documentos reales de data/subidos/
     carpeta = tempfile.mkdtemp()
@@ -218,7 +233,7 @@ def prueba_rlm_timeout_mata_bucle_infinito():
         rlm.cerrar_hijo(hijo)
 
 
-PRUEBAS = [prueba_corpus_demo, prueba_corpus_subido, prueba_trocear, prueba_indice_local, prueba_rrf_a_mano,
+PRUEBAS = [prueba_corpus_demo, prueba_corpus_demo2, prueba_corpus_subido, prueba_trocear, prueba_indice_local, prueba_rrf_a_mano,
            prueba_fts5_en_memoria, prueba_sqlite_vec, prueba_ajustes_por_defecto,
            prueba_rlm_parseo_bloques, prueba_rlm_bucle_termina_con_final, prueba_rlm_sin_bloque_se_avisa_una_vez, prueba_rlm_tope_de_iteraciones,
            prueba_rlm_tope_de_subllamadas, prueba_rlm_hijo_bloquea_open_import_eval, prueba_rlm_hijo_no_ve_la_api_key,
