@@ -1128,7 +1128,7 @@ function flujoRLM(c) {
       estado: function () { return p.error ? "error" : "ok"; }, dato: function (cc) { return datoIteracionRLM(cc, p); } });
     flechas.push([anterior, id, i === 0 ? "metadatos → codigo" : "salida truncada → codigo"]);
     if (p.subllamadas.length) {
-      nodos.push({ id: "subs_" + p.n, col: 2, fila: fila + 0.5, paso: paso, tipo: "lex", titulo: "Sub-llamadas (" + p.subllamadas.length + ")", desc: "llm_query(trozo): el PADRE pregunta a un sub-modelo; el hijo no tiene red.",
+      nodos.push({ id: "subs_" + p.n, col: 2, dx: 50, fila: fila + 0.5, paso: paso, tipo: "lex", titulo: "Sub-llamadas (" + p.subllamadas.length + ")", desc: "llm_query(trozo): el PADRE pregunta a un sub-modelo; el hijo no tiene red.",
         resumen: function () { return corta(p.subllamadas[0].pregunta.replace(/\s+/g, " "), 36); }, entra: function () { return "trozos de texto"; }, sale: function () { return "respuestas cortas"; },
         dato: function (cc) { return datoIteracionRLM(cc, p); } });
       flechas.push([id, "subs_" + p.n, "llm_query(trozo) → respuesta"]);
@@ -1144,7 +1144,7 @@ function flujoRLM(c) {
 
 // ---------- Dibujar el grafo (SVG a mano) ----------
 var anchoGrafo = 940;   // 940 si hay ramas a los lados (hibrido); 500 si es una sola columna, para que las cajas se vean mas grandes
-function posX(n) { return n.col === 1 ? anchoGrafo / 2 : COLX[n.col]; }
+function posX(n) { return (n.col === 1 ? anchoGrafo / 2 : COLX[n.col]) + (n.dx || 0); }   // dx: empujon opcional para que no se pisen
 function posY(n) { return 46 + n.fila * SEPARACION; }
 
 function dibujarNodo(n, c) {
