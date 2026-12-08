@@ -1,7 +1,7 @@
 # RAGPRO v2: RAG sin magia, para devs de JS
 
 **RAG** = en vez de pasarle al LLM todos tus documentos, buscas los pocos relevantes y le pasas solo esos.
-Este repo resuelve la misma pregunta con **5 formas de buscar**, de peor a mejor, y las **compara con numeros** (en terminal y en una pantalla web).
+Este repo resuelve la misma pregunta con **5 formas de buscar**, de peor a mejor, mas una **fase 3 experimental (RLM)** donde el modelo explora el texto con codigo, y las **compara con numeros** (en terminal y en una pantalla web).
 Python plano (funciones y dicts), SQLite y dos peticiones HTTP. Sin frameworks, sin clases (salvo una del servidor), sin build.
 Pensado para devs de JS que no conocen Python ni RAG: cada archivo se lee solo, y hay [guias en `docs/`](docs/README.md).
 
@@ -9,6 +9,8 @@ Pensado para devs de JS que no conocen Python ni RAG: cada archivo se lee solo, 
 > Pegar todo el corpus en el prompt funciona con poco texto y revienta al crecer (coste x14, y luego "no cabe").
 > Un indice de palabras arregla el coste pero no entiende sinonimos. Los vectores entienden sinonimos pero se despistan con terminos exactos.
 > Mezclar las dos busquedas (hibrido, RRF) suele acertar donde una sola falla, con el mismo coste bajo.
+>
+> **Fase 3 (RLM, honesta):** en vez de buscar tu, dejas que el modelo explore el corpus (una variable de un REPL) escribiendo codigo. Escala a corpus enormes sin que el modelo raiz vea el texto, pero es la fase mas lenta y cara, y con corpus pequenos no compensa. Mira los numeros reales en [Resultado esperado](#resultado-esperado-de-compararpy) y en [docs/12](docs/12-rlm.md).
 
 Cuatro palabras que saldran todo el rato (el resto, en el [glosario](docs/09-glosario.md)):
 **embedding** = un texto convertido en una lista de numeros que representa su significado; **top-k** = "los k mejores resultados" (k = 4);
@@ -32,6 +34,10 @@ Cuatro palabras que saldran todo el rato (el resto, en el [glosario](docs/09-glo
                            LLM (POST /chat/completions)
                                       |
                        respuesta citando ids: "...[e09]"
+
+   FASE 3 (RLM, opt-in): el corpus NO va al prompt: es la variable `contexto` de un REPL (proceso hijo aislado)
+      pregunta --> [ modelo raiz escribe codigo --> el REPL lo ejecuta --> salida TRUNCADA vuelve al modelo ] x N
+                         \--> llm_query(trozo) --> sub-modelo (la llamada la hace el padre, el hijo no tiene red) --> final(respuesta)
 ```
 Y como llega un documento al indice (una sola vez, antes de preguntar), en `fase2/indexar.py`:
 ```
@@ -88,11 +94,12 @@ fase2/indexar.py               trocear + vectorizar + guardar todo en UN .sqlite
 fase2/buscar_vector.py         busqueda por significado (sqlite-vec)
 fase2/buscar_lexico.py         busqueda por palabras (FTS5, BM25)
 fase2/buscar_hibrido.py        las dos fusionadas con RRF
+fase3/rlm.py                   fase 3 (RLM): el modelo explora el corpus con codigo en un REPL aislado (proceso hijo)
 comparar.py                    las 5 fases con 6 preguntas fijas y N = 24, 500 y 5000: tabla final
 servidor.py                    backend de la pantalla (http.server de la libreria estandar, solo 127.0.0.1)
 web/index.html                 la pantalla entera: HTML + CSS + JS a mano, sin librerias
 scripts/check.sh               comprueba el entorno y dice que falta (sin imprimir secretos)
-scripts/smoke.py               8 pruebas offline (sin LLM ni Ollama)
+scripts/smoke.py               16 pruebas offline (sin LLM ni Ollama; RLM con un LLM falso)
 data/actividades.json          los 24 documentos de ejemplo (ejercicios, rutinas, nutricion)
 data/subidos/                  tus .txt/.md subidos desde la pantalla (se crea solo; en .gitignore)
 index/                         los .sqlite generados (se crea solo; en .gitignore)
@@ -114,7 +121,8 @@ Cada script se lee de arriba abajo y se entiende solo; empieza por su docstring 
 | 6 | `fase2/buscar_lexico.py` | Busqueda por palabras (SQL puro): lo contrario |
 | 7 | `fase2/buscar_hibrido.py` | Las dos juntas, fusionadas con RRF (~10 lineas), y luego el LLM |
 | 8 | `comparar.py` | Tabla con tokens, ms, coste y acierto con 24, 500 y 5000 documentos |
-| 9 | `servidor.py` y `web/index.html` | La pantalla: backend y frontend |
+| 9 | `fase3/rlm.py` | RLM: el corpus como variable de un REPL aislado, bucle codigo -> salida, sub-llamadas, topes y seguridad |
+| 10 | `servidor.py` y `web/index.html` | La pantalla: backend y frontend |
 
 Para las fases sueltas por terminal (cada una acepta una pregunta como argumento):
 ```sh
@@ -123,6 +131,7 @@ Para las fases sueltas por terminal (cada una acepta una pregunta como argumento
 .venv/bin/python -m fase2.buscar_vector
 .venv/bin/python -m fase2.buscar_lexico
 .venv/bin/python -m fase2.buscar_hibrido "que levantamiento con barra sirve para desarrollar las nalgas?"
+.venv/bin/python -m fase3.rlm "que ejercicio trabaja el serrato?" 24   # RLM: varias llamadas encadenadas; el 2o argumento es N
 .venv/bin/python comparar.py     # ~5 min la primera vez: indexa 24+500+5000 docs y hace ~80 llamadas al LLM
 ```
 Se usa `python -m fase1.x` (no `python fase1/x.py`) para que `import comun` funcione sin trucos de `sys.path` (ver [docs/10](docs/10-python-para-devs-js.md)).
@@ -168,7 +177,8 @@ Una pantalla: escribes UNA pregunta y se lanzan los 5 enfoques a la vez (5 `fetc
 - **Columnas**: titulo, una frase que explica la fase y un badge con su tipo de busqueda; respuesta, ms (con contador mientras espera), tokens, coste, marcas de "mas rapida", "menos tokens" y "acierta" (esta ultima solo en los 3 ejemplos, que llevan el id esperado; las marcas de tiempo/tokens solo si sacan mas de un 10 % a la siguiente) y *que recupero*: ids de cada buscador y, plegados, los fragmentos que entraron al prompt. El hibrido muestra `vector (20)`, `lexico (n)` y `fusion RRF (4)` lado a lado, con en negrita los candidatos que llegaron a la fusion. 1A dice "no cabe" sin llamar al modelo si el corpus supera la ventana.
 - **Corpus y N**: Demo (24/500/5000), Mis documentos o Ambos. Si falta el `.sqlite`, boton **Indexar** con progreso. Indexar es un coste que se paga una vez por corpus, no por pregunta.
 - **Mis documentos**: sube `.txt`/`.md` (max 2 MB c/u) a `data/subidos/`; cada archivo es un documento (id = nombre sin extension, titulo = primera linea). Lista con fragmentos por documento y borrar. Tras subir o borrar, **Reindexar** (la fase 1B reconstruye su dict en memoria).
-- **Ajustes** (panel lateral, `ajustes.json`): TOP_K, candidatos del hibrido, tamano de fragmento, solape, constante RRF, umbral de similitud del vector, modelos, temperatura, ventana y prompt de sistema. Cada uno explica que afecta, muestra su defecto, se resalta si lo cambias y se puede restaurar. Cambiar fragmento, solape o modelo de embeddings marca el indice como desactualizado ([docs/08](docs/08-ajustes.md)).
+- **3 · RLM** (sexta columna): **opt-in** porque es lento y caro (varias llamadas encadenadas). Marca *Incluir 3 · RLM* o pulsa *Lanzar RLM* en su columna; con N = 500 o 5000 nunca arranca solo. Muestra la respuesta, metricas TOTALES (raiz + sub-llamadas), los topes agotados si los hay y la **traza** (codigo, salida y sub-llamadas por iteracion); su **vista de flujo** dibuja el bucle real y cada iteracion se puede abrir. Detalle en [docs/12](docs/12-rlm.md).
+- **Ajustes** (panel lateral, `ajustes.json`): TOP_K, candidatos del hibrido, tamano de fragmento, solape, constante RRF, umbral de similitud del vector, modelos, temperatura, ventana, prompt de sistema y los de RLM (iteraciones, sub-llamadas, timeout, salida maxima, modelo raiz y de sub-llamadas). Cada uno explica que afecta, muestra su defecto, se resalta si lo cambias y se puede restaurar. Cambiar fragmento, solape o modelo de embeddings marca el indice como desactualizado ([docs/08](docs/08-ajustes.md)).
 - Los scripts reciben los ajustes como un dict (`aj`) con valores por defecto, asi que siguen funcionando por consola.
 
 **Siguiente paso (no hecho):** subir PDF/DOCX necesita una libreria para extraer el texto; se anade si hace falta.
@@ -191,6 +201,8 @@ Primero: `sh scripts/check.sh` te dice exactamente que falta.
 | `sqlite3: command not found` | No hace falta el comando `sqlite3`: Python ya lleva SQLite dentro. Solo lo necesitas si quieres curiosear el `.sqlite` desde terminal (ver [docs/06](docs/06-el-sqlite-por-dentro.md)); y ahi no veras `vec_chunks` sin la extension `sqlite-vec`. |
 | `no such module: vec0` | Estas abriendo el `.sqlite` sin cargar la extension sqlite-vec (por ejemplo con el `sqlite3` de la terminal). Usa `abrir_db()` de `fase2/indexar.py` desde Python. |
 | `FileNotFoundError: data/actividades.json` | Estas ejecutando desde otra carpeta. Ejecuta siempre desde la raiz del repo. |
+| RLM tarda minutos, gasta mucho o termina con "topes agotados" | Es normal: cada iteracion es una llamada al modelo y reenvia toda la conversacion; con N grande las sub-llamadas leen trozos del corpus. Baja el N, el maximo de iteraciones/sub-llamadas (Ajustes) o usa un modelo mas barato en "Modelo de sub-llamadas". Mira la traza para ver donde se va el tiempo ([docs/12](docs/12-rlm.md)). |
+| RLM: `TimeoutError ... se mato el proceso` en la traza | El codigo del modelo tardo mas del timeout (5 s) y se mato su proceso (se pierden sus variables, pero el contexto se recarga). Sube "Timeout por ejecucion" si el corpus es enorme. |
 | Indexar 5000 tarda mucho | Normal la primera vez (~5.000 fragmentos, decenas de segundos a minutos segun tu maquina). Se paga una vez; despues se reutiliza `index/`. |
 
 Si cambias de modelo de embeddings en `.env`, **reindexa** todo (los vectores de modelos distintos no son comparables).
