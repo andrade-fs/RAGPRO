@@ -203,6 +203,8 @@ def prompt_raiz(caracteres, n_docs, aj):
             "y final(respuesta) para terminar. No hay open ni import.\n\n"
             "Estrategia: mira el principio con contexto[:300], busca palabras clave con re, lee solo los documentos "
             "relevantes, y usa llm_query solo si necesitas que un modelo lea un trozo largo. "
+            "IMPORTANTE: no llames a final() en el mismo bloque en que exploras: primero mira la salida y SOLO en un bloque posterior, "
+            "cuando ya hayas leido los documentos relevantes, llama a final(). "
             "Cuando sepas la respuesta llama a final(\"...\"): en espanol, menos de 60 palabras, citando los ids de "
             "los documentos que uses entre corchetes, por ejemplo [e01]. Si no hay informacion, final(\"NO ENCONTRADO\")."
             % (caracteres, n_docs, aj["rlm_salida"], aj["rlm_subllamadas"]))
@@ -259,6 +261,7 @@ def responder(pregunta, corpus, aj=comun.AJUSTES, llm=comun.chatear_con_llm):
     entorno_hijo = hijo["listo"]["entorno"]
     final = None
     forzada = False
+    sin_bloque = 0   # respuestas seguidas sin ningun bloque ```repl
     try:
         for n in range(1, max_iteraciones + 1):
             r = llamar(mensajes, aj["rlm_modelo_raiz"])
@@ -266,10 +269,20 @@ def responder(pregunta, corpus, aj=comun.AJUSTES, llm=comun.chatear_con_llm):
             paso = {"n": n, "prosa": corta(sin_codigo(r["texto"]), 600), "codigo": "\n\n".join(codigos), "salida": "",
                     "error": "", "subllamadas": [], "tokens_entrada": r["tokens_entrada"], "tokens_salida": r["tokens_salida"]}
             traza.append(paso)
-            if codigos == []:  # sin codigo: el modelo contesta en texto y lo tomamos como respuesta final
-                final = r["texto"].strip()
-                paso["salida"] = "(el modelo no escribio codigo: su texto se toma como respuesta final)"
-                break
+            if codigos == []:
+                # Sin bloque ```repl: a veces el modelo se equivoca de formato (o responde en texto). Se le avisa UNA vez;
+                # si repite, su texto se toma como respuesta final.
+                sin_bloque += 1
+                if sin_bloque >= 2:
+                    final = r["texto"].strip()
+                    paso["salida"] = "(otra vez sin codigo: su texto se toma como respuesta final)"
+                    break
+                paso["salida"] = "(sin bloque ```repl: se le pidio que escribiera codigo)"
+                mensajes.append({"role": "assistant", "content": r["texto"]})
+                mensajes.append({"role": "user", "content": "No encontre ningun bloque ```repl en tu respuesta. Escribe tu codigo dentro de un "
+                                 "bloque ```repl ... ``` (o llama a final(...) dentro de uno)."})
+                continue
+            sin_bloque = 0
             actual["subllamadas"] = paso["subllamadas"]
             salidas = []
             for codigo in codigos:
@@ -279,7 +292,7 @@ def responder(pregunta, corpus, aj=comun.AJUSTES, llm=comun.chatear_con_llm):
                     paso["error"] = res["error"]
                 if res.get("reiniciar"):  # el hijo murio (timeout...): uno nuevo, con el contexto pero sin variables
                     hijo = iniciar_hijo(contexto)
-                if res["final"] is not None:
+                if res["final"] is not None and res["final"].strip() != "":  # un final("") vacio no cuenta
                     final = res["final"]
                     break
             vista = corta("".join(salidas), aj["rlm_salida"])  # lo UNICO que vuelve al modelo raiz

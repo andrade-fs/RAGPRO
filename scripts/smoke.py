@@ -146,6 +146,16 @@ def prueba_rlm_bucle_termina_con_final():
     assert all("Sentadilla trasera" not in m["content"] for ms in llm.llamadas for m in ms), "el contexto se filtro al prompt"
 
 
+def prueba_rlm_sin_bloque_se_avisa_una_vez():
+    llm = llm_falso(["Creo que es e01, sin codigo", '```repl\nfinal("e01 [e01]")\n```'])
+    r = rlm.responder("pregunta", comun.cargar_corpus(24), comun.AJUSTES, llm)
+    assert r["iteraciones"] == 2 and r["texto"] == "e01 [e01]", "primero se le avisa, y despues acierta con un bloque"
+    assert "No encontre ningun bloque" in llm.llamadas[1][-1]["content"]
+    # Si repite sin codigo, su texto se toma como la respuesta
+    r = rlm.responder("pregunta", comun.cargar_corpus(24), comun.AJUSTES, llm_falso(["sin codigo uno", "sin codigo dos"]))
+    assert r["texto"] == "sin codigo dos" and r["iteraciones"] == 2
+
+
 def prueba_rlm_tope_de_iteraciones():
     llm = llm_falso(["```repl\nprint('sigo explorando')\n```"] * 3 + ["Respuesta con lo que tengo [e01]"])
     r = rlm.responder("pregunta", comun.cargar_corpus(24), dict(comun.AJUSTES, rlm_iteraciones=3), llm)
@@ -210,7 +220,7 @@ def prueba_rlm_timeout_mata_bucle_infinito():
 
 PRUEBAS = [prueba_corpus_demo, prueba_corpus_subido, prueba_trocear, prueba_indice_local, prueba_rrf_a_mano,
            prueba_fts5_en_memoria, prueba_sqlite_vec, prueba_ajustes_por_defecto,
-           prueba_rlm_parseo_bloques, prueba_rlm_bucle_termina_con_final, prueba_rlm_tope_de_iteraciones,
+           prueba_rlm_parseo_bloques, prueba_rlm_bucle_termina_con_final, prueba_rlm_sin_bloque_se_avisa_una_vez, prueba_rlm_tope_de_iteraciones,
            prueba_rlm_tope_de_subllamadas, prueba_rlm_hijo_bloquea_open_import_eval, prueba_rlm_hijo_no_ve_la_api_key,
            prueba_rlm_timeout_mata_bucle_infinito]
 
