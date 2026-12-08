@@ -147,6 +147,60 @@
   .campo .pie button { padding: 0 8px; font-size: 12px; }
   .aviso-caja { background: var(--aviso-fondo); color: var(--aviso); border-radius: 8px; padding: 8px 10px; margin-top: 10px; font-size: 14px; }
   .aviso-caja[hidden] { display: none; }
+
+  /* Vista de flujo: pantalla completa con el grafo de una fase */
+  .ver-flujo { width: 100%; margin-bottom: 8px; font-size: 13px; }
+  .ver-flujo:not(:disabled) { border-color: var(--primario); color: var(--primario); font-weight: 600; }
+  #flujo { position: fixed; inset: 0; background: var(--fondo); z-index: 20; display: flex; flex-direction: column; }
+  #flujo[hidden] { display: none; }
+  .flujo-cab { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 16px; border-bottom: 1px solid var(--borde); background: var(--tarjeta); }
+  .flujo-cab h2 { margin: 0 8px 0 0; }
+  .flujo-tabs { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
+  .flujo-tabs button { padding: 4px 10px; font-size: 13px; }
+  .flujo-tabs button[aria-pressed=true] { background: var(--vec-fondo); border-color: var(--primario); font-weight: 700; }
+  .flujo-cuerpo { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(320px, 1fr); }
+  .flujo-grafo { overflow: auto; padding: 8px 12px; }
+  .flujo-grafo svg { width: 100%; min-width: 640px; height: auto; display: block; max-width: 980px; margin: 0 auto; }
+  .flujo-panel { overflow: auto; border-left: 1px solid var(--borde); padding: 12px 16px; background: var(--tarjeta); }
+  @media (max-width: 1000px) { .flujo-cuerpo { grid-template-columns: 1fr; grid-template-rows: 55% 45%; } .flujo-panel { border-left: 0; border-top: 1px solid var(--borde); } }
+  .nodo { cursor: pointer; opacity: .18; transition: opacity .45s; }
+  .nodo.on { opacity: 1; }
+  .nodo.apagado.on { opacity: .4; }
+  .nodo rect { fill: var(--tarjeta); stroke: var(--borde); stroke-width: 2; }
+  .nodo.t-vec rect { fill: var(--vec-fondo); stroke: var(--vec); } .nodo.t-lex rect { fill: var(--lex-fondo); stroke: var(--lex); }
+  .nodo.t-idx rect { fill: var(--idx-fondo); stroke: var(--idx); } .nodo.t-fus rect { fill: var(--fus-fondo); stroke: var(--fus); }
+  .nodo.t-llm rect { fill: var(--nada-fondo); stroke: var(--suave); }
+  .nodo.error rect { stroke: var(--mal); fill: var(--mal-fondo); }
+  .nodo.apagado rect { stroke-dasharray: 6 4; }
+  .nodo.sel rect { stroke-width: 4; stroke: var(--primario); }
+  .nodo:focus-visible { outline: none; } .nodo:focus-visible rect { stroke: var(--foco); stroke-width: 5; }
+  .nodo .t { fill: var(--texto); font-size: 14px; font-weight: 700; } .nodo .s { fill: var(--suave); font-size: 12px; }
+  .flecha { fill: none; stroke: var(--suave); stroke-width: 2; opacity: .12; transition: opacity .45s; }
+  .flecha.on { opacity: .9; }
+  .etiqueta { opacity: .12; transition: opacity .45s; } .etiqueta.on { opacity: 1; }
+  .etiqueta rect { fill: var(--fondo); stroke: var(--borde); } .etiqueta text { fill: var(--suave); font-size: 11px; font-style: italic; }
+  @media (prefers-reduced-motion: reduce) { .nodo, .flecha, .etiqueta { transition: none; } }
+  .flujo-panel h3 { margin: 0 0 4px; font-size: 17px; }
+  .io { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+  .io > div { border: 1px solid var(--borde); border-radius: 8px; padding: 6px 8px; font-size: 13px; overflow-wrap: anywhere; }
+  .io b { display: block; font-size: 11px; text-transform: uppercase; color: var(--suave); }
+  .panel-tabla { width: 100%; border-collapse: collapse; font-size: 12px; margin: 6px 0; }
+  .panel-tabla th, .panel-tabla td { border-bottom: 1px solid var(--borde); padding: 3px 5px; text-align: left; vertical-align: top; }
+  .panel-tabla tr.fuera { opacity: .5; }
+  .panel-tabla tr.fuera td:first-child { text-decoration: line-through; }
+  .motivo { font-size: 12px; color: var(--suave); }
+  .caja-nota { background: var(--aviso-fondo); color: var(--aviso); border-radius: 8px; padding: 6px 10px; font-size: 13px; margin: 8px 0; }
+  .pre { white-space: pre-wrap; background: var(--nada-fondo); border-radius: 8px; padding: 8px; font-size: 12px; max-height: 14em; overflow: auto; overflow-wrap: anywhere; }
+  .aporte { display: flex; height: 22px; border-radius: 6px; overflow: hidden; margin: 6px 0; font-size: 11px; font-weight: 700; }
+  .aporte span { display: flex; align-items: center; justify-content: center; min-width: 0; color: #fff; }
+  .ap-ambas { background: var(--fus); } .ap-vec { background: var(--vec); } .ap-lex { background: var(--lex); }
+  @media (prefers-color-scheme: dark) { .aporte span { color: #0b1020; } }
+  button.cita-link { all: unset; cursor: pointer; background: var(--vec-fondo); color: var(--vec); font-weight: 700; border-radius: 4px; padding: 0 4px; font-size: 13px; }
+  button.cita-link:focus-visible { outline: 3px solid var(--foco); }
+  .frag-flujo { border: 1px solid var(--borde); border-radius: 8px; padding: 6px 8px; margin: 6px 0; font-size: 13px; }
+  .frag-flujo.resaltado { border-color: var(--primario); box-shadow: 0 0 0 3px var(--vec-fondo); }
+  .frag-flujo p { margin: 4px 0 0; color: var(--suave); overflow-wrap: anywhere; }
+  .no-disponible { color: var(--suave); font-style: italic; font-size: 12px; }
 </style>
 </head>
 <body>
@@ -228,6 +282,20 @@
   </div>
 </aside>
 
+
+<section id="flujo" role="dialog" aria-modal="true" aria-labelledby="flujoTitulo" hidden>
+  <div class="flujo-cab">
+    <button id="flujoVolver" type="button">← Volver</button>
+    <h2 id="flujoTitulo"></h2>
+    <div class="flujo-tabs" id="flujoTabs" role="group" aria-label="Cambiar de fase"></div>
+    <button id="flujoReproducir" type="button" class="principal">▶ Reproducir</button>
+  </div>
+  <div class="flujo-cuerpo">
+    <div class="flujo-grafo" id="flujoGrafo"></div>
+    <div class="flujo-panel" id="flujoPanel" aria-live="polite"></div>
+  </div>
+</section>
+
 <script>
 // ---------- Datos fijos de la pantalla ----------
 // Las 5 fases: titulo, que hace, y de que tipo de busqueda es (texto del badge + color)
@@ -288,9 +356,11 @@ function crearColumnas() {
     var caja = document.createElement("section");
     caja.className = "col";
     caja.innerHTML = "<h3>" + e.titulo + '</h3><div class="que suave">' + e.que + '</div><div class="badges">' + badges +
-      '</div><div class="marcas"></div><div class="cuerpo"></div>';
+      '</div><button type="button" class="ver-flujo" disabled>Ver flujo de esta fase</button><div class="marcas"></div><div class="cuerpo"></div>';
     $("columnas").appendChild(caja);
-    columnas[e.clave] = { caja: caja, cuerpo: caja.querySelector(".cuerpo"), marcas: caja.querySelector(".marcas"), r: null };
+    columnas[e.clave] = { caja: caja, cuerpo: caja.querySelector(".cuerpo"), marcas: caja.querySelector(".marcas"), r: null,
+                          boton: caja.querySelector(".ver-flujo"), ctx: null };
+    columnas[e.clave].boton.onclick = function () { abrirFlujo(e.clave); };
     pintarVacio(columnas[e.clave]);
   });
 }
@@ -424,11 +494,13 @@ function barra(valor, maximo, mejor, texto) {
 function preguntar(texto) {
   if (texto.trim() === "") return;
   var esta = ++corrida;
+  // Foto de como estaba todo al preguntar: la vista de flujo explica ESTA respuesta aunque luego cambies ajustes
+  var foto = { pregunta: texto, aj: Object.assign({}, ultimo ? ultimo.ajustes : {}), corpus: corpus(), indice: ultimo ? ultimo.indice : {} };
   $("resumen").hidden = true;
   ENFOQUES.forEach(function (e) {
     var c = columnas[e.clave], inicio = Date.now();
     clearInterval(c.reloj);
-    c.r = null; c.marcas.innerHTML = ""; c.caja.classList.remove("gana");
+    c.r = null; c.ctx = null; c.boton.disabled = true; c.marcas.innerHTML = ""; c.caja.classList.remove("gana");
     pintarCargando(c, inicio);
     var datos = Object.assign({ enfoque: e.clave, pregunta: texto }, corpus());
     // Cada fetch pinta SU columna al terminar. No hay Promise.all: nadie espera a nadie.
@@ -437,6 +509,9 @@ function preguntar(texto) {
       .then(function (r) {
         if (esta !== corrida) return;  // ya se hizo otra pregunta
         pintarResultado(c, r, Date.now() - inicio);
+        c.ctx = Object.assign({ clave: e.clave, r: r, ms: Date.now() - inicio }, foto);
+        c.boton.disabled = !!r.error;
+        if (!$("flujo").hidden) pintarTabsFlujo();   // la vista de flujo esta abierta: activa su pestana
         marcarMejores();
       });
   });
@@ -616,6 +691,467 @@ $("restaurar").onclick = function () { guardarAjustes(ultimo.defecto); };
 crearColumnas();
 pintarAjustes();
 refrescar();
+</script>
+<script>
+// ====================== Vista de flujo ======================
+// Que es: al pulsar "Ver flujo" en una columna se abre una pantalla con el GRAFO de esa fase (un SVG dibujado a mano):
+// cada caja es un paso, cada flecha dice en que se transforma el dato, y al pulsar una caja ves el dato REAL de tu pregunta.
+// De donde salen los datos: SOLO de lo que ya devuelve la API (r.listas, r.fragmentos, tokens, ms, coste) y de la "foto"
+// de la pregunta (ctx.aj = ajustes, ctx.corpus, ctx.indice). Lo que el servidor no manda se marca "no disponible".
+// Como anadir un nodo: ver docs/11-vista-de-flujo.md. Resumen: un objeto en FLUJOS[fase].nodos y, si hace falta, una flecha.
+//   nodo = { id, col (0-2), fila, paso (orden de encendido), tipo, titulo, desc, resumen(ctx), entra(ctx), sale(ctx), dato(ctx) }
+
+var COLX = [235, 470, 705];            // centro de cada columna del grafo con ramas (el SVG mide 940 de ancho)
+var ANCHO_NODO = 250, ALTO_NODO = 64, SEPARACION = 106;
+var flujoEstado = { clave: null, nodo: null, temporizadores: [], vuelta: null };
+
+// ---------- Utilidades pequenas ----------
+function corta(texto, n) { return texto.length > n ? texto.slice(0, n - 1) + "…" : texto; }
+function tokensAprox(texto) { return Math.round(texto.length / 4); }      // la misma estimacion de 1A: ~4 caracteres por token
+function fmt(n) { return Number(n).toLocaleString("es-ES"); }
+function puntos4(x) { return x.toFixed(4); }
+function listaDe(r, nombre) { return (r.listas && r.listas[nombre]) || []; }
+function etiquetaDe(x) { return typeof x === "string" ? x : x.id; }
+function chipId(id, clase) { return '<span class="badge ' + (clase || "b-nada") + '">' + esc(id) + "</span> "; }
+function noDisponible(texto) { return '<p class="no-disponible">No disponible en la API: ' + texto + "</p>"; }
+function nota(texto) { return '<div class="caja-nota">' + texto + "</div>"; }
+function tabla(cabeceras, filas) {   // filas: [{celdas: [html...], fuera: bool}]
+  return '<table class="panel-tabla"><tr>' + cabeceras.map(function (h) { return "<th>" + h + "</th>"; }).join("") + "</tr>" +
+    filas.map(function (f) { return '<tr class="' + (f.fuera ? "fuera" : "") + '">' + f.celdas.map(function (c) { return "<td>" + c + "</td>"; }).join("") + "</tr>"; }).join("") + "</table>";
+}
+
+// Misma normalizacion que fase1/b_indice_local.py: minusculas, sin tildes, solo letras/numeros, palabras de 4+ letras.
+// (Calculado en el navegador: el servidor no devuelve las palabras que uso.)
+function palabras1B(texto) {
+  var limpio = texto.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[^\p{L}\p{N}]/gu, " ");
+  return limpio.split(/\s+/).filter(function (p) { return p.length >= 4; });
+}
+// Misma regla que fase2/buscar_lexico.py: se quitan ? y comas, se separa por espacios y se quedan las de 4+ letras.
+function palabrasFTS(pregunta) {
+  return pregunta.replace(/[?,]/g, " ").split(/\s+/).filter(function (p) { return p.length >= 4; });
+}
+
+// ---------- La cuenta del RRF (hibrido), con los mismos datos que devolvio el servidor ----------
+// Devuelve una fila por fragmento: puesto en vector, puesto en lexico, puntos y si entra en el top-k.
+function calcularRRF(ctx) {
+  var rrf = ctx.aj.rrf, filas = {}, orden = [];
+  [["vector", listaDe(ctx.r, "vector")], ["lexico", listaDe(ctx.r, "lexico")]].forEach(function (par) {
+    par[1].forEach(function (x, i) {
+      if (!filas[x.rowid]) { filas[x.rowid] = { rowid: x.rowid, id: x.id, pv: null, pl: null, puntos: 0, terminos: [] }; orden.push(x.rowid); }
+      filas[x.rowid][par[0] === "vector" ? "pv" : "pl"] = i + 1;
+      filas[x.rowid].puntos += 1 / (rrf + i + 1);
+      filas[x.rowid].terminos.push("1/(" + rrf + "+" + (i + 1) + ")");
+    });
+  });
+  // sort es estable (como sorted en Python): los empates se quedan en orden de llegada, vector primero
+  var ordenadas = orden.map(function (k) { return filas[k]; }).sort(function (a, b) { return b.puntos - a.puntos; });
+  ordenadas.forEach(function (f, i) { f.puesto = i + 1; f.entra = i + 1 <= ctx.aj.top_k; });
+  return ordenadas;
+}
+function origenDe(f) { return f.pv && f.pl ? "ambas" : f.pv ? "solo vector" : "solo lexico"; }
+function claseOrigen(f) { return f.pv && f.pl ? "b-bien" : f.pv ? "b-vec" : "b-lex"; }
+
+// ---------- Datos de los pasos que se repiten en varias fases ----------
+function datoPregunta(c) {
+  var cor = c.corpus.fuente === "demo" ? "demo, N = " + c.corpus.n : c.corpus.fuente === "mios" ? "mis documentos" : "ambos, N = " + c.corpus.n;
+  return '<p class="pre">' + esc(c.pregunta) + "</p><p>" + c.pregunta.length + " caracteres · corpus: " + cor +
+    (c.indice && c.indice.fragmentos ? " · indice de " + fmt(c.indice.fragmentos) + " fragmentos" : "") + "</p>";
+}
+
+// Lo que recibe el modelo: [id] texto, una linea por fragmento (reconstruido con los fragmentos que devolvio la API)
+function textoContexto(c) {
+  var lineas = (c.r.fragmentos || []).map(function (f) { return "[" + f.id + "] " + f.texto; });
+  return lineas.length ? lineas.join("\n") : "(sin resultados)";
+}
+
+function datoContexto(c) {
+  if (c.clave === "1a") {
+    return "<p>1A no recupera nada: pega <b>los " + c.r.n_docs + " documentos</b> enteros, uno por linea con el formato <code>[id] titulo: texto</code>.</p>" +
+      "<p>Tokens de entrada que conto el proveedor: <b>" + fmt(c.r.tokens_entrada) + "</b>.</p>" + noDisponible("el texto de cada documento (el servidor solo devuelve cuantos son).");
+  }
+  var frs = c.r.fragmentos || [], suma = 0;
+  var html = frs.map(function (f) {
+    suma += tokensAprox(f.texto);
+    var origen = "";
+    for (var nombre in c.r.listas) {
+      var puesto = c.r.listas[nombre].map(claveDe).indexOf(f.rowid !== undefined ? f.rowid : f.id) + 1;
+      if (puesto > 0 && nombre !== "fusion RRF") origen += '<span class="badge b-' + COLOR_LISTA[nombre] + '">' + nombre + " #" + puesto + "</span> ";
+    }
+    return '<div class="frag-flujo" data-id="' + esc(f.id) + '"><b>[' + esc(f.id) + "]</b> " + origen + '<span class="motivo">' + f.texto.length +
+      " car. · ~" + tokensAprox(f.texto) + " tok</span><p>" + esc(f.texto) + "</p></div>";
+  }).join("");
+  return "<p><b>" + frs.length + " fragmentos</b> entran al prompt (~" + fmt(suma) + " tokens contando 1 token ≈ 4 caracteres).</p>" +
+    "<p>El proveedor conto <b>" + fmt(c.r.tokens_entrada) + "</b> tokens de entrada en total: fragmentos + instrucciones del sistema + tu pregunta.</p>" +
+    (frs.length ? html : nota("Sin resultados: el modelo recibio <code>(sin resultados)</code> y suele contestar NO ENCONTRADO."));
+}
+
+function datoModelo(c) {
+  var r = c.r, coste = r.coste === undefined ? 0 : r.coste;
+  if (r.no_cabe) return nota("No se llamo al modelo: el prompt estimado (~" + fmt(r.tokens_entrada) + " tokens) supera la ventana de " + fmt(c.aj.ventana) + ".");
+  var prompt = c.aj.sistema + "\n\n---\nContexto:\n" + (c.clave === "1a" ? "[id] titulo: texto  × " + r.n_docs + " documentos (no disponible)" : textoContexto(c)) + "\n\nPregunta: " + c.pregunta;
+  return tabla(["Medida", "Valor"], [
+    { celdas: ["Modelo", esc(c.aj.modelo_llm) + " (temperatura " + c.aj.temperatura + ")"] },
+    { celdas: ["Tokens de entrada", fmt(r.tokens_entrada)] }, { celdas: ["Tokens de salida", fmt(r.tokens_salida)] },
+    { celdas: ["Tiempo del modelo", fmt(r.ms) + " ms"] }, { celdas: ["Tiempo total (lo que viste)", fmt(c.ms) + " ms"] },
+    { celdas: ["≈ busqueda + red", fmt(Math.max(0, c.ms - r.ms)) + " ms <span class='motivo'>(total − modelo: la busqueda no se mide aparte)</span>"] },
+    { celdas: ["Coste estimado", "$" + coste.toFixed(5)] }]) +
+    "<details><summary>Prompt completo (reconstruido en el navegador)</summary><div class='pre'>" + esc(prompt) + "</div></details>";
+}
+
+// La respuesta con las citas [id] convertidas en botones que saltan al fragmento del contexto
+function datoRespuesta(c) {
+  if (c.r.no_cabe) return nota("No hubo respuesta: la fase 1A no llamo al modelo.");
+  var citas = [], html = esc(c.r.texto).replace(/\[([\w\-. ]+)\]/g, function (m, id) {
+    var existe = (c.r.fragmentos || []).some(function (f) { return f.id === id; });
+    if (citas.indexOf(id) < 0) citas.push(id);
+    return existe ? '<button type="button" class="cita-link" data-cita="' + id + '">[' + id + "]</button>" : '<span class="cita">[' + id + "]</span>";
+  });
+  var sinInfo = /NO ENCONTRADO/i.test(c.r.texto);
+  return (sinInfo ? nota("El modelo dice que el contexto no tiene la informacion (NO ENCONTRADO).") : "") +
+    '<p class="pre">' + html + "</p><p class='motivo'>Citas: " + (citas.join(", ") || "ninguna") + ". Pulsa una cita para ver el fragmento que entro al prompt" +
+    (c.clave === "1a" ? " (en 1A el contexto son todos los documentos, no hay fragmentos que enlazar)." : ".") + "</p>";
+}
+
+// Lista de ids recuperados con su puesto y el corte en k (fases con una sola busqueda)
+function datoTopK(c, nombre) {
+  var lista = listaDe(c.r, nombre), k = c.aj.top_k;
+  var filas = lista.map(function (x, i) { return { celdas: [i + 1, "<b>" + esc(etiquetaDe(x)) + "</b>" + (x.rowid ? " <span class='motivo'>#" + x.rowid + "</span>" : ""), "entra"] }; });
+  var extra = "";
+  if (c.aj.umbral > 0 && nombre === "vector" && lista.length < k) extra = nota("El umbral de similitud (" + c.aj.umbral + ") descarto " + (k - lista.length) + " de los " + k + " resultados.");
+  return tabla(["Puesto", "Fragmento", "Estado"], filas) + (lista.length ? "" : nota("Esta busqueda no devolvio nada.")) + extra +
+    noDisponible("lo que quedo por debajo del corte (puesto " + (k + 1) + " en adelante): el servidor solo devuelve los " + k + " primeros (top_k).");
+}
+
+// ---------- Pasos comunes como objetos ----------
+function nodoPregunta(fila, paso) {
+  return { id: "pregunta", col: 1, fila: fila, paso: paso, tipo: "neutro", titulo: "Pregunta", desc: "Lo que escribiste; entra igual en todas las fases.",
+    resumen: function (c) { return corta(c.pregunta, 34); }, entra: function () { return "texto escrito"; }, sale: function (c) { return c.pregunta.length + " caracteres"; }, dato: datoPregunta };
+}
+function nodoContexto(col, fila, paso) {
+  return { id: "contexto", col: col, fila: fila, paso: paso, tipo: "neutro", titulo: "Contexto del prompt", desc: "Los fragmentos elegidos se pegan como texto: una linea [id] texto por fragmento.",
+    resumen: function (c) { return c.clave === "1a" ? c.r.n_docs + " documentos enteros" : (c.r.fragmentos || []).length + " fragmentos"; },
+    entra: function (c) { return c.clave === "1a" ? "todos los documentos" : "ids de fragmentos"; }, sale: function (c) { return "texto « [id] texto »"; },
+    estado: function (c) { return c.r.no_cabe ? "apagado" : "ok"; }, dato: datoContexto };
+}
+function nodoModelo(col, fila, paso) {
+  return { id: "modelo", col: col, fila: fila, paso: paso, tipo: "llm", titulo: "Llamada al modelo", desc: "POST /chat/completions: instrucciones + contexto + pregunta. Aqui se gastan los tokens.",
+    resumen: function (c) { return c.r.no_cabe ? "no se llamo" : fmt(c.r.tokens_entrada) + " tok · " + fmt(c.r.ms) + " ms"; },
+    entra: function (c) { return c.r.no_cabe ? "—" : "prompt de " + fmt(c.r.tokens_entrada) + " tokens"; }, sale: function (c) { return c.r.no_cabe ? "—" : fmt(c.r.tokens_salida) + " tokens"; },
+    estado: function (c) { return c.r.no_cabe ? "apagado" : "ok"; }, dato: datoModelo };
+}
+function nodoRespuesta(col, fila, paso) {
+  return { id: "respuesta", col: col, fila: fila, paso: paso, tipo: "neutro", titulo: "Respuesta", desc: "El texto del modelo, citando los ids de lo que uso entre corchetes.",
+    resumen: function (c) { return c.r.no_cabe ? "—" : corta(c.r.texto.replace(/\s+/g, " "), 34); }, entra: function () { return "tokens del modelo"; }, sale: function () { return "texto con [citas]"; },
+    estado: function (c) { return c.r.no_cabe ? "apagado" : "ok"; }, dato: datoRespuesta };
+}
+
+// ---------- Datos propios de cada fase ----------
+function datoEmbedding(c) {
+  return "<p>El modelo <b>" + esc(c.aj.modelo_emb) + "</b> (Ollama, en tu maquina) convierte la pregunta en una lista de numeros normalizada (~1024 numeros con bge-m3). " +
+    "Los fragmentos del indice se vectorizaron igual al indexar, y por eso se pueden comparar.</p>" + noDisponible("el vector de la pregunta (no se devuelve) ni lo que tardo en calcularse.");
+}
+function datoCoseno(c) {
+  var n = c.indice && c.indice.fragmentos ? fmt(c.indice.fragmentos) : "todos los";
+  return "<p>sqlite-vec compara el vector de la pregunta con <b>" + n + "</b> vectores del indice (distancia L2). Con vectores normalizados: similitud = 1 − distancia² / 2.</p>" +
+    "<p>Umbral de similitud: <b>" + (c.aj.umbral > 0 ? c.aj.umbral + " (descarta los menos parecidos)" : "sin umbral (0)") + "</b></p>" + noDisponible("la similitud de cada resultado (la API solo devuelve ids y puestos).");
+}
+function datoPalabrasFTS(c) {
+  var p = palabrasFTS(c.pregunta);
+  return "<p>Se quitan <code>?</code> y comas, se separa por espacios y se quedan las palabras de 4 o mas letras, cada una entre comillas y unidas con OR:</p>" +
+    "<p>" + (p.map(function (x) { return chipId(x, "b-lex"); }).join("") || "(ninguna palabra valida)") + "</p><div class='pre'>" + esc(p.map(function (x) { return '"' + x + '"'; }).join(" OR ")) + "</div>" +
+    "<p class='motivo'>Calculado en el navegador con la misma regla que buscar_lexico.py.</p>";
+}
+function datoBM25(c) {
+  var lista = listaDe(c.r, "lexico");
+  return "<p>FTS5 busca esas palabras en el indice de palabras (sin tildes) y ordena con <b>BM25</b>: sube si la palabra es rara, aparece mas veces y el fragmento es corto.</p>" +
+    "<p>Fragmentos con alguna de esas palabras que devolvio la busqueda: <b>" + lista.length + "</b>.</p>" + noDisponible("la puntuacion BM25 de cada fragmento.");
+}
+function datoPalabras1B(c) {
+  var p = palabras1B(c.pregunta);
+  return "<p>Se normaliza (minusculas, sin tildes, sin signos) y se descartan las palabras de menos de 4 letras:</p><p>" +
+    (p.map(function (x) { return chipId(x, "b-idx"); }).join("") || "(ninguna)") + "</p><p class='motivo'>Calculado en el navegador con la misma regla que b_indice_local.palabras().</p>";
+}
+function datoIndice1B(c) {
+  var p = palabras1B(c.pregunta), filas = (c.r.fragmentos || []).map(function (f) {
+    var suyas = palabras1B(f.texto);
+    return { celdas: ["<b>" + esc(f.id) + "</b>", esc(p.filter(function (x) { return suyas.indexOf(x) >= 0; }).join(", ") || "(ninguna)")] };
+  });
+  return "<p>El indice es un dict <code>palabra → [ids de documentos]</code>. Para cada palabra de la pregunta se mira que documentos la contienen.</p>" +
+    tabla(["Documento recuperado", "Palabras de tu pregunta que contiene"], filas) +
+    "<p class='motivo'>Columna calculada en el navegador comparando tu pregunta con el texto devuelto.</p>" + noDisponible("en cuantos documentos aparece cada palabra (el dict vive en el servidor).");
+}
+function datoPuntuar1B(c) {
+  return "<p>Cada palabra suma <b>1 / (en cuantos documentos aparece)</b> a cada documento que la contiene: las palabras raras valen mas. Se ordena de mayor a menor.</p>" +
+    datoTopK(c, "indice local").replace(/<p class="no-disponible">.*$/, "") + noDisponible("la puntuacion de cada documento.");
+}
+function datoCorpus1A(c) {
+  return c.r.no_cabe ? nota("Estimacion: ~" + fmt(c.r.tokens_entrada) + " tokens, mas que la ventana de " + fmt(c.aj.ventana) + ". Se detecto aqui y no se llamo al modelo.") :
+    "<p>Se leen <b>" + c.r.n_docs + " documentos</b> completos del corpus (demo, mios o ambos segun el selector). Sin busqueda: no se descarta nada.</p>" + noDisponible("la lista de ids leidos.");
+}
+function datoPrompt1A(c) {
+  return c.r.no_cabe ? nota("El prompt estimado (caracteres / 4) es ~" + fmt(c.r.tokens_entrada) + " tokens: supera la ventana de " + fmt(c.aj.ventana) + ". La fase se corta aqui.") :
+    "<p>Se arma <code>[id] titulo: texto</code> por cada documento. El proveedor conto <b>" + fmt(c.r.tokens_entrada) + "</b> tokens de entrada: esto es lo que crece con el corpus.</p>";
+}
+
+// Hibrido: los candidatos de una rama, atenuando los que no llegaron al top-k de la fusion y diciendo por que
+function datoCandidatos(c, rama) {
+  var filas = calcularRRF(c), lista = listaDe(c.r, rama), pedidos = c.aj.candidatos;
+  var porRowid = {}; filas.forEach(function (f) { porRowid[f.rowid] = f; });
+  var corte = filas[c.aj.top_k - 1];
+  var detalle = lista.map(function (x, i) {
+    var f = porRowid[x.rowid];
+    return { fuera: !f.entra, celdas: [i + 1, "<b>" + esc(x.id) + "</b> <span class='motivo'>#" + x.rowid + "</span>",
+      f.entra ? "entra al top-k (puesto " + f.puesto + " en la fusion)" : "fuera: puesto " + f.puesto + " en la fusion, corte en " + c.aj.top_k + " (" + puntos4(f.puntos) + " < " + puntos4(corte.puntos) + ")"] };
+  });
+  return "<p>Pidio <b>" + pedidos + "</b> candidatos (ajuste «candidatos»); devolvio <b>" + lista.length + "</b>." +
+    (lista.length < pedidos ? " Menos de los pedidos: " + (rama === "lexico" ? "solo esos fragmentos contienen alguna palabra de la pregunta." : "el umbral o el indice no dieron mas.") : "") + "</p>" +
+    tabla(["Puesto", "Fragmento", "Que paso despues"], detalle) + noDisponible("los candidatos mas alla del puesto " + pedidos + " y las puntuaciones originales.");
+}
+
+// Cuanto aporto cada rama a un conjunto de filas: en ambas, solo vector, solo lexico (barra apilada + ids)
+function htmlAporte(titulo, filas) {
+  var g = { "ambas": [], "solo vector": [], "solo lexico": [] };
+  filas.forEach(function (f) { g[origenDe(f)].push(f); });
+  var total = filas.length || 1;
+  var barra = [["ambas", "ap-ambas"], ["solo vector", "ap-vec"], ["solo lexico", "ap-lex"]].map(function (p) {
+    return g[p[0]].length ? '<span class="' + p[1] + '" style="width:' + g[p[0]].length / total * 100 + '%">' + g[p[0]].length + "</span>" : "";
+  }).join("");
+  var chips = ["ambas", "solo vector", "solo lexico"].map(function (k) {
+    return "<p><b>" + k + "</b> (" + g[k].length + "): " + (g[k].map(function (f) { return chipId(f.id + " #" + f.rowid, claseOrigen(f)); }).join("") || "—") + "</p>";
+  }).join("");
+  return "<h4>" + titulo + '</h4><div class="aporte" role="img" aria-label="' + titulo + '">' + barra + "</div>" + chips;
+}
+
+function datoFusion(c) {
+  var filas = calcularRRF(c), k = c.aj.top_k, rrf = c.aj.rrf;
+  var esperado = listaDe(c.r, "fusion RRF").map(claveDe).join(","), mio = filas.slice(0, k).map(function (f) { return f.rowid; }).join(",");
+  var tablaHtml = tabla(["#", "Fragmento", "Vector", "Lexico", "Cuenta", "Total", ""], filas.map(function (f) {
+    return { fuera: !f.entra, celdas: [f.puesto, "<b>" + esc(f.id) + "</b> <span class='motivo'>#" + f.rowid + "</span>", f.pv || "—", f.pl || "—",
+      f.terminos.join(" + "), puntos4(f.puntos), f.entra ? "entra" : "puesto " + f.puesto + ", corte en " + k + " (" + puntos4(f.puntos) + " < " + puntos4(filas[k - 1].puntos) + ")"] };
+  }));
+  return "<p><b>RRF</b>: cada lista da <code>1/(" + rrf + " + puesto)</code> a cada resultado y se suman los puntos. Ignora las puntuaciones originales: solo importa la posicion. Los empates se quedan en orden de llegada (vector primero).</p>" +
+    (esperado === mio ? '<p><span class="badge b-bien">la cuenta coincide con la fusion del servidor</span></p>' : nota("La cuenta del navegador NO coincide con la fusion del servidor (¿cambiaste el ajuste RRF o top_k despues de preguntar?).")) +
+    tablaHtml + "<p class='motivo'>Ids tachados y atenuados: se quedan fuera por el corte en " + k + ". Total de candidatos distintos: " + filas.length + ".</p>" + htmlAporte("Aporte de cada rama (todos los candidatos)", filas);
+}
+
+function datoTopKHibrido(c) {
+  var filas = calcularRRF(c), k = c.aj.top_k, dentro = filas.filter(function (f) { return f.entra; }), fuera = filas.filter(function (f) { return !f.entra; });
+  var ultimo = dentro[dentro.length - 1];
+  var perdidos = fuera.slice(0, 6).map(function (f) {
+    return { fuera: true, celdas: ["<b>" + esc(f.id) + "</b> <span class='motivo'>#" + f.rowid + "</span>", origenDe(f), "puesto " + f.puesto + ", corte en " + k + ": " + puntos4(f.puntos) + " < " + puntos4(ultimo.puntos)] };
+  });
+  return "<p>De los " + filas.length + " candidatos distintos solo pasan los <b>" + k + "</b> con mas puntos (ajuste top_k): son los que reciben el modelo.</p>" +
+    htmlAporte("Aporte de cada rama (los " + k + " finales)", dentro) +
+    "<h4>Se quedaron fuera</h4>" + tabla(["Fragmento", "Venia de", "Por que"], perdidos) +
+    (fuera.length > 6 ? "<p class='motivo'>… y " + (fuera.length - 6) + " mas por debajo.</p>" : "") +
+    nota("Si un fragmento correcto aparece aqui, sube <b>top_k</b>; si ni siquiera esta en la lista de candidatos, sube <b>candidatos</b> (como <code>e03</code> en la pregunta «que ejercicio es mejor para pecho»).");
+}
+
+// ---------- Definicion de los flujos: un array de nodos y otro de flechas por fase ----------
+// flecha = [desde, hasta, "tipo de dato que viaja"]
+var FLUJOS = {
+  "1a": {
+    inicial: "prompt",
+    nodos: [
+      nodoPregunta(0, 0),
+      { id: "corpus", col: 1, fila: 1, paso: 1, tipo: "neutro", titulo: "Leer el corpus", desc: "Sin busqueda: se lee todo.", resumen: function (c) { return c.r.n_docs ? c.r.n_docs + " documentos" : "~" + fmt(c.r.tokens_entrada) + " tok"; },
+        entra: function () { return "(nada que filtrar)"; }, sale: function (c) { return c.r.n_docs ? c.r.n_docs + " documentos" : "demasiado texto"; }, dato: datoCorpus1A },
+      { id: "prompt", col: 1, fila: 2, paso: 2, tipo: "neutro", titulo: "Armar el prompt con todo", desc: "Todos los documentos pegados uno tras otro.", resumen: function (c) { return fmt(c.r.tokens_entrada) + " tokens"; },
+        entra: function (c) { return (c.r.n_docs || "todos los") + " documentos"; }, sale: function (c) { return c.r.no_cabe ? "no cabe" : "prompt de " + fmt(c.r.tokens_entrada) + " tok"; },
+        estado: function (c) { return c.r.no_cabe ? "error" : "ok"; }, dato: datoPrompt1A },
+      nodoModelo(1, 3, 3), nodoRespuesta(1, 4, 4)],
+    flechas: [["pregunta", "corpus", "texto → (misma pregunta)"], ["corpus", "prompt", "documentos → texto largo"], ["prompt", "modelo", "texto → tokens"], ["modelo", "respuesta", "tokens → texto"]]
+  },
+  "1b": {
+    inicial: "indice",
+    nodos: [
+      nodoPregunta(0, 0),
+      { id: "palabras", col: 1, fila: 1, paso: 1, tipo: "idx", titulo: "Normalizar y sacar palabras", desc: "Minusculas, sin tildes, 4+ letras.", resumen: function (c) { return palabras1B(c.pregunta).length + " palabras"; },
+        entra: function (c) { return "texto"; }, sale: function (c) { return palabras1B(c.pregunta).join(", "); }, dato: datoPalabras1B },
+      { id: "indice", col: 1, fila: 2, paso: 2, tipo: "idx", titulo: "Consultar el indice invertido", desc: "Un dict palabra → documentos, en memoria.", resumen: function (c) { return "dict palabra → ids"; },
+        entra: function () { return "palabras"; }, sale: function () { return "ids de documentos por palabra"; }, dato: datoIndice1B },
+      { id: "puntuar", col: 1, fila: 3, paso: 3, tipo: "idx", titulo: "Puntuar y ordenar", desc: "Cada palabra suma 1/num. de documentos; top-k.", resumen: function (c) { return "top " + c.aj.top_k + ": " + listaDe(c.r, "indice local").join(" ") ; },
+        entra: function () { return "ids por palabra"; }, sale: function (c) { return listaDe(c.r, "indice local").length + " ids"; }, dato: datoPuntuar1B },
+      nodoContexto(1, 4, 4), nodoModelo(1, 5, 5), nodoRespuesta(1, 6, 6)],
+    flechas: [["pregunta", "palabras", "texto → palabras"], ["palabras", "indice", "palabras → consulta al dict"], ["indice", "puntuar", "ids → puntos"], ["puntuar", "contexto", "ranking → ids (corte en top_k)"],
+              ["contexto", "modelo", "ids → texto → tokens"], ["modelo", "respuesta", "tokens → texto"]]
+  },
+  "vector": {
+    inicial: "topk",
+    nodos: [
+      nodoPregunta(0, 0),
+      { id: "embedding", col: 1, fila: 1, paso: 1, tipo: "vec", titulo: "Embedding de la pregunta", desc: "Texto → lista de numeros (Ollama).", resumen: function (c) { return c.aj.modelo_emb; },
+        entra: function () { return "texto"; }, sale: function () { return "~1024 numeros"; }, dato: datoEmbedding },
+      { id: "coseno", col: 1, fila: 2, paso: 2, tipo: "vec", titulo: "Similitud contra todos los vectores", desc: "sqlite-vec mide la distancia a cada fragmento.", resumen: function (c) { return c.indice && c.indice.fragmentos ? "vs " + fmt(c.indice.fragmentos) + " vectores" : "vs todos"; },
+        entra: function () { return "numeros"; }, sale: function () { return "distancias → ranking"; }, dato: datoCoseno },
+      { id: "topk", col: 1, fila: 3, paso: 3, tipo: "vec", titulo: "Top-k mas cercanos", desc: "Se queda con los k mejores (y el umbral, si hay).", resumen: function (c) { return listaDe(c.r, "vector").length + " de top_k = " + c.aj.top_k; },
+        entra: function () { return "ranking completo"; }, sale: function (c) { return listaDe(c.r, "vector").length + " ids de fragmento"; }, dato: function (c) { return datoTopK(c, "vector"); } },
+      nodoContexto(1, 4, 4), nodoModelo(1, 5, 5), nodoRespuesta(1, 6, 6)],
+    flechas: [["pregunta", "embedding", "texto → numeros"], ["embedding", "coseno", "numeros → distancias"], ["coseno", "topk", "distancias → ranking"], ["topk", "contexto", "ids → texto [id]"],
+              ["contexto", "modelo", "texto → tokens"], ["modelo", "respuesta", "tokens → texto"]]
+  },
+  "lexico": {
+    inicial: "topk",
+    nodos: [
+      nodoPregunta(0, 0),
+      { id: "palabras", col: 1, fila: 1, paso: 1, tipo: "lex", titulo: "Palabras de la pregunta", desc: "4+ letras, entre comillas, unidas con OR.", resumen: function (c) { return palabrasFTS(c.pregunta).length + " palabras"; },
+        entra: function () { return "texto"; }, sale: function (c) { return palabrasFTS(c.pregunta).length + " palabras"; }, dato: datoPalabrasFTS },
+      { id: "bm25", col: 1, fila: 2, paso: 2, tipo: "lex", titulo: "Buscar en FTS5 y ordenar con BM25", desc: "Indice de palabras de SQLite.", resumen: function (c) { return listaDe(c.r, "lexico").length + " fragmentos"; },
+        entra: function () { return "consulta OR"; }, sale: function () { return "fragmentos con BM25"; }, dato: datoBM25 },
+      { id: "topk", col: 1, fila: 3, paso: 3, tipo: "lex", titulo: "Top-k", desc: "Se queda con los k de mejor BM25.", resumen: function (c) { return listaDe(c.r, "lexico").length + " de top_k = " + c.aj.top_k; },
+        entra: function () { return "ranking BM25"; }, sale: function (c) { return listaDe(c.r, "lexico").length + " ids de fragmento"; }, dato: function (c) { return datoTopK(c, "lexico"); } },
+      nodoContexto(1, 4, 4), nodoModelo(1, 5, 5), nodoRespuesta(1, 6, 6)],
+    flechas: [["pregunta", "palabras", "texto → palabras"], ["palabras", "bm25", "palabras → consulta OR"], ["bm25", "topk", "BM25 → ranking"], ["topk", "contexto", "ids → texto [id]"],
+              ["contexto", "modelo", "texto → tokens"], ["modelo", "respuesta", "tokens → texto"]]
+  },
+  "hibrido": {
+    inicial: "fusion",
+    nodos: [
+      nodoPregunta(0, 0),
+      { id: "embedding", col: 0, fila: 1, paso: 1, tipo: "vec", titulo: "Embedding", desc: "Rama vectorial: texto → numeros.", resumen: function (c) { return c.aj.modelo_emb; },
+        entra: function () { return "texto"; }, sale: function () { return "~1024 numeros"; }, dato: datoEmbedding },
+      { id: "palabras", col: 2, fila: 1, paso: 1, tipo: "lex", titulo: "Palabras", desc: "Rama de palabras: texto → consulta.", resumen: function (c) { return palabrasFTS(c.pregunta).length + " palabras"; },
+        entra: function () { return "texto"; }, sale: function (c) { return palabrasFTS(c.pregunta).length + " palabras"; }, dato: datoPalabrasFTS },
+      { id: "coseno", col: 0, fila: 2, paso: 2, tipo: "vec", titulo: "Similitud coseno", desc: "Distancia a todos los vectores.", resumen: function (c) { return c.indice && c.indice.fragmentos ? "vs " + fmt(c.indice.fragmentos) + " vectores" : "vs todos"; },
+        entra: function () { return "numeros"; }, sale: function () { return "distancias"; }, dato: datoCoseno },
+      { id: "bm25", col: 2, fila: 2, paso: 2, tipo: "lex", titulo: "FTS5 + BM25", desc: "Indice de palabras de SQLite.", resumen: function (c) { return listaDe(c.r, "lexico").length + " fragmentos"; },
+        entra: function () { return "consulta OR"; }, sale: function () { return "fragmentos con BM25"; }, dato: datoBM25 },
+      { id: "cand_vec", col: 0, fila: 3, paso: 3, tipo: "vec", titulo: "Candidatos vector", desc: "Pide «candidatos» (20), no top_k.", resumen: function (c) { return listaDe(c.r, "vector").length + " candidatos"; },
+        entra: function () { return "distancias"; }, sale: function (c) { return listaDe(c.r, "vector").length + " ids ordenados"; }, dato: function (c) { return datoCandidatos(c, "vector"); } },
+      { id: "cand_lex", col: 2, fila: 3, paso: 3, tipo: "lex", titulo: "Candidatos palabras", desc: "Pide «candidatos» (20), no top_k.", resumen: function (c) { return listaDe(c.r, "lexico").length + " candidatos"; },
+        entra: function () { return "BM25"; }, sale: function (c) { return listaDe(c.r, "lexico").length + " ids ordenados"; }, dato: function (c) { return datoCandidatos(c, "lexico"); } },
+      { id: "fusion", col: 1, fila: 4, paso: 4, tipo: "fus", titulo: "Fusion RRF", desc: "Suma 1/(rrf + puesto) de cada lista.", resumen: function (c) { return calcularRRF(c).length + " candidatos distintos"; },
+        entra: function () { return "2 rankings"; }, sale: function () { return "puntos por fragmento"; }, dato: datoFusion },
+      { id: "topk", col: 1, fila: 5, paso: 5, tipo: "fus", titulo: "Top-k", desc: "Los k con mas puntos pasan al modelo.", resumen: function (c) { return listaDe(c.r, "fusion RRF").length + " de top_k = " + c.aj.top_k; },
+        entra: function () { return "puntos RRF"; }, sale: function () { return "ids elegidos"; }, dato: datoTopKHibrido },
+      nodoContexto(1, 6, 6), nodoModelo(1, 7, 7), nodoRespuesta(1, 8, 8)],
+    flechas: [["pregunta", "embedding", "texto → numeros"], ["pregunta", "palabras", "texto → palabras"], ["embedding", "coseno", "numeros → distancias"], ["palabras", "bm25", "palabras → consulta OR"],
+              ["coseno", "cand_vec", "distancias → ranking de N"], ["bm25", "cand_lex", "BM25 → ranking de N"], ["cand_vec", "fusion", "ranking → puntos 1/(rrf+p)"], ["cand_lex", "fusion", "ranking → puntos 1/(rrf+p)"],
+              ["fusion", "topk", "puntos → ids (corte en k)"], ["topk", "contexto", "ids → texto [id]"], ["contexto", "modelo", "texto → tokens"], ["modelo", "respuesta", "tokens → texto con [citas]"]]
+  }
+};
+
+// ---------- Dibujar el grafo (SVG a mano) ----------
+var anchoGrafo = 940;   // 940 si hay ramas a los lados (hibrido); 500 si es una sola columna, para que las cajas se vean mas grandes
+function posX(n) { return n.col === 1 ? anchoGrafo / 2 : COLX[n.col]; }
+function posY(n) { return 46 + n.fila * SEPARACION; }
+
+function dibujarNodo(n, c) {
+  var estado = n.estado ? n.estado(c) : "ok", x = posX(n) - ANCHO_NODO / 2, y = posY(n) - ALTO_NODO / 2;
+  var resumen = corta(n.resumen(c), 36);
+  return '<g class="nodo t-' + n.tipo + " " + estado + '" id="n_' + n.id + '" data-paso="' + n.paso + '" data-nodo="' + n.id + '" tabindex="0" role="button" aria-pressed="false" ' +
+    'aria-label="' + esc(n.titulo + ". " + resumen) + '"><rect x="' + x + '" y="' + y + '" width="' + ANCHO_NODO + '" height="' + ALTO_NODO + '" rx="10"/>' +
+    '<text class="t" x="' + posX(n) + '" y="' + (y + 26) + '" text-anchor="middle">' + esc(corta(n.titulo, 32)) + '</text>' +
+    '<text class="s" x="' + posX(n) + '" y="' + (y + 47) + '" text-anchor="middle">' + esc(resumen) + "</text></g>";
+}
+
+function dibujarFlecha(f, def) {
+  var a = def.nodos.filter(function (n) { return n.id === f[0]; })[0], b = def.nodos.filter(function (n) { return n.id === f[1]; })[0];
+  var x1 = posX(a), y1 = posY(a) + ALTO_NODO / 2, x2 = posX(b), y2 = posY(b) - ALTO_NODO / 2, ym = (y1 + y2) / 2;
+  var trazo = x1 === x2 ? "M" + x1 + " " + y1 + " L" + x2 + " " + (y2 - 8) : "M" + x1 + " " + y1 + " C" + x1 + " " + ym + " " + x2 + " " + ym + " " + x2 + " " + (y2 - 8);
+  var ancho = f[2].length * 5.8 + 14, lx = (x1 + x2) / 2, ly = ym;
+  var punta = '<path d="M' + (x2 - 6) + " " + (y2 - 9) + " L" + x2 + " " + (y2 - 1) + " L" + (x2 + 6) + " " + (y2 - 9) + '" fill="none"/>';
+  return '<g data-hasta="' + b.id + '"><path class="flecha" d="' + trazo + '"/><g class="flecha" style="stroke-width:2">' + punta + "</g>" +
+    '<g class="etiqueta"><rect x="' + (lx - ancho / 2) + '" y="' + (ly - 9) + '" width="' + ancho + '" height="18" rx="9"/><text x="' + lx + '" y="' + (ly + 4) + '" text-anchor="middle">' + esc(f[2]) + "</text></g></g>";
+}
+
+function dibujarGrafo(def, c) {
+  anchoGrafo = def.nodos.some(function (n) { return n.col !== 1; }) ? 940 : 500;
+  var alto = 46 + (Math.max.apply(null, def.nodos.map(function (n) { return n.fila; })) + 1) * SEPARACION;
+  return '<svg viewBox="0 0 ' + anchoGrafo + " " + alto + '" role="group" aria-label="Grafo del flujo de la fase">' +
+    def.flechas.map(function (f) { return dibujarFlecha(f, def); }).join("") + def.nodos.map(function (n) { return dibujarNodo(n, c); }).join("") + "</svg>";
+}
+
+// ---------- Abrir, cerrar, reproducir y seleccionar ----------
+function pintarFlujo(clave) {
+  var c = columnas[clave].ctx, def = FLUJOS[clave];
+  flujoEstado.clave = clave;
+  $("flujoTitulo").textContent = ENFOQUES.filter(function (e) { return e.clave === clave; })[0].titulo;
+  pintarTabsFlujo();
+  $("flujoGrafo").innerHTML = dibujarGrafo(def, c);
+  seleccionarNodo(def.inicial, false);
+  reproducir();
+}
+
+// Un boton por fase; solo se activa cuando esa fase ya tiene respuesta (si otra termina con la vista abierta, se reactiva)
+function pintarTabsFlujo() {
+  $("flujoTabs").innerHTML = ENFOQUES.map(function (e) {
+    var lista = columnas[e.clave].ctx && !columnas[e.clave].ctx.r.error;
+    return '<button type="button" data-fase="' + e.clave + '" aria-pressed="' + (e.clave === flujoEstado.clave) + '"' + (lista ? "" : " disabled") + ">" + e.titulo + "</button>";
+  }).join("");
+}
+
+function abrirFlujo(clave) {
+  flujoEstado.vuelta = document.activeElement;
+  $("flujo").hidden = false;
+  pintarFlujo(clave);
+  $("flujoVolver").focus();
+}
+function cerrarFlujo() {
+  limpiarTemporizadores();
+  $("flujo").hidden = true;
+  if (flujoEstado.vuelta) flujoEstado.vuelta.focus();
+}
+
+function limpiarTemporizadores() { flujoEstado.temporizadores.forEach(clearTimeout); flujoEstado.temporizadores = []; }
+
+// Enciende los pasos en orden (nodos y flechas del mismo "paso" a la vez); con reduced-motion se enciende todo de golpe
+function reproducir() {
+  limpiarTemporizadores();
+  var svg = $("flujoGrafo").querySelector("svg"), instantaneo = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var nodos = svg.querySelectorAll(".nodo"), flechas = svg.querySelectorAll("[data-hasta]");
+  svg.querySelectorAll(".on").forEach(function (e) { e.classList.remove("on"); });
+  function encender(paso) {
+    nodos.forEach(function (n) { if (+n.dataset.paso === paso) n.classList.add("on"); });
+    flechas.forEach(function (f) {
+      var destino = svg.querySelector("#n_" + f.dataset.hasta);
+      if (+destino.dataset.paso === paso) f.querySelectorAll(".flecha, .etiqueta").forEach(function (e) { e.classList.add("on"); });
+    });
+  }
+  var ultimoPaso = Math.max.apply(null, [].map.call(nodos, function (n) { return +n.dataset.paso; }));
+  for (var p = 0; p <= ultimoPaso; p++) {
+    if (instantaneo) encender(p); else flujoEstado.temporizadores.push(setTimeout(encender.bind(null, p), p * 320));
+  }
+}
+
+function seleccionarNodo(id, enfocar) {
+  var def = FLUJOS[flujoEstado.clave], c = columnas[flujoEstado.clave].ctx, n = def.nodos.filter(function (x) { return x.id === id; })[0];
+  flujoEstado.nodo = id;
+  $("flujoGrafo").querySelectorAll(".nodo").forEach(function (g) {
+    g.classList.toggle("sel", g.dataset.nodo === id);
+    g.setAttribute("aria-pressed", g.dataset.nodo === id);
+  });
+  $("flujoPanel").innerHTML = "<h3>" + esc(n.titulo) + "</h3><p class='suave'>" + esc(n.desc) + "</p>" +
+    '<div class="io"><div><b>Entra</b>' + esc(n.entra(c)) + "</div><div><b>Sale</b>" + esc(n.sale(c)) + "</div></div>" + n.dato(c);
+  if (enfocar) $("n_" + id).focus();
+}
+
+// Click en una cita [id] de la respuesta: salta al nodo Contexto y resalta ese fragmento
+function irAFragmento(id) {
+  seleccionarNodo("contexto", false);
+  $("flujoPanel").querySelectorAll(".frag-flujo").forEach(function (f) {
+    var esElSuyo = f.dataset.id === id;
+    f.classList.toggle("resaltado", esElSuyo);
+    if (esElSuyo) f.scrollIntoView({ block: "center" });
+  });
+}
+
+// ---------- Eventos ----------
+$("flujoVolver").onclick = cerrarFlujo;
+$("flujoReproducir").onclick = reproducir;
+$("flujoTabs").onclick = function (e) { if (e.target.dataset.fase) pintarFlujo(e.target.dataset.fase); };
+$("flujoGrafo").onclick = function (e) { var g = e.target.closest(".nodo"); if (g) seleccionarNodo(g.dataset.nodo, false); };
+$("flujoPanel").onclick = function (e) { if (e.target.dataset.cita) irAFragmento(e.target.dataset.cita); };
+// Teclado: Enter/Espacio seleccionan el nodo con foco; flechas arriba/abajo (o izquierda/derecha) recorren los pasos en orden de flujo
+$("flujoGrafo").onkeydown = function (e) {
+  var g = e.target.closest ? e.target.closest(".nodo") : null;
+  if (!g) return;
+  var ids = FLUJOS[flujoEstado.clave].nodos.map(function (n) { return n.id; }), i = ids.indexOf(g.dataset.nodo);
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); seleccionarNodo(g.dataset.nodo, false); }
+  if (e.key === "ArrowDown" || e.key === "ArrowRight") { e.preventDefault(); $("n_" + ids[Math.min(i + 1, ids.length - 1)]).focus(); }
+  if (e.key === "ArrowUp" || e.key === "ArrowLeft") { e.preventDefault(); $("n_" + ids[Math.max(i - 1, 0)]).focus(); }
+};
+document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("flujo").hidden) cerrarFlujo(); });
 </script>
 </body>
 </html>
