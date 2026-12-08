@@ -1,8 +1,10 @@
 """
 comparar.py: los 6 enfoques (con la fase 3, RLM), con las MISMAS 6 preguntas, con N = 24, 500 y 5000 docs.
+Con `demo2` usa el corpus realista (data/demo2/, 37 docs fijos) y 2 preguntas mas que solo tienen sentido con documentos densos.
 
 Entra: nada (usa fase1/, fase2/ y fase3/; indexa solo la primera vez, queda en index/). Argumentos opcionales:
-       `python comparar.py rlm` solo la fila RLM; `python comparar.py rlm 500` solo RLM con N = 500.
+       `python comparar.py rlm` solo la fila RLM; `python comparar.py rlm 500` solo RLM con N = 500;
+       `python comparar.py demo2` el corpus realista (se puede combinar: `python comparar.py rlm demo2`).
 Sale: una tabla por enfoque y por N: tokens de entrada, ms, coste y acierto (y, para RLM, iteraciones y sub-llamadas).
 RLM no es determinista y es la fase mas cara: cada pregunta se lanza 2 veces (el acierto de RLM es sobre 12, no sobre 6)
 y cada traza se guarda en runs/ (ignorado por git) para poder leerla despues.
@@ -33,19 +35,30 @@ PREGUNTAS = [
     ["que ejercicio trabaja el serrato?", "e08"],
     ["que rutina usa sentadilla goblet?", "r01"],
 ]
+# Solo para demo2: la respuesta esta enterrada en el parrafo 5 de un documento largo, o hay dos documentos que se contradicen
+PREGUNTAS_DEMO2 = [
+    ["como puedo estimar cuanto levantaria en una sola repeticion sin hacer el maximo real?", "g01"],
+    ["cuantas personas caben a la vez en la sala de peso libre?", "b01"],
+]
 ENFOQUES = ["a) todo en el prompt", "b) indice local", "c) solo vectores", "d) solo lexico", "e) hibrido", "f) RLM (fase 3)"]
 TAMANOS = [24, 500, 5000]
 REPETICIONES = {"f": 2}  # RLM no es determinista: cada pregunta, 2 veces. El resto, 1 (la busqueda si es determinista)
-SOLO_RLM = len(sys.argv) > 1 and sys.argv[1] == "rlm"
-if len(sys.argv) > 2:
-    TAMANOS = [int(sys.argv[2])]
+SOLO_RLM = "rlm" in sys.argv[1:]
+DEMO2 = "demo2" in sys.argv[1:]
+for argumento in sys.argv[1:]:
+    if argumento.isdigit():
+        TAMANOS = [int(argumento)]
+if DEMO2:
+    TAMANOS = [0]  # corpus fijo: no hay N
+    PREGUNTAS = PREGUNTAS + PREGUNTAS_DEMO2
 
 filas = []
 for n in TAMANOS:
-    print("== N =", n)
+    etiqueta = "demo2" if DEMO2 else str(n)
+    print("== N =", etiqueta)
     print("1) generando corpus e indices...")
-    corpus = comun.cargar_corpus(n)
-    ruta = "index/ragpro_%d.sqlite" % n
+    corpus = comun.cargar_demo2() if DEMO2 else comun.cargar_corpus(n)
+    ruta = "index/ragpro_%s.sqlite" % etiqueta
     if not SOLO_RLM:
         indice_local = b_indice_local.construir_indice(corpus)
         if not os.path.exists(ruta):
@@ -76,7 +89,7 @@ for n in TAMANOS:
                     iteraciones += r["iteraciones"]
                     subllamadas += r["subllamadas"]
                     os.makedirs("runs", exist_ok=True)  # la traza completa, por si hay que explicar un fallo
-                    json.dump(r, open("runs/rlm_N%d_%d.json" % (n, intentos), "w", encoding="utf-8"), indent=1)
+                    json.dump(r, open("runs/rlm_N%s_%d.json" % (etiqueta, intentos), "w", encoding="utf-8"), indent=1)
                 elif enfoque[0] == "a":
                     r = a_todo_en_el_prompt.responder(pregunta, corpus)
                 elif enfoque[0] == "b":
@@ -98,18 +111,18 @@ for n in TAMANOS:
                 no_cabe = True
             if esperado in r["texto"]:
                 aciertos += 1
-        filas.append([enfoque, n, tokens // intentos, ms // intentos, coste / intentos * 6, aciertos, no_cabe, intentos, iteraciones / intentos,
+        filas.append([enfoque, etiqueta, tokens // intentos, ms // intentos, coste / intentos * len(PREGUNTAS), aciertos, no_cabe, intentos, iteraciones / intentos,
                       subllamadas / intentos, salida // intentos])
     if not SOLO_RLM:
         db.close()
 
 print()
-print("%-22s %5s %12s %9s %8s %12s %8s %6s %6s" % ("enfoque", "N", "tok entrada", "tok salida", "ms/preg", "coste 6 preg", "acierto", "iter", "subs"))
+print("%-22s %5s %12s %9s %8s %12s %8s %6s %6s" % ("enfoque", "N", "tok entrada", "tok salida", "ms/preg", "coste %d preg" % len(PREGUNTAS), "acierto", "iter", "subs"))
 print("-" * 100)
 for f in filas:
     es_rlm = f[0][0] == "f"
     if f[6]:
-        print("%-22s %5d %12s %9s %8s %12s %8s" % (f[0], f[1], "~%d" % f[2], "-", "-", "-", "no cabe"))
+        print("%-22s %5s %12s %9s %8s %12s %8s" % (f[0], f[1], "~%d" % f[2], "-", "-", "-", "no cabe"))
     else:
-        print("%-22s %5d %12d %9d %8d %12s %8s %6s %6s" % (f[0], f[1], f[2], f[10], f[3], "$%.4f" % f[4], "%d/%d" % (f[5], f[7]),
+        print("%-22s %5s %12d %9d %8d %12s %8s %6s %6s" % (f[0], f[1], f[2], f[10], f[3], "$%.4f" % f[4], "%d/%d" % (f[5], f[7]),
               "%.1f" % f[8] if es_rlm else "-", "%.1f" % f[9] if es_rlm else "-"))

@@ -229,6 +229,8 @@
     <button type="button" class="chip" data-p="que levantamiento con barra sirve para desarrollar las nalgas?" data-esperado="e09" title="La respuesta dice 'gluteo', la pregunta 'nalgas': solo el significado lo une">Sinonimo: "nalgas"</button>
     <button type="button" class="chip" data-p="que ejercicio trabaja el serrato?" data-esperado="e08" title="Palabra rara y exacta: las palabras la encuentran mejor que el significado">Termino exacto: "serrato"</button>
     <button type="button" class="chip" data-p="por que el cielo es azul?" data-esperado="NOENC" title="No esta en el corpus: lo correcto es decir que no hay informacion">Fuera de corpus: "cielo azul"</button>
+    <button type="button" class="chip chip-demo2" data-p="como puedo estimar cuanto levantaria en una sola repeticion sin hacer el maximo real?" data-esperado="g01" title="La respuesta esta en el parrafo 5 de un documento largo: se nota si trocear lo deja entero o lo corta" hidden>Enterrada: estimar el maximo</button>
+    <button type="button" class="chip chip-demo2" data-p="cuantas personas caben a la vez en la sala de peso libre?" data-esperado="b01" title="Hay dos documentos que dicen cifras distintas (2021: 25, 2024: 18): el vigente es b01" hidden>Contradiccion: aforo de la sala</button>
     <span class="suave" id="notaChips"></span>
     <label style="margin-left:auto"><input type="checkbox" id="incluirRlm"> Incluir <b>3 · RLM</b> al preguntar <span class="suave">(lento y caro)</span></label>
   </div>
@@ -237,10 +239,12 @@
     <div class="barra">
       <div><span class="suave">Corpus </span>
         <span class="segmentado" role="radiogroup" aria-label="Fuente">
-          <label><input class="sr-only" type="radio" name="fuente" value="demo" checked><span>Demo</span></label>
+          <label><input class="sr-only" type="radio" name="fuente" value="demo" checked><span>Demo (24/500/5000)</span></label>
+          <label><input class="sr-only" type="radio" name="fuente" value="demo2"><span>Demo 2 (realista)</span></label>
           <label><input class="sr-only" type="radio" name="fuente" value="mios"><span>Mis documentos</span></label>
           <label><input class="sr-only" type="radio" name="fuente" value="ambos"><span>Ambos</span></label>
         </span></div>
+      <span class="suave" id="notaN" hidden>Demo 2 es un corpus fijo (37 documentos largos): no tiene variantes de N.</span>
       <div id="grupoN"><span class="suave">Tamano demo (N) </span>
         <span class="segmentado" role="radiogroup" aria-label="Tamano del corpus demo">
           <label><input class="sr-only" type="radio" name="n" value="24" checked><span>24</span></label>
@@ -359,7 +363,10 @@ function api(ruta, datos) {  // fetch de ida y vuelta con JSON; si el servidor d
   });
 }
 function valorDe(nombre) { return document.querySelector("input[name=" + nombre + "]:checked").value; }
-function corpus() { return { fuente: valorDe("fuente"), n: valorDe("n") }; }
+function corpus() {
+  var fuente = valorDe("fuente");
+  return { fuente: fuente, n: fuente === "demo2" ? "24" : valorDe("n") };  // demo2 es fijo: el N del selector no cuenta
+}
 
 // ---------- Las 5 columnas ----------
 var columnas = {};      // clave -> { caja, cuerpo, marcas, tiles, reloj, r, ms }
@@ -586,7 +593,9 @@ var ultimo = null;   // ultimo /api/estado
 
 function refrescar() {
   var c = corpus();
-  $("grupoN").hidden = c.fuente === "mios";
+  $("grupoN").hidden = c.fuente === "mios" || c.fuente === "demo2";
+  $("notaN").hidden = c.fuente !== "demo2";
+  document.querySelectorAll(".chip-demo2").forEach(function (b) { b.hidden = c.fuente !== "demo2"; });
   $("notaChips").textContent = c.fuente === "mios" ? "(los ejemplos son del corpus demo: pregunta sobre tus documentos)" : "";
   return api("/api/estado?fuente=" + c.fuente + "&n=" + c.n).then(function (e) {
     ultimo = e;
@@ -807,7 +816,7 @@ function claseOrigen(f) { return f.pv && f.pl ? "b-bien" : f.pv ? "b-vec" : "b-l
 
 // ---------- Datos de los pasos que se repiten en varias fases ----------
 function datoPregunta(c) {
-  var cor = c.corpus.fuente === "demo" ? "demo, N = " + c.corpus.n : c.corpus.fuente === "mios" ? "mis documentos" : "ambos, N = " + c.corpus.n;
+  var cor = c.corpus.fuente === "demo" ? "demo, N = " + c.corpus.n : c.corpus.fuente === "demo2" ? "demo 2 (realista, 37 docs)" : c.corpus.fuente === "mios" ? "mis documentos" : "ambos, N = " + c.corpus.n;
   return '<p class="pre">' + esc(c.pregunta) + "</p><p>" + c.pregunta.length + " caracteres · corpus: " + cor +
     (c.indice && c.indice.fragmentos ? " · indice de " + fmt(c.indice.fragmentos) + " fragmentos" : "") + "</p>";
 }

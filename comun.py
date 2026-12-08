@@ -1,8 +1,9 @@
 """
 comun.py: lo unico que comparten los scripts (como un utils.js).
 
-Entra: nada (se importa).  Sale: cinco funciones y los AJUSTES por defecto.
+Entra: nada (se importa).  Sale: seis funciones y los AJUSTES por defecto.
     cargar_corpus(n)               -> lista de documentos (dicts, como objetos JS)
+    cargar_demo2()                 -> lo mismo, con los .md de data/demo2/ (corpus realista, fijo: sin N)
     cargar_subidos()               -> lo mismo, con los .txt/.md de data/subidos/
     preguntar_al_llm(preg, ctx)    -> dict con texto, tokens, ms y coste
     chatear_con_llm(mensajes, mod) -> lo mismo, pero con una conversacion de varios mensajes (la usa RLM)
@@ -97,11 +98,15 @@ def cargar_corpus(n=24):
     return corpus
 
 
-def cargar_subidos():
-    # Cada archivo .txt/.md de data/subidos/ es un documento: id = nombre sin extension,
+def cargar_demo2():
+    # Corpus realista: escrito a mano, documentos largos de varios parrafos. Misma lectura que los subidos
+    return cargar_subidos("data/demo2", "demo2")
+
+
+def cargar_subidos(carpeta="data/subidos", tipo="subido"):
+    # Cada archivo .txt/.md de la carpeta es un documento: id = nombre sin extension,
     # titulo = primera linea. Las lineas se unen con ". " para que trocear las vea como frases.
     corpus = []
-    carpeta = "data/subidos"
     for archivo in sorted(os.listdir(carpeta)) if os.path.isdir(carpeta) else []:
         lineas = []
         for linea in open(carpeta + "/" + archivo, encoding="utf-8", errors="replace").read().splitlines():
@@ -110,7 +115,7 @@ def cargar_subidos():
         if lineas == []:
             continue
         corpus.append({"id": archivo.rsplit(".", 1)[0], "titulo": lineas[0].lstrip("# ")[:80],
-                       "tipo": "subido", "texto": ". ".join(lineas) + "."})
+                       "tipo": tipo, "texto": ". ".join(lineas) + "."})
     return corpus
 
 

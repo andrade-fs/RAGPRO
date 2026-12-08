@@ -60,19 +60,22 @@ def archivos_subidos():
 def firma(fuente, n):
     # "Huella" del corpus: si cambia (otro N, otro documento subido), el indice esta desactualizado
     mios = ",".join(a + ":" + str(os.path.getsize("data/subidos/" + a)) for a in archivos_subidos())
-    return {"demo": "demo:%d" % n, "mios": "mios:" + mios, "ambos": "demo:%d+mios:%s" % (n, mios)}[fuente]
+    demo2 = ",".join(a + ":" + str(os.path.getsize("data/demo2/" + a)) for a in sorted(os.listdir("data/demo2")))
+    return {"demo": "demo:%d" % n, "demo2": "demo2:" + demo2, "mios": "mios:" + mios, "ambos": "demo:%d+mios:%s" % (n, mios)}[fuente]
 
 
 def corpus_de(fuente, n):
     if fuente == "demo":
         return comun.cargar_corpus(n)
+    if fuente == "demo2":  # corpus fijo: el N no cuenta
+        return comun.cargar_demo2()
     if fuente == "mios":
         return comun.cargar_subidos()
     return comun.cargar_corpus(n) + comun.cargar_subidos()
 
 
 def ruta_indice(fuente, n):
-    return "index/ragpro_%s.sqlite" % (n if fuente == "demo" else fuente)
+    return "index/ragpro_%s.sqlite" % (n if fuente == "demo" else fuente)  # demo2 -> ragpro_demo2.sqlite
 
 
 def estado_indice(fuente, n, aj):
