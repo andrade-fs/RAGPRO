@@ -11,7 +11,7 @@ mide, corta (`contexto[:300]`), busca con expresiones regulares y lee solo lo qu
 Analogia JS: en vez de mandar al cliente el JSON entero de la base de datos en cada peticion (`res.json(todo)`), le das una **consola de desarrollador abierta sobre los datos** y esperas a que la use bien.
 Lo unico que le vuelve de cada ejecucion es lo que **imprime, truncado** (2000 caracteres por defecto): nunca el contexto.
 
-En este repo vive en `fase3/rlm.py` (~250 lineas, a mano, sin el paquete `rlms` ni dependencias nuevas).
+En este repo vive en `fase3/rlm.py` (~330 lineas, a mano, sin el paquete `rlms` ni dependencias nuevas).
 
 ## El bucle
 ```
