@@ -86,7 +86,7 @@ Si algo falla, mira [Troubleshooting](#troubleshooting).
 ## Mapa del repo
 ```
 README.md                      esta puerta de entrada
-docs/                          10 guias cortas + ruta de aprendizaje y ejercicios (empieza por docs/README.md)
+docs/                          13 guias cortas + ruta de aprendizaje y ejercicios (empieza por docs/README.md)
 comun.py                       lo compartido: cargar corpus (+relleno sintetico), llamar al LLM, vectorizar, ajustes por defecto
 fase1/a_todo_en_el_prompt.py   1A: pegar TODO el corpus en el prompt (y detectar "no cabe")
 fase1/b_indice_local.py        1B: indice de palabras a mano (un dict palabra -> documentos)
@@ -99,8 +99,9 @@ comparar.py                    las 5 fases con 6 preguntas fijas y N = 24, 500 y
 servidor.py                    backend de la pantalla (http.server de la libreria estandar, solo 127.0.0.1)
 web/index.html                 la pantalla entera: HTML + CSS + JS a mano, sin librerias
 scripts/check.sh               comprueba el entorno y dice que falta (sin imprimir secretos)
-scripts/smoke.py               16 pruebas offline (sin LLM ni Ollama; RLM con un LLM falso)
+scripts/smoke.py               17 pruebas offline (sin LLM ni Ollama; RLM con un LLM falso)
 data/actividades.json          los 24 documentos de ejemplo (ejercicios, rutinas, nutricion)
+data/demo2/                    corpus realista: 37 documentos largos escritos a mano (ver Demo 2 abajo)
 data/subidos/                  tus .txt/.md subidos desde la pantalla (se crea solo; en .gitignore)
 index/                         los .sqlite generados (se crea solo; en .gitignore)
 ajustes.json                   ajustes del panel (se crea solo; en .gitignore)
@@ -177,11 +178,18 @@ exactos, y el hibrido suele acertar donde una sola busqueda falla, con el mismo 
 - Coste = tokens x tarifa fija de `comun.py` (0,28 / 0,42 USD por millon de tokens de entrada / salida). Los embeddings son locales y gratis; el tiempo de indexar no cuenta.
 - "No cabe" = el prompt estimado (caracteres / 4) supera la ventana de 128.000 tokens; no se llama al modelo.
 
+## Demo 2: corpus realista
+`data/demo2/` es un **segundo corpus** del mismo dominio (ejercicio y fitness), para ver como se comporta el RAG con **texto de verdad** y no con el sintetico: **37 documentos escritos a mano**, de 1.200 a 3.000 caracteres (varios parrafos), ~190 fragmentos y ~13.000 tokens. Lleva a proposito lo que tiene un documento real: secciones irrelevantes (parking, cookies), **redundancia** entre dos documentos y **datos que se contradicen o estan desactualizados** (proteina 2019 frente a 2024, aforo de la sala 25 frente a 18). Conserva los ids de las preguntas de siempre y anade dos que solo tienen sentido con documentos densos: una respuesta **enterrada en el parrafo 5** de un documento largo y otra con **dos fuentes que se contradicen**.
+- **Como se usa:** frontal -> *Corpus* -> **Demo 2 (realista)** -> **Indexar** (~3 s, indice propio `index/ragpro_demo2.sqlite`); o `.venv/bin/python comparar.py demo2`. No tiene variantes de N.
+- **Medido** (1 corrida, 8 preguntas): 1A 8/8 con **14.691 tokens** (con 24 docs sinteticos, 2.693); 1B 6/8; vectores 8/8; **lexico 5/8** (pierde los sinonimos, como a N = 500 pero con 37 documentos); hibrido 8/8 con 466 tokens; RLM 15/16 con 5.766 tokens. En la pregunta con contradiccion, vector/lexico/hibrido citaron **los dos documentos** y señalaron la discrepancia.
+- **Que se espera que se note:** el texto pesa mas que el numero de documentos (1A se dispara con solo 37), mas ruido y fragmentos repetidos del mismo documento en el top-k, y la contradiccion que la busqueda no resuelve.
+- **Origen:** texto escrito a mano (no generado por plantilla, no copiado de la web): sin depender de red ni de licencias. Cada documento lo dice en su ultima linea. Detalle, tabla de lo que lleva cada documento y lectura honesta en [docs/13](docs/13-demo2.md).
+
 ## Frontal
 Una pantalla: escribes UNA pregunta y se lanzan los 5 enfoques a la vez (5 `fetch()` del navegador; cada columna se pinta al llegar su respuesta). Se levanta con `.venv/bin/python servidor.py` (paso 6 de arriba).
 - `servidor.py` (un `http.server` de la libreria estandar, solo en 127.0.0.1) y `web/index.html` (JS a mano, sin build ni librerias). El servidor importa `responder()` de `fase1/` y `fase2/`.
 - **Columnas**: titulo, una frase que explica la fase y un badge con su tipo de busqueda; respuesta, ms (con contador mientras espera), tokens, coste, marcas de "mas rapida", "menos tokens" y "acierta" (esta ultima solo en los 3 ejemplos, que llevan el id esperado; las marcas de tiempo/tokens solo si sacan mas de un 10 % a la siguiente) y *que recupero*: ids de cada buscador y, plegados, los fragmentos que entraron al prompt. El hibrido muestra `vector (20)`, `lexico (n)` y `fusion RRF (4)` lado a lado, con en negrita los candidatos que llegaron a la fusion. 1A dice "no cabe" sin llamar al modelo si el corpus supera la ventana.
-- **Corpus y N**: Demo (24/500/5000), Mis documentos o Ambos. Si falta el `.sqlite`, boton **Indexar** con progreso. Indexar es un coste que se paga una vez por corpus, no por pregunta.
+- **Corpus y N**: Demo (24/500/5000), **Demo 2 (realista)** (corpus fijo: el selector de N se oculta y sale una nota), Mis documentos o Ambos. Si falta el `.sqlite`, boton **Indexar** con progreso. Indexar es un coste que se paga una vez por corpus, no por pregunta.
 - **Mis documentos**: sube `.txt`/`.md` (max 2 MB c/u) a `data/subidos/`; cada archivo es un documento (id = nombre sin extension, titulo = primera linea). Lista con fragmentos por documento y borrar. Tras subir o borrar, **Reindexar** (la fase 1B reconstruye su dict en memoria).
 - **3 · RLM** (sexta columna): **opt-in** porque es lento y caro (varias llamadas encadenadas). Marca *Incluir 3 · RLM* o pulsa *Lanzar RLM* en su columna; con N = 500 o 5000 nunca arranca solo. Muestra la respuesta, metricas TOTALES (raiz + sub-llamadas), los topes agotados si los hay y la **traza** (codigo, salida y sub-llamadas por iteracion); su **vista de flujo** dibuja el bucle real y cada iteracion se puede abrir. Detalle en [docs/12](docs/12-rlm.md).
 - **Ajustes** (panel lateral, `ajustes.json`): TOP_K, candidatos del hibrido, tamano de fragmento, solape, constante RRF, umbral de similitud del vector, modelos, temperatura, ventana, prompt de sistema y los de RLM (iteraciones, sub-llamadas, timeout, salida maxima, modelo raiz y de sub-llamadas). Cada uno explica que afecta, muestra su defecto, se resalta si lo cambias y se puede restaurar. Cambiar fragmento, solape o modelo de embeddings marca el indice como desactualizado ([docs/08](docs/08-ajustes.md)).
