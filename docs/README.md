@@ -15,6 +15,7 @@ Guias cortas, con ejemplos reales de este mismo repo. Cada una dice al principio
 | 7 | [07 · Medir y evaluar](07-medir-y-evaluar.md) | Que mide `comparar.py` y sus limites |
 | 8 | [08 · Ajustes](08-ajustes.md) | Cada parametro y su efecto real |
 | 9 | [11 · La vista de flujo](11-vista-de-flujo.md) | Ver por dentro cada fase con el dato real de tu pregunta; como anadir un nodo |
+| 10 | [12 · RLM (fase 3)](12-rlm.md) | El texto como variable de un REPL: el bucle, cuando compensa y cuando no, y la seguridad de ejecutar codigo del modelo |
 | - | [09 · Glosario](09-glosario.md) | Cualquier termino que no conozcas |
 | - | [10 · Python para devs de JS](10-python-para-devs-js.md) | Tabla JS <-> Python de lo que usa el repo (leela antes de abrir el codigo) |
 
@@ -77,5 +78,11 @@ for rrf in (1, 60): print(rrf, fusionar_rrf(a, b, dict(comun.AJUSTES, rrf=rrf, t
 ```
 - **Esperado:** `1 [1, 6, 5]` y `60 [5, 1, 6]`. Con `rrf` bajo gana quien es **primero** en una lista (1 y 6); con `rrf` alto gana quien aparece en **las dos** (el 5, aunque este abajo en ambas). Calcula a mano `1/(60+5) + 1/(60+4)` para el 5 y comprueba que es 0.0310 ([05](05-hibrido-rrf-candidatos.md)).
 
+### 9. Lanza RLM con N = 5000 y lee la traza
+1. Corpus **Demo**, N = **5000**, marca **Incluir 3 · RLM** y pregunta *"que ejercicio trabaja el serrato?"*. Con N grande la columna RLM no arranca sola: lee el aviso y pulsa **Lanzar RLM**.
+2. Mientras tarda, piensa: el corpus son ~360.000 tokens y el modelo raiz **nunca los ve**. Cuando termine, abre **Ver flujo de esta fase** en la columna RLM y pulsa cada iteracion.
+- **Esperado:** una traza de varias iteraciones: primero `len(contexto)` y `contexto[:N]`; luego una busqueda con `re` (por ejemplo, el termino "serrato"); a veces `llm_query` sobre un trozo; y al final `final("... [e08]")`. Compara los tokens totales con 1A (que con N = 5000 ni cabe) y con el hibrido (~450 tokens): lee [12](12-rlm.md) para interpretarlo con honestidad.
+- Baja **Maximo de iteraciones** a 2 en Ajustes y repite: veras el aviso de topes agotados y la respuesta forzada.
+
 ### Comprobacion rapida de que todo sigue sano
-`sh scripts/check.sh` (entorno) y `.venv/bin/python scripts/smoke.py` (8 pruebas offline; no gasta tokens).
+`sh scripts/check.sh` (entorno) y `.venv/bin/python scripts/smoke.py` (15 pruebas offline, incluido el bucle RLM con un LLM falso; no gasta tokens).

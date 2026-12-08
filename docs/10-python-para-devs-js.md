@@ -72,6 +72,17 @@ Con `-m` Python resuelve el nombre como modulo desde la carpeta actual (la raiz 
 ### Entorno virtual (`.venv`)
 Como `node_modules` pero para Python: una carpeta con **tu** copia de las librerias y de `python`, aislada del sistema. `.venv/bin/python` ya sabe donde estan. Alternativa: "activarlo" con `source .venv/bin/activate` (el prompt muestra `(.venv)`); entonces `python` y `pip` apuntan a el. Si no lo activas, usa siempre `.venv/bin/python` y `.venv/bin/pip`.
 
+## Fase 3 (RLM): lo poco nuevo que aparece en `fase3/rlm.py`
+| JS | Python | Donde |
+|---|---|---|
+| `child_process.spawn("node", ["-e", codigo], { env: {} })` | `subprocess.Popen([sys.executable, "-I", "-c", CODIGO], env={}, stdin=PIPE, stdout=PIPE)` | `iniciar_hijo`: el hijo es OTRO proceso con entorno vacio |
+| `child.stdin.write(JSON.stringify(m) + "\n")` | `proceso.stdin.write(json.dumps(m) + "\n")` | el padre y el hijo se hablan con una linea JSON por mensaje |
+| `new Worker(...)` + `postMessage` | `threading.Thread(target=f, daemon=True).start()` + `queue.Queue` (`cola.put` / `cola.get(timeout=...)`) | un hilo lee las lineas del hijo; `get(timeout)` es como `Promise.race` con un `setTimeout` |
+| closure (funcion dentro de funcion que recuerda variables) | igual: `def llamar(...)` dentro de `responder` usa `totales` de fuera | `responder`: asi cuentan tokens sin variables globales |
+| `eval(codigo)` | `exec(compile(codigo, "<repl>", "exec"), espacio)`: ejecuta en un diccionario de variables (`espacio`) | **solo dentro del hijo**, y con `__builtins__` recortado |
+| `(m) => ...` como mock en un test | pasar la funcion como argumento: `responder(..., llm=comun.chatear_con_llm)` y en `smoke.py` un `llm_falso` | asi se prueba el bucle sin red |
+| `ast` | `ast.parse` + `ast.walk(arbol)` recorre el arbol sintactico: se usa para rechazar `import` y nombres con `__` antes de ejecutar | el hijo |
+
 ## Clases (una sola)
 `class Manejador(BaseHTTPRequestHandler)` en `servidor.py`: la libreria estandar pide una clase con metodos `do_GET` y `do_POST`, como un handler. `self` es el `this` explicito (siempre el primer parametro). El resto del repo no usa clases.
 

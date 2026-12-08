@@ -42,15 +42,23 @@ Orden alfabetico. Cada termino dice donde aparece en el repo.
 
 **RAG**: *Retrieval-Augmented Generation*: recuperar los documentos relevantes y dar solo esos al LLM para que genere la respuesta. [01](01-que-es-rag.md).
 
+**REPL**: *Read-Eval-Print Loop*: una consola donde escribes codigo, se ejecuta y ves el resultado, conservando las variables entre comandos (como la consola del navegador o `node` sin argumentos). En RLM el REPL es un proceso hijo de Python al que el modelo le manda codigo. [12](12-rlm.md).
+
 **Recall (recuperacion)**: de los documentos que *debian* encontrarse, que fraccion se encontro. En esta demo: "el documento correcto, esta entre los top-k?" (tabla de [07](07-medir-y-evaluar.md)). Si el recall falla, el modelo no tiene de donde contestar bien.
 
 **rowid**: el numero de fila que SQLite asigna a cada fila; aqui es el "id de fragmento" que une `chunks`, `vec_chunks` y `fts_chunks`. [06](06-el-sqlite-por-dentro.md).
 
+**RLM**: *Recursive Language Model* (Zhang, Kraska y Khattab, arXiv 2512.24601): el texto largo vive como variable de un REPL y el modelo lo explora escribiendo codigo y llamando a sub-modelos, en vez de recibirlo en el prompt. Es la fase 3 de este repo. [12](12-rlm.md).
+
 **RRF**: *Reciprocal Rank Fusion*: mezcla listas ordenadas sumando `1/(60 + posicion)`; ignora las puntuaciones. [05](05-hibrido-rrf-candidatos.md).
+
+**Sub-llamada** (`llm_query`): en RLM, una pregunta que el codigo del modelo hace a OTRO modelo (el sub-modelo) sobre un trozo del texto. Analogia: un `await fetch` dentro del script que escribio el modelo; pero quien hace el fetch es el proceso padre, no el hijo. [12](12-rlm.md).
 
 **Solape (overlap)**: caracteres que se repiten entre fragmentos vecinos. [03](03-chunking.md).
 
 **sqlite-vec**: extension de SQLite que guarda vectores y busca los mas cercanos (`vec0`). Es la unica dependencia de Python (`requirements.txt`).
+
+**Traza**: el registro de lo que hizo RLM en una consulta: por iteracion, el codigo del modelo, la salida (truncada) y las sub-llamadas con su pregunta y respuesta. La pantalla la muestra plegada en la columna y como grafo en la vista de flujo. [12](12-rlm.md).
 
 **Temperatura**: aleatoriedad del modelo (0 = casi determinista).
 
