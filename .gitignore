@@ -1,7 +1,14 @@
+# Secretos y entorno local (como .env y node_modules en Node)
 .env
 .venv/
 __pycache__/
+
+# Lo que se genera al correr: indices, estado, ajustes del panel y documentos subidos
 *.sqlite
+index/estado.json
 ajustes.json
 data/subidos/
-index/estado.json
+
+# Resultados de ejecuciones y basura del sistema
+runs/
+.DS_Store

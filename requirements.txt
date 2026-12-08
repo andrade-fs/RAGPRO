@@ -1,1 +1,1 @@
-sqlite-vec
+sqlite-vec==0.1.9
