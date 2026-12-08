@@ -1,10 +1,11 @@
 """
 comun.py: lo unico que comparten los scripts (como un utils.js).
 
-Entra: nada (se importa).  Sale: cuatro funciones y los AJUSTES por defecto.
+Entra: nada (se importa).  Sale: cinco funciones y los AJUSTES por defecto.
     cargar_corpus(n)               -> lista de documentos (dicts, como objetos JS)
     cargar_subidos()               -> lo mismo, con los .txt/.md de data/subidos/
     preguntar_al_llm(preg, ctx)    -> dict con texto, tokens, ms y coste
+    chatear_con_llm(mensajes, mod) -> lo mismo, pero con una conversacion de varios mensajes (la usa RLM)
     vectorizar(texto)              -> lista de numeros (el "embedding")
 Los ajustes viajan como un dict (como un objeto "options" de JS): cada funcion recibe
 aj=AJUSTES y lee de ahi lo que necesita. Sin ajustes, usa los valores por defecto.
@@ -44,6 +45,12 @@ AJUSTES = {
     "modelo_emb": EMB_MODELO,
     "temperatura": 0.2,
     "ventana": 128000,     # tokens maximos de contexto (para el "no cabe")
+    "rlm_iteraciones": 8,  # fase 3 (RLM): maximo de vueltas del bucle "codigo -> ejecucion -> salida"
+    "rlm_subllamadas": 20, # fase 3: maximo de llamadas a sub-modelo (llm_query) por pregunta
+    "rlm_timeout": 5,      # fase 3: segundos maximos por ejecucion de codigo (despues se mata el proceso hijo)
+    "rlm_salida": 2000,    # fase 3: caracteres de salida impresa que vuelven al modelo raiz
+    "rlm_modelo_raiz": LLM_MODELO,  # fase 3: el modelo que escribe el codigo (por defecto, el del .env)
+    "rlm_modelo_sub": LLM_MODELO,   # fase 3: el que contesta las sub-llamadas llm_query
     "sistema": ("Responde en espanol, en menos de 60 palabras, usando SOLO el contexto. "
                 "Cita el id del documento que uses entre corchetes, por ejemplo [e01]. "
                 "Si el contexto no alcanza, di NO ENCONTRADO."),
@@ -108,9 +115,16 @@ def cargar_subidos():
 
 
 def preguntar_al_llm(pregunta, contexto, aj=AJUSTES):
-    cuerpo = {"model": aj["modelo_llm"], "temperature": aj["temperatura"], "max_tokens": 1500,
-              "messages": [{"role": "system", "content": aj["sistema"]},
-                           {"role": "user", "content": "Contexto:\n" + contexto + "\n\nPregunta: " + pregunta}]}
+    # El caso de siempre: un mensaje de sistema + "Contexto: ... Pregunta: ..."
+    mensajes = [{"role": "system", "content": aj["sistema"]},
+                {"role": "user", "content": "Contexto:\n" + contexto + "\n\nPregunta: " + pregunta}]
+    return chatear_con_llm(mensajes, aj["modelo_llm"], aj)
+
+
+def chatear_con_llm(mensajes, modelo, aj=AJUSTES):
+    # La conversacion completa (lista de {"role", "content"}): la usa fase3/rlm.py, que habla varias veces
+    # con el mismo modelo. Es la UNICA funcion que conoce la API key: nadie mas la toca.
+    cuerpo = {"model": modelo, "temperature": aj["temperatura"], "max_tokens": 1500, "messages": mensajes}
 
     # Es un fetch() de JS con la libreria estandar: POST de un JSON y leer el JSON de vuelta.
     # El User-Agent propio es necesario: el gateway bloquea el "Python-urllib" por defecto.
