@@ -14,6 +14,7 @@ Guias cortas, con ejemplos reales de este mismo repo. Cada una dice al principio
 | 6 | [06 · El SQLite por dentro](06-el-sqlite-por-dentro.md) | Las 3 tablas y el `rowid` |
 | 7 | [07 · Medir y evaluar](07-medir-y-evaluar.md) | Que mide `comparar.py` y sus limites |
 | 8 | [08 · Ajustes](08-ajustes.md) | Cada parametro y su efecto real |
+| 9 | [11 · La vista de flujo](11-vista-de-flujo.md) | Ver por dentro cada fase con el dato real de tu pregunta; como anadir un nodo |
 | - | [09 · Glosario](09-glosario.md) | Cualquier termino que no conozcas |
 | - | [10 · Python para devs de JS](10-python-para-devs-js.md) | Tabla JS <-> Python de lo que usa el repo (leela antes de abrir el codigo) |
 
