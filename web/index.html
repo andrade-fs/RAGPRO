@@ -18,7 +18,7 @@
     --fondo: #f3f4f8; --tarjeta: #fff; --borde: #d9dce6; --texto: #1b2130; --suave: #566078;
     --primario: #2349c9; --sobre-primario: #fff; --foco: #1b6bff;
     --vec: #1f5fd6; --vec-fondo: #e3ecff; --lex: #a65500; --lex-fondo: #ffecd2;
-    --idx: #7436b8; --idx-fondo: #efe3fb; --fus: #12703a; --fus-fondo: #dcf3e5; --nada-fondo: #e8eaf0;
+    --rlm: #0b7285; --rlm-fondo: #d3f3f8; --idx: #7436b8; --idx-fondo: #efe3fb; --fus: #12703a; --fus-fondo: #dcf3e5; --nada-fondo: #e8eaf0;
     --bien: #12703a; --bien-fondo: #dcf3e5; --mal: #b3261e; --mal-fondo: #fde4e1; --aviso-fondo: #fff1c7; --aviso: #7a5800;
     --sombra: 0 1px 3px rgba(20, 30, 60, .12);
   }
@@ -27,7 +27,7 @@
       --fondo: #12151d; --tarjeta: #1b202b; --borde: #353c4d; --texto: #e8ebf3; --suave: #a3adc4;
       --primario: #6c92ff; --sobre-primario: #0b1020; --foco: #8fb0ff;
       --vec: #8db0ff; --vec-fondo: #1f2d52; --lex: #ffb55c; --lex-fondo: #4a3216;
-      --idx: #c9a0ff; --idx-fondo: #3a2757; --fus: #6fdc9a; --fus-fondo: #17402a; --nada-fondo: #2a3040;
+      --rlm: #66d9e8; --rlm-fondo: #123c45; --idx: #c9a0ff; --idx-fondo: #3a2757; --fus: #6fdc9a; --fus-fondo: #17402a; --nada-fondo: #2a3040;
       --bien: #6fdc9a; --bien-fondo: #17402a; --mal: #ff9d94; --mal-fondo: #4a1f1c; --aviso-fondo: #4a3d10; --aviso: #ffd978;
       --sombra: none;
     }
@@ -70,16 +70,16 @@
   progress { flex: 1; max-width: 420px; height: 12px; }
 
   /* Las 5 columnas: rejilla que se adapta; en pantallas estrechas hay scroll horizontal */
-  #columnas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-top: 14px; align-items: start; }
-  @media (max-width: 1250px) { #columnas { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(300px, 80%); overflow-x: auto; padding-bottom: 8px; } }
-  @media (min-width: 700px) and (max-width: 1250px) { #columnas { grid-auto-columns: 340px; } }
+  #columnas { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-top: 14px; align-items: start; }
+  @media (max-width: 1500px) { #columnas { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(300px, 80%); overflow-x: auto; padding-bottom: 8px; } }
+  @media (min-width: 700px) and (max-width: 1500px) { #columnas { grid-auto-columns: 340px; } }
   .col { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 12px; padding: 12px; box-shadow: var(--sombra); min-width: 0; }
   .col h3 { margin: 0; font-size: 15px; }
   .col .que { margin: 4px 0 8px; min-height: 5.4em; }
   .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
   .badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; text-transform: uppercase; letter-spacing: .03em; }
   .b-vec { background: var(--vec-fondo); color: var(--vec); } .b-lex { background: var(--lex-fondo); color: var(--lex); }
-  .b-idx { background: var(--idx-fondo); color: var(--idx); }
+  .b-idx { background: var(--idx-fondo); color: var(--idx); } .b-rlm { background: var(--rlm-fondo); color: var(--rlm); }
   .b-nada { background: var(--nada-fondo); color: var(--suave); }
   .b-bien { background: var(--bien-fondo); color: var(--bien); } .b-mal { background: var(--mal-fondo); color: var(--mal); }
   .estado { border-radius: 8px; padding: 10px; font-size: 14px; }
@@ -169,6 +169,7 @@
   .nodo rect { fill: var(--tarjeta); stroke: var(--borde); stroke-width: 2; }
   .nodo.t-vec rect { fill: var(--vec-fondo); stroke: var(--vec); } .nodo.t-lex rect { fill: var(--lex-fondo); stroke: var(--lex); }
   .nodo.t-idx rect { fill: var(--idx-fondo); stroke: var(--idx); } .nodo.t-fus rect { fill: var(--fus-fondo); stroke: var(--fus); }
+  .nodo.t-rlm rect { fill: var(--rlm-fondo); stroke: var(--rlm); }
   .nodo.t-llm rect { fill: var(--nada-fondo); stroke: var(--suave); }
   .nodo.error rect { stroke: var(--mal); fill: var(--mal-fondo); }
   .nodo.apagado rect { stroke-dasharray: 6 4; }
@@ -200,6 +201,11 @@
   .frag-flujo { border: 1px solid var(--borde); border-radius: 8px; padding: 6px 8px; margin: 6px 0; font-size: 13px; }
   .frag-flujo.resaltado { border-color: var(--primario); box-shadow: 0 0 0 3px var(--vec-fondo); }
   .frag-flujo p { margin: 4px 0 0; color: var(--suave); overflow-wrap: anywhere; }
+  .aviso-rlm { background: var(--aviso-fondo); color: var(--aviso); border-left: 4px solid var(--aviso); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+  .aviso-rlm button { margin-top: 8px; }
+  .iter { border: 1px solid var(--borde); border-radius: 8px; margin-top: 6px; font-size: 12px; }
+  .iter summary { cursor: pointer; padding: 5px 8px; }
+  .iter .pre { margin: 0 8px 8px; }
   .no-disponible { color: var(--suave); font-style: italic; font-size: 12px; }
 </style>
 </head>
@@ -207,8 +213,8 @@
 <main>
   <div class="cabecera">
     <div>
-      <h1>RAGPRO v2: 5 formas de buscar, una pregunta</h1>
-      <div class="suave">Escribe una pregunta: se lanzan las 5 consultas a la vez y cada columna se rellena sola cuando termina.</div>
+      <h1>RAGPRO v2: 6 formas de responder, una pregunta</h1>
+      <div class="suave">Escribe una pregunta: se lanzan 5 consultas a la vez (la sexta, RLM, es opt-in) y cada columna se rellena sola cuando termina.</div>
     </div>
     <button id="abrirAjustes">Ajustes <span id="puntoAjustes" class="badge b-vec" hidden>modificados</span></button>
   </div>
@@ -224,6 +230,7 @@
     <button type="button" class="chip" data-p="que ejercicio trabaja el serrato?" data-esperado="e08" title="Palabra rara y exacta: las palabras la encuentran mejor que el significado">Termino exacto: "serrato"</button>
     <button type="button" class="chip" data-p="por que el cielo es azul?" data-esperado="NOENC" title="No esta en el corpus: lo correcto es decir que no hay informacion">Fuera de corpus: "cielo azul"</button>
     <span class="suave" id="notaChips"></span>
+    <label style="margin-left:auto"><input type="checkbox" id="incluirRlm"> Incluir <b>3 · RLM</b> al preguntar <span class="suave">(lento y caro)</span></label>
   </div>
 
   <div class="tarjeta">
@@ -309,7 +316,9 @@ var ENFOQUES = [
   { clave: "lexico", titulo: "2 · Palabras (FTS5)", tipos: [["palabras (BM25)", "lex"]],
     que: "El indice de palabras de SQLite con ranking BM25. Acierta con terminos exactos, no con sinonimos." },
   { clave: "hibrido", titulo: "2 · Hibrido (RRF)", tipos: [["significado", "vec"], ["palabras", "lex"]],
-    que: "Vectores + palabras fusionados por posicion (RRF): suele acertar donde una sola falla." }
+    que: "Vectores + palabras fusionados por posicion (RRF): suele acertar donde una sola falla." },
+  { clave: "rlm", titulo: "3 · RLM", tipos: [["el modelo explora el corpus con codigo", "rlm"]],
+    que: "El corpus NO va en el prompt: es una variable de un REPL. El modelo escribe codigo para explorarla y llama a sub-modelos. Lento y caro: varias llamadas encadenadas." }
 ];
 // Color por buscador (para las listas y los fragmentos)
 var COLOR_LISTA = { "vector": "vec", "lexico": "lex", "indice local": "idx", "fusion RRF": "fus" };
@@ -329,6 +338,13 @@ var SECCIONES = [
     { clave: "modelo_emb", etiqueta: "Modelo de embeddings", tipo: "text", reindexar: true, ayuda: "El que vectoriza, en Ollama. Cambiarlo invalida los vectores." },
     { clave: "temperatura", etiqueta: "Temperatura", tipo: "number", ayuda: "0 = respuestas estables; mas alta = mas variadas." },
     { clave: "ventana", etiqueta: "Ventana maxima (tokens)", tipo: "number", ayuda: "Si el corpus estimado la supera, 1A dice 'no cabe' y no llama al modelo." }]],
+  ["RLM (fase 3)", [
+    { clave: "rlm_iteraciones", etiqueta: "Maximo de iteraciones", tipo: "number", ayuda: "Vueltas del bucle codigo → ejecucion → salida. Al agotarse, se le pide una respuesta final con lo que tiene." },
+    { clave: "rlm_subllamadas", etiqueta: "Maximo de sub-llamadas", tipo: "number", ayuda: "Cuantas veces puede llamar a llm_query (un sub-modelo que lee un trozo). Cada una cuesta tokens." },
+    { clave: "rlm_timeout", etiqueta: "Timeout por ejecucion (s)", tipo: "number", ayuda: "Si el codigo del modelo tarda mas, se mata el proceso hijo y se pierden sus variables." },
+    { clave: "rlm_salida", etiqueta: "Salida maxima (caracteres)", tipo: "number", ayuda: "Lo que imprime el codigo vuelve al modelo truncado a este tamano: es lo unico que ve del corpus." },
+    { clave: "rlm_modelo_raiz", etiqueta: "Modelo raiz", tipo: "text", ayuda: "El que escribe el codigo (por defecto, el del .env)." },
+    { clave: "rlm_modelo_sub", etiqueta: "Modelo de sub-llamadas", tipo: "text", ayuda: "El que contesta cada llm_query (por defecto, el del .env). Uno mas barato abarata el RLM." }]],
   ["Prompt", [
     { clave: "sistema", etiqueta: "Prompt de sistema", tipo: "textarea", ayuda: "Las instrucciones fijas del modelo (por defecto pide citar ids entre corchetes)." }]]
 ];
@@ -415,6 +431,18 @@ function htmlFragmentos(r) {
   return html;
 }
 
+// RLM no recupera fragmentos: explora con codigo. Se muestra el resumen del bucle y la traza plegada (codigo, salida, sub-llamadas)
+function htmlTrazaRLM(r) {
+  var topes = r.topes.length ? '<div class="estado noenc">Se agotaron los topes (' + r.topes.join(", ") + "): se le pidio una respuesta final con lo que tenia.</div>" : "";
+  var iteraciones = r.traza.map(function (p) {
+    return '<details class="iter"><summary><b>Iteracion ' + p.n + "</b> · " + p.subllamadas.length + " sub-llamadas" + (p.error ? " · error" : "") + '</summary><div class="pre">' +
+      esc(p.codigo || "(sin codigo)") + "</div><div class='pre'>" + esc(p.salida || "(sin salida)") + "</div></details>";
+  }).join("");
+  return topes + '<div class="seccion">Que hizo el modelo</div><div><b>' + r.iteraciones + "</b> iteraciones · <b>" + r.subllamadas + "</b> sub-llamadas · el modelo raiz nunca vio los " +
+    fmtMiles(r.contexto_chars) + " caracteres del corpus</div>" + iteraciones;
+}
+function fmtMiles(n) { return Number(n).toLocaleString("es-ES"); }
+
 function pintarResultado(c, r, ms) {
   clearInterval(c.reloj);
   c.r = r; c.ms = ms;
@@ -429,7 +457,8 @@ function pintarResultado(c, r, ms) {
     var sinInfo = /NO ENCONTRADO/i.test(r.texto);
     var html = sinInfo ? '<div class="estado noenc"><b>NO ENCONTRADO</b><br>El modelo dice que el contexto no tiene la informacion.</div>' : "";
     html += (sinInfo ? '<div class="seccion">Respuesta literal</div>' : "") + '<div class="respuesta">' + htmlRespuesta(r.texto) + '</div><div class="tiles"></div>';
-    if (r.n_docs) html += '<div class="seccion">Que recupero</div><div>Los <b>' + r.n_docs + "</b> documentos: todo el corpus.</div>";
+    if (r.traza) html += htmlTrazaRLM(r);
+    else if (r.n_docs) html += '<div class="seccion">Que recupero</div><div>Los <b>' + r.n_docs + "</b> documentos: todo el corpus.</div>";
     if (r.listas) html += htmlListas(r.listas);
     if (r.fragmentos) html += htmlFragmentos(r);
     c.cuerpo.innerHTML = html;
@@ -480,7 +509,7 @@ function pintarResumen(listas, rapida, barata) {
   var html = '<div class="fila-barra cab"><span>Fase</span><span>Tiempo (ms)</span><span>Tokens de entrada</span></div>';
   ENFOQUES.forEach(function (e) {
     var c = columnas[e.clave];
-    var estado = !c.r ? "esperando..." : c.r.no_cabe ? "no cabe (~" + c.r.tokens_entrada.toLocaleString() + " tokens)" : c.r.error ? "error" : null;
+    var estado = !c.r ? (c.pendiente ? "no lanzada (opt-in)" : "esperando...") : c.r.no_cabe ? "no cabe (~" + c.r.tokens_entrada.toLocaleString() + " tokens)" : c.r.error ? "error" : null;
     html += '<div class="fila-barra"><b>' + e.titulo + "</b>" + (estado ? '<span class="suave">' + estado + "</span><span></span>" :
       barra(c.ms, maxMs, c === rapida, c.ms + " ms") + barra(c.r.tokens_entrada, maxTok, c === barata, c.r.tokens_entrada.toLocaleString())) + "</div>";
   });
@@ -491,6 +520,34 @@ function barra(valor, maximo, mejor, texto) {
     '%"></div><span class="barra-texto">' + texto + "</span></div>";
 }
 
+// RLM es lento y caro (varias llamadas encadenadas): solo se lanza si marcas "Incluir RLM" y, con N grande, tras un clic explicito
+function pintarRlmEnEspera(c, pendiente) {
+  var n = +pendiente.foto.corpus.n, grande = pendiente.foto.corpus.fuente !== "mios" && n >= 500;
+  c.pendiente = pendiente;
+  c.cuerpo.innerHTML = '<div class="aviso-rlm"><b>RLM no se lanza solo.</b> Hace varias llamadas encadenadas al modelo (de decenas de segundos a minutos) y gasta tokens en cada una.' +
+    (grande ? "<br><br><b>Con N = " + n + " el corpus son ~" + (n === 500 ? "40.000" : "360.000") + " tokens que el modelo raiz nunca ve</b>, pero las sub-llamadas si los leen en trozos: puede costar bastante mas." : "") +
+    '<br><button type="button" data-lanzar-rlm class="principal">Lanzar RLM con esta pregunta</button></div>';
+}
+
+// Lanza UNA fase: un fetch que pinta SU columna al terminar (no hay Promise.all: nadie espera a nadie)
+function lanzar(e, c, texto, foto, esta) {
+  var inicio = Date.now();
+  clearInterval(c.reloj);
+  c.pendiente = null; c.r = null; c.ctx = null; c.boton.disabled = true; c.marcas.innerHTML = ""; c.caja.classList.remove("gana");
+  pintarCargando(c, inicio);
+  var datos = Object.assign({ enfoque: e.clave, pregunta: texto }, corpus());
+  api(e.clave === "rlm" ? "/api/rlm" : "/api/preguntar", datos)
+    .catch(function (err) { return { error: err.message }; })
+    .then(function (r) {
+      if (esta !== corrida) return;  // ya se hizo otra pregunta
+      pintarResultado(c, r, Date.now() - inicio);
+      c.ctx = Object.assign({ clave: e.clave, r: r, ms: Date.now() - inicio }, foto);
+      c.boton.disabled = !!r.error;
+      if (!$("flujo").hidden) pintarTabsFlujo();   // la vista de flujo esta abierta: activa su pestana
+      marcarMejores();
+    });
+}
+
 function preguntar(texto) {
   if (texto.trim() === "") return;
   var esta = ++corrida;
@@ -498,22 +555,13 @@ function preguntar(texto) {
   var foto = { pregunta: texto, aj: Object.assign({}, ultimo ? ultimo.ajustes : {}), corpus: corpus(), indice: ultimo ? ultimo.indice : {} };
   $("resumen").hidden = true;
   ENFOQUES.forEach(function (e) {
-    var c = columnas[e.clave], inicio = Date.now();
+    var c = columnas[e.clave];
+    if (e.clave !== "rlm") return lanzar(e, c, texto, foto, esta);
     clearInterval(c.reloj);
     c.r = null; c.ctx = null; c.boton.disabled = true; c.marcas.innerHTML = ""; c.caja.classList.remove("gana");
-    pintarCargando(c, inicio);
-    var datos = Object.assign({ enfoque: e.clave, pregunta: texto }, corpus());
-    // Cada fetch pinta SU columna al terminar. No hay Promise.all: nadie espera a nadie.
-    api("/api/preguntar", datos)
-      .catch(function (err) { return { error: err.message }; })
-      .then(function (r) {
-        if (esta !== corrida) return;  // ya se hizo otra pregunta
-        pintarResultado(c, r, Date.now() - inicio);
-        c.ctx = Object.assign({ clave: e.clave, r: r, ms: Date.now() - inicio }, foto);
-        c.boton.disabled = !!r.error;
-        if (!$("flujo").hidden) pintarTabsFlujo();   // la vista de flujo esta abierta: activa su pestana
-        marcarMejores();
-      });
+    var automatico = $("incluirRlm").checked && (foto.corpus.fuente === "mios" || +foto.corpus.n < 500);
+    if (automatico) lanzar(e, c, texto, foto, esta);
+    else pintarRlmEnEspera(c, { texto: texto, foto: foto, esta: esta });
   });
 }
 
@@ -525,7 +573,13 @@ $("chips").onclick = function (e) {
   preguntar(e.target.dataset.p);
   esperado = valorDe("fuente") === "mios" ? null : e.target.dataset.esperado;  // los ejemplos hablan del corpus demo
 };
-$("columnas").onclick = function (e) { if (e.target.dataset.indexar !== undefined) indexar(); };
+$("columnas").onclick = function (e) {
+  if (e.target.dataset.indexar !== undefined) indexar();
+  if (e.target.dataset.lanzarRlm !== undefined) {   // el boton del aviso de RLM: lo lanza con la pregunta que estaba esperando
+    var p = columnas.rlm.pendiente;
+    lanzar(ENFOQUES[ENFOQUES.length - 1], columnas.rlm, p.texto, p.foto, p.esta);
+  }
+};
 
 // ---------- Estado del indice y documentos ----------
 var ultimo = null;   // ultimo /api/estado
@@ -703,7 +757,7 @@ refrescar();
 
 var COLX = [235, 470, 705];            // centro de cada columna del grafo con ramas (el SVG mide 940 de ancho)
 var ANCHO_NODO = 250, ALTO_NODO = 64, SEPARACION = 106;
-var flujoEstado = { clave: null, nodo: null, temporizadores: [], vuelta: null };
+var flujoEstado = { clave: null, nodo: null, temporizadores: [], vuelta: null, def: null };   // def = nodos y flechas de la fase abierta
 
 // ---------- Utilidades pequenas ----------
 function corta(texto, n) { return texto.length > n ? texto.slice(0, n - 1) + "…" : texto; }
@@ -809,7 +863,7 @@ function datoRespuesta(c) {
   var sinInfo = /NO ENCONTRADO/i.test(c.r.texto);
   return (sinInfo ? nota("El modelo dice que el contexto no tiene la informacion (NO ENCONTRADO).") : "") +
     '<p class="pre">' + html + "</p><p class='motivo'>Citas: " + (citas.join(", ") || "ninguna") + ". Pulsa una cita para ver el fragmento que entro al prompt" +
-    (c.clave === "1a" ? " (en 1A el contexto son todos los documentos, no hay fragmentos que enlazar)." : ".") + "</p>";
+    (c.clave === "1a" || c.clave === "rlm" ? " (aqui no hay fragmentos recuperados que enlazar: el contexto no se recupera, se explora)." : ".") + "</p>";
 }
 
 // Lista de ids recuperados con su puesto y el corte en k (fases con una sola busqueda)
@@ -1031,6 +1085,63 @@ var FLUJOS = {
   }
 };
 
+// ---------- RLM (fase 3): el grafo del bucle se construye con las iteraciones REALES de la traza ----------
+function datoContextoRLM(c) {
+  var r = c.r;
+  return "<p>El corpus completo (<b>" + fmt(r.contexto_chars) + " caracteres</b>, <b>" + fmt(r.n_docs) + " documentos</b>) se carga como la variable <code>contexto</code> dentro de un REPL de Python " +
+    "(un proceso hijo aparte). El modelo raiz <b>nunca lo ve</b>: solo recibe este prompt con los metadatos:</p><div class='pre'>" + esc(r.prompt_raiz) + "</div>" +
+    "<p class='motivo'>El hijo corre con entorno vacio (variables de entorno que ve: " + (r.entorno_hijo.length ? esc(r.entorno_hijo.join(", ")) + " — las pone el sistema, no el .env" : "ninguna") +
+    "), builtins restringidos (sin open, import, eval, exec) y timeout con kill de " + c.aj.rlm_timeout + " s. No es un sandbox completo: ver docs/12-rlm.md.</p>";
+}
+
+function datoIteracionRLM(c, p) {
+  var subs = p.subllamadas.length ? tabla(["#", "Pregunta al sub-modelo", "Respuesta corta"], p.subllamadas.map(function (x, i) {
+    return { celdas: [i + 1, esc(x.pregunta), esc(x.respuesta)] };
+  })) : "<p class='motivo'>Sin sub-llamadas en esta iteracion.</p>";
+  return (p.prosa ? "<p class='motivo'>El modelo dijo: " + esc(p.prosa) + "</p>" : "") + "<h4>Codigo que escribio el modelo</h4><div class='pre'>" + esc(p.codigo || "(sin codigo)") + "</div>" +
+    "<h4>Salida (truncada a " + fmt(c.aj.rlm_salida) + " caracteres: lo UNICO que le vuelve)</h4><div class='pre'>" + esc(p.salida || "(no imprimio nada)") + "</div>" +
+    (p.error ? nota("Error del codigo: " + esc(p.error)) : "") + "<h4>Sub-llamadas</h4>" + subs +
+    "<p class='motivo'>Esta llamada al modelo raiz: " + fmt(p.tokens_entrada) + " tokens de entrada, " + fmt(p.tokens_salida) + " de salida (cada iteracion reenvia toda la conversacion: por eso crece).</p>";
+}
+
+function datoRespuestaRLM(c) {
+  var r = c.r;
+  return tabla(["Total de la consulta", "Valor"], [
+    { celdas: ["Iteraciones", r.iteraciones + " de " + c.aj.rlm_iteraciones + " permitidas"] },
+    { celdas: ["Sub-llamadas", r.subllamadas + " de " + c.aj.rlm_subllamadas + " permitidas"] },
+    { celdas: ["Tokens de entrada (raiz + subs)", fmt(r.tokens_entrada)] }, { celdas: ["Tokens de salida (raiz + subs)", fmt(r.tokens_salida)] },
+    { celdas: ["Tiempo total", fmt(r.ms) + " ms"] }, { celdas: ["Coste estimado", "$" + r.coste.toFixed(5)] }]) +
+    (r.topes.length ? nota("Se agotaron los topes (" + esc(r.topes.join(", ")) + "): se le pidio una respuesta final con lo que tenia.") : "") + datoRespuesta(c);
+}
+
+function flujoRLM(c) {
+  var r = c.r, nodos = [nodoPregunta(0, 0), {
+    id: "contexto_var", col: 1, fila: 1, paso: 1, tipo: "rlm", titulo: "Contexto como variable", desc: "El corpus vive dentro del REPL, no en el prompt.",
+    resumen: function () { return fmt(r.contexto_chars) + " car. · " + fmt(r.n_docs) + " docs"; }, entra: function () { return "el corpus entero"; },
+    sale: function () { return "metadatos para el modelo"; }, dato: datoContextoRLM }];
+  var flechas = [["pregunta", "contexto_var", "texto → variable `contexto`"]], anterior = "contexto_var";
+  r.traza.forEach(function (p, i) {
+    var id = "iter_" + p.n, fila = 2 + i, paso = 2 + i;
+    nodos.push({ id: id, col: 1, fila: fila, paso: paso, tipo: "rlm", titulo: "Iteracion " + p.n + ": codigo → salida", desc: "El modelo escribe codigo, el REPL lo ejecuta y le vuelve la salida truncada.",
+      resumen: function () { return corta((p.codigo || "(sin codigo)").replace(/\s+/g, " "), 36); }, entra: function () { return i === 0 ? "metadatos + pregunta" : "salida de la iteracion anterior"; },
+      sale: function () { return p.subllamadas.length + " sub-llamadas · " + fmt(p.salida.length) + " car. de salida"; },
+      estado: function () { return p.error ? "error" : "ok"; }, dato: function (cc) { return datoIteracionRLM(cc, p); } });
+    flechas.push([anterior, id, i === 0 ? "metadatos → codigo" : "salida truncada → codigo"]);
+    if (p.subllamadas.length) {
+      nodos.push({ id: "subs_" + p.n, col: 2, fila: fila + 0.5, paso: paso, tipo: "lex", titulo: "Sub-llamadas (" + p.subllamadas.length + ")", desc: "llm_query(trozo): el PADRE pregunta a un sub-modelo; el hijo no tiene red.",
+        resumen: function () { return corta(p.subllamadas[0].pregunta.replace(/\s+/g, " "), 36); }, entra: function () { return "trozos de texto"; }, sale: function () { return "respuestas cortas"; },
+        dato: function (cc) { return datoIteracionRLM(cc, p); } });
+      flechas.push([id, "subs_" + p.n, "llm_query(trozo) → respuesta"]);
+    }
+    anterior = id;
+  });
+  nodos.push({ id: "respuesta", col: 1, fila: 2 + r.traza.length, paso: 2 + r.traza.length, tipo: "neutro", titulo: "Respuesta final", desc: "final(texto): el modelo termina el bucle.",
+    resumen: function () { return corta(r.texto.replace(/\s+/g, " "), 34); }, entra: function () { return "final(...)"; }, sale: function () { return "texto con [citas]"; },
+    estado: function () { return r.forzada ? "error" : "ok"; }, dato: datoRespuestaRLM });
+  flechas.push([anterior, "respuesta", r.forzada ? "tope agotado → respuesta forzada" : "final(texto) → respuesta"]);
+  return { inicial: "iter_1", nodos: nodos, flechas: flechas };
+}
+
 // ---------- Dibujar el grafo (SVG a mano) ----------
 var anchoGrafo = 940;   // 940 si hay ramas a los lados (hibrido); 500 si es una sola columna, para que las cajas se vean mas grandes
 function posX(n) { return n.col === 1 ? anchoGrafo / 2 : COLX[n.col]; }
@@ -1064,8 +1175,9 @@ function dibujarGrafo(def, c) {
 
 // ---------- Abrir, cerrar, reproducir y seleccionar ----------
 function pintarFlujo(clave) {
-  var c = columnas[clave].ctx, def = FLUJOS[clave];
+  var c = columnas[clave].ctx, def = clave === "rlm" ? flujoRLM(c) : FLUJOS[clave];   // RLM se construye al vuelo: depende de cuantas iteraciones hizo
   flujoEstado.clave = clave;
+  flujoEstado.def = def;
   $("flujoTitulo").textContent = ENFOQUES.filter(function (e) { return e.clave === clave; })[0].titulo;
   pintarTabsFlujo();
   $("flujoGrafo").innerHTML = dibujarGrafo(def, c);
@@ -1115,7 +1227,7 @@ function reproducir() {
 }
 
 function seleccionarNodo(id, enfocar) {
-  var def = FLUJOS[flujoEstado.clave], c = columnas[flujoEstado.clave].ctx, n = def.nodos.filter(function (x) { return x.id === id; })[0];
+  var def = flujoEstado.def, c = columnas[flujoEstado.clave].ctx, n = def.nodos.filter(function (x) { return x.id === id; })[0];
   flujoEstado.nodo = id;
   $("flujoGrafo").querySelectorAll(".nodo").forEach(function (g) {
     g.classList.toggle("sel", g.dataset.nodo === id);
@@ -1146,7 +1258,7 @@ $("flujoPanel").onclick = function (e) { if (e.target.dataset.cita) irAFragmento
 $("flujoGrafo").onkeydown = function (e) {
   var g = e.target.closest ? e.target.closest(".nodo") : null;
   if (!g) return;
-  var ids = FLUJOS[flujoEstado.clave].nodos.map(function (n) { return n.id; }), i = ids.indexOf(g.dataset.nodo);
+  var ids = flujoEstado.def.nodos.map(function (n) { return n.id; }), i = ids.indexOf(g.dataset.nodo);
   if (e.key === "Enter" || e.key === " ") { e.preventDefault(); seleccionarNodo(g.dataset.nodo, false); }
   if (e.key === "ArrowDown" || e.key === "ArrowRight") { e.preventDefault(); $("n_" + ids[Math.min(i + 1, ids.length - 1)]).focus(); }
   if (e.key === "ArrowUp" || e.key === "ArrowLeft") { e.preventDefault(); $("n_" + ids[Math.max(i - 1, 0)]).focus(); }
