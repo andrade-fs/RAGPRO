@@ -2,7 +2,8 @@
 buscar_lexico.py: busqueda solo por PALABRAS (FTS5 de SQLite, SQL puro).
 
 Entra: una pregunta y un indice creado por indexar.py.
-Sale: los k fragmentos con mejor puntuacion BM25 + la respuesta del LLM.
+Sale: los top_k fragmentos con mejor puntuacion BM25 + la respuesta del LLM
+(buscar() acepta un limite distinto: el hibrido le pide mas, los "candidatos").
 Problema que resuelve respecto a la fase 1: es el indice invertido de verdad
 (tokenizador, tildes, ranking BM25) sin escribirlo a mano. Acierta con terminos
 exactos y codigos, pero no entiende sinonimos: "nalgas" no encuentra "gluteo".

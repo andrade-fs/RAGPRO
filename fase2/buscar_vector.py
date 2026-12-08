@@ -2,7 +2,8 @@
 buscar_vector.py: busqueda solo por SIGNIFICADO (vectores con sqlite-vec).
 
 Entra: una pregunta y un indice creado por indexar.py.
-Sale: los k fragmentos mas cercanos en significado + la respuesta del LLM.
+Sale: los top_k fragmentos mas cercanos en significado + la respuesta del LLM
+(buscar() acepta un limite distinto: el hibrido le pide mas, los "candidatos").
 Problema que resuelve respecto a la fase 1: entiende sinonimos ("nalgas" ->
 gluteo) porque compara vectores, no palabras. Su punto flojo son los terminos
 exactos y codigos ("serrato", "kettlebell"), que los vectores "difuminan".

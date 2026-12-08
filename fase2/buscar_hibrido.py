@@ -2,7 +2,8 @@
 buscar_hibrido.py: vectores + palabras, fusionados con RRF, y luego el LLM.
 
 Entra: una pregunta y un indice creado por indexar.py.
-Sale: los k mejores fragmentos de las DOS busquedas combinadas + la respuesta.
+Sale: los top_k mejores fragmentos de las DOS busquedas combinadas + la respuesta.
+Cada buscador aporta primero "candidatos" resultados (20), no top_k (4): asi el RRF tiene de donde elegir.
 Problema que resuelve respecto a buscar_vector y buscar_lexico: cada una falla
 justo donde la otra acierta (sinonimos vs terminos exactos). RRF las mezcla
 sin tener que comparar puntuaciones de escalas distintas: solo usa la posicion.

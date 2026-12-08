@@ -1,8 +1,8 @@
 """
 b_indice_local.py: indice invertido hecho a mano, solo el top-k al prompt.
 
-Entra: una pregunta y el corpus.
-Sale: la respuesta del LLM, construida con solo los k documentos mas parecidos.
+Entra: una pregunta, el corpus y los ajustes (top_k).
+Sale: la respuesta del LLM, construida con solo los top_k documentos mas parecidos.
 Problema que resuelve respecto a (a): el prompt ya no crece con el corpus,
 asi que baja el coste. Pero solo encuentra palabras IDENTICAS: si preguntas
 "nalgas" y el texto dice "gluteo", no lo encuentra (para eso esta la fase 2).

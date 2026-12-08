@@ -1,4 +1,12 @@
 <!doctype html>
+<!--
+  index.html: TODA la interfaz en un archivo (HTML + CSS + JS a mano, sin librerias ni build).
+  Entra: nada; la sirve servidor.py en GET /. Habla con el servidor por fetch() a /api/*.
+  Sale: una pregunta se lanza a las 5 fases A LA VEZ (5 fetch) y cada columna se pinta al llegar su respuesta.
+  Problema que resuelve: comparar a ojo las 5 formas de buscar con la misma pregunta.
+  Se lee de arriba abajo: estilos, estructura y, en el script, datos fijos, columnas, estado del indice,
+  subir/indexar y ajustes. Los ajustes viven en el servidor (ajustes.json); aqui solo se editan.
+-->
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -71,7 +79,7 @@
   .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
   .badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; text-transform: uppercase; letter-spacing: .03em; }
   .b-vec { background: var(--vec-fondo); color: var(--vec); } .b-lex { background: var(--lex-fondo); color: var(--lex); }
-  .b-idx { background: var(--idx-fondo); color: var(--idx); } .b-fus { background: var(--fus-fondo); color: var(--fus); }
+  .b-idx { background: var(--idx-fondo); color: var(--idx); }
   .b-nada { background: var(--nada-fondo); color: var(--suave); }
   .b-bien { background: var(--bien-fondo); color: var(--bien); } .b-mal { background: var(--mal-fondo); color: var(--mal); }
   .estado { border-radius: 8px; padding: 10px; font-size: 14px; }

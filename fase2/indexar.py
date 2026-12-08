@@ -1,7 +1,8 @@
 """
 indexar.py: construye la "base de datos de busqueda" en UN archivo .sqlite.
 
-Entra: un corpus (lista de documentos) y la ruta del .sqlite; por consola, un N opcional.
+Entra: un corpus (lista de documentos), la ruta del .sqlite y los ajustes (tamano de fragmento, solape,
+modelo de embeddings); por consola, un N opcional. Necesita Ollama arrancado (vectoriza cada fragmento).
 Sale: index/ragpro_N.sqlite con tres tablas: chunks (el texto), vec_chunks
 (vectores, extension sqlite-vec) y fts_chunks (indice de palabras, FTS5).
 Problema que resuelve respecto a la fase 1: el indice a mano no entiende
@@ -9,6 +10,7 @@ sinonimos y vive en memoria; aqui el significado (vectores) y las palabras
 exactas (FTS5) quedan guardados en disco, y se indexa una sola vez.
 Ejemplo (desde la raiz):  python -m fase2.indexar 24
 """
+import os
 import sqlite3
 import struct
 import sys
@@ -48,6 +50,7 @@ def abrir_db(ruta):
 
 
 def indexar(ruta, corpus, aj=comun.AJUSTES, avisar=None):
+    os.makedirs(os.path.dirname(ruta), exist_ok=True)  # la carpeta index/ no viene en el repo: se crea aqui
     # avisar(hechos, total) es un callback (como onProgress en JS): la UI lo usa para la barra
     db = abrir_db(ruta)
     # La dimension del vector depende del modelo de embeddings: se mide con un texto de prueba
