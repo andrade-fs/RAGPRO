@@ -3,15 +3,17 @@ smoke.py: prueba rapida OFFLINE de las piezas que no dependen de red.
 
 Entra: nada (no llama al LLM ni a Ollama; no toca index/ ni data/subidos/).
 Sale: una linea OK o FALLO por comprobacion; termina con codigo 1 si alguna falla.
+Incluye la fase 3 (RLM) con un LLM FALSO: el bucle, el hijo que ejecuta codigo y sus limites se prueban sin red.
 Problema que resuelve: saber en 2 segundos si el codigo y el entorno estan sanos antes de
 gastar tokens o esperar a Ollama. Es como un `npm test` minimo, sin framework: cada prueba
 es una funcion que lanza AssertionError (assert) si algo no es lo esperado.
-Ejemplo (desde la raiz):  .venv/bin/python scripts/smoke.py
+Ejemplo (desde la raiz):  .venv/bin/python scripts/smoke.py   (unos 5 s por los procesos hijo)
 """
 import os
 import sqlite3
 import sys
 import tempfile
+import time
 
 # Este archivo vive en scripts/, asi que los imports (comun, fase1...) buscan en la raiz del repo
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
@@ -24,6 +26,7 @@ import comun
 from fase1 import b_indice_local
 from fase2 import buscar_hibrido, buscar_lexico
 from fase2.indexar import trocear, vector_a_bytes
+from fase3 import rlm
 
 
 def prueba_corpus_demo():
@@ -115,8 +118,101 @@ def prueba_ajustes_por_defecto():
     assert comun.AJUSTES["fragmento"] == 350 and comun.AJUSTES["rrf"] == 60
 
 
+# ---------- Fase 3 (RLM) con un LLM falso: una funcion con la misma forma que comun.chatear_con_llm ----------
+def llm_falso(respuestas):
+    # Devuelve un "LLM" que contesta con la lista dada, en orden (la ultima se repite). Es como un mock de fetch en JS.
+    llamadas = []
+
+    def llm(mensajes, modelo, aj):
+        llamadas.append(mensajes)
+        texto = respuestas[min(len(llamadas) - 1, len(respuestas) - 1)]
+        return {"texto": texto, "tokens_entrada": 100, "tokens_salida": 10, "ms": 1, "coste": 0.001}
+    llm.llamadas = llamadas
+    return llm
+
+
+def prueba_rlm_parseo_bloques():
+    texto = "Voy a mirar.\n```repl\nprint(len(contexto))\n```\ny luego\n```python\nprint(2)\n```\n```bash\nrm -rf /\n```"
+    assert rlm.bloques_repl(texto) == ["print(len(contexto))", "print(2)"], "solo ```repl y ```python"
+    assert rlm.bloques_repl("sin codigo") == []
+
+
+def prueba_rlm_bucle_termina_con_final():
+    llm = llm_falso(["```repl\nprint(len(contexto))\n```", '```repl\nfinal("e01 es la sentadilla [e01]")\n```'])
+    r = rlm.responder("pregunta", comun.cargar_corpus(24), comun.AJUSTES, llm)
+    assert r["texto"] == "e01 es la sentadilla [e01]" and r["iteraciones"] == 2 and r["topes"] == []
+    assert r["tokens_entrada"] == 200 and r["traza"][0]["salida"].strip().isdigit()
+    # El modelo raiz NO ve el corpus: ningun mensaje que le llega contiene texto de los documentos
+    assert all("Sentadilla trasera" not in m["content"] for ms in llm.llamadas for m in ms), "el contexto se filtro al prompt"
+
+
+def prueba_rlm_tope_de_iteraciones():
+    llm = llm_falso(["```repl\nprint('sigo explorando')\n```"] * 3 + ["Respuesta con lo que tengo [e01]"])
+    r = rlm.responder("pregunta", comun.cargar_corpus(24), dict(comun.AJUSTES, rlm_iteraciones=3), llm)
+    assert r["iteraciones"] == 3 and r["topes"] == ["iteraciones"] and r["forzada"], r["topes"]
+    assert r["texto"] == "Respuesta con lo que tengo [e01]" and len(llm.llamadas) == 4  # 3 del bucle + 1 forzada
+
+
+def prueba_rlm_tope_de_subllamadas():
+    codigo = '```repl\nprint(llm_query("a")); print(llm_query("b")); print(llm_query("c"))\n```'
+    llm = llm_falso([codigo, "Final forzado [e01]"])
+    r = rlm.responder("pregunta", comun.cargar_corpus(24), dict(comun.AJUSTES, rlm_subllamadas=2), llm)
+    assert r["subllamadas"] == 2 and "subllamadas" in r["topes"], r["topes"]
+    assert "tope de sub-llamadas" in r["traza"][0]["salida"], "la tercera llm_query recibe un ERROR, no una respuesta"
+    assert len(r["traza"][0]["subllamadas"]) == 2
+
+
+def prueba_rlm_hijo_bloquea_open_import_eval():
+    hijo = rlm.iniciar_hijo("contexto de prueba")
+    try:
+        sin_llm = lambda texto: ""
+        for codigo, trozo in [("open('/etc/passwd')", "open"), ("import os", "import"), ("eval('1')", "eval"),
+                              ("print(__import__('os'))", "__"), ("print((1).__class__)", "__"), ("exec('x=1')", "exec")]:
+            res = rlm.ejecutar(hijo, codigo, 5, sin_llm)
+            assert res["error"] != "" and trozo in res["error"], (codigo, res["error"])
+        # Y el estado persiste entre ejecuciones (REPL persistente)
+        rlm.ejecutar(hijo, "x = 41", 5, sin_llm)
+        assert rlm.ejecutar(hijo, "print(x + 1)", 5, sin_llm)["salida"].strip() == "42"
+    finally:
+        rlm.cerrar_hijo(hijo)
+
+
+def prueba_rlm_hijo_no_ve_la_api_key():
+    clave = "OPENCODE_GO_API_KEY"
+    anterior = os.environ.get(clave)
+    os.environ[clave] = "clave-secreta-de-prueba"   # el PADRE la tiene...
+    hijo = rlm.iniciar_hijo("x")
+    try:
+        entorno = hijo["listo"]["entorno"]            # ...pero el hijo informa de SUS variables de entorno
+        assert clave not in entorno and all(not n.startswith("RAGPRO") for n in entorno), entorno
+        assert len(entorno) <= 3, "el hijo deberia tener el entorno vacio (el sistema puede anadir 1 o 2): %s" % entorno
+        # Y el codigo del modelo no tiene ni como mirar: no hay os ni import
+        assert rlm.ejecutar(hijo, "print(os.environ)", 5, lambda t: "")["error"].startswith("NameError")
+    finally:
+        rlm.cerrar_hijo(hijo)
+        if anterior is None:
+            del os.environ[clave]
+        else:
+            os.environ[clave] = anterior
+
+
+def prueba_rlm_timeout_mata_bucle_infinito():
+    hijo = rlm.iniciar_hijo("x")
+    try:
+        inicio = time.time()
+        res = rlm.ejecutar(hijo, "while True:\n    pass", 1, lambda t: "")
+        assert "TimeoutError" in res["error"] and res["reiniciar"], res
+        assert time.time() - inicio < 4, "el kill tiene que ser rapido"
+        assert hijo["proceso"].poll() is not None, "el proceso hijo debe estar muerto"
+    finally:
+        rlm.cerrar_hijo(hijo)
+
+
 PRUEBAS = [prueba_corpus_demo, prueba_corpus_subido, prueba_trocear, prueba_indice_local, prueba_rrf_a_mano,
-           prueba_fts5_en_memoria, prueba_sqlite_vec, prueba_ajustes_por_defecto]
+           prueba_fts5_en_memoria, prueba_sqlite_vec, prueba_ajustes_por_defecto,
+           prueba_rlm_parseo_bloques, prueba_rlm_bucle_termina_con_final, prueba_rlm_tope_de_iteraciones,
+           prueba_rlm_tope_de_subllamadas, prueba_rlm_hijo_bloquea_open_import_eval, prueba_rlm_hijo_no_ve_la_api_key,
+           prueba_rlm_timeout_mata_bucle_infinito]
 
 fallos = 0
 for prueba in PRUEBAS:
