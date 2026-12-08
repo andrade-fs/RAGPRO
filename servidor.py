@@ -2,7 +2,7 @@
 servidor.py: el backend del frontal. Un http.server de la libreria estandar (como un Express minimo).
 
 Entra: peticiones HTTP del navegador (JSON). Sale: JSON, y la pagina web/index.html.
-Rutas:  GET /  /api/estado  /api/progreso   |   POST /api/preguntar  /api/ajustes
+Rutas:  GET /  /api/estado  /api/progreso   |   POST /api/preguntar  /api/rlm  /api/ajustes
         /api/subir  /api/borrar  /api/indexar
 Solo escucha en 127.0.0.1 (nadie de fuera puede llamarlo). No reutiliza logica: importa
 responder() de cada script de fase1/ y fase2/. La API key vive en comun.py y nunca sale de aqui.
@@ -20,6 +20,7 @@ import comun
 from fase1 import a_todo_en_el_prompt, b_indice_local
 from fase2 import buscar_hibrido, buscar_lexico, buscar_vector
 from fase2.indexar import abrir_db, indexar, trocear
+from fase3 import rlm
 
 PUERTO = int(os.environ.get("RAGPRO_PUERTO", "8765"))  # si el 8765 esta ocupado: RAGPRO_PUERTO=8766
 MAX_ARCHIVO = 2 * 1024 * 1024  # 2 MB por documento
@@ -133,6 +134,14 @@ def preguntar(datos):
         db.close()
 
 
+def preguntar_rlm(datos):
+    # Fase 3 (RLM): ruta aparte porque es lenta (varias llamadas encadenadas al LLM) y la pantalla la lanza solo si se pide
+    corpus = corpus_de(datos["fuente"], int(datos["n"]))
+    if corpus == []:
+        return {"error": "No hay documentos subidos."}
+    return rlm.responder(datos["pregunta"], corpus, leer_ajustes())
+
+
 def estado(consulta):
     aj = leer_ajustes()
     fuente, n = consulta.get("fuente", ["demo"])[0], int(consulta.get("n", ["24"])[0])
@@ -168,7 +177,7 @@ def indexar_ahora(datos):
     return {"ok": True}
 
 
-RUTAS_POST = {"/api/preguntar": preguntar, "/api/ajustes": guardar_ajustes, "/api/subir": subir,
+RUTAS_POST = {"/api/preguntar": preguntar, "/api/rlm": preguntar_rlm, "/api/ajustes": guardar_ajustes, "/api/subir": subir,
               "/api/borrar": borrar, "/api/indexar": indexar_ahora}
 
 
