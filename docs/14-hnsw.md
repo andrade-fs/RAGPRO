@@ -42,6 +42,46 @@ Efecto real de `ef_search` aqui (6 preguntas, k = 4; "igual" = top-k identico a 
 
 Con ef_search = 200 recupera todo a N = 5000 y sigue ~17 veces mas rapido que la fuerza bruta: el acierto se compra con ms.
 
+## Que significa cada parametro (analogia de carreteras) y cuanto cuesta
+Imagina cada vector como una **ciudad** en un mapa de significado (los documentos parecidos quedan cerca) y el grafo HNSW como la **red de carreteras** entre ciudades. La vista "Como navega HNSW" repite estos tres recuadros junto a los sliders.
+
+| Parametro | Analogia | Subirlo | Bajarlo | Coste real |
+|---|---|---|---|---|
+| `M` | Carreteras que salen de cada ciudad (vecinos por nodo) | Cada ciudad tiene buenas salidas directas: hacen falta menos capas y se pierde menos el vecino real | Menos carreteras: mas capas para compensar y mas riesgo de perderlo | Mas memoria (mas aristas) y construccion algo mas lenta |
+| `ef_construction` | Ciudades que valora el ingeniero antes de decidir las conexiones, **una vez**, al construir | Mejor grafo para siempre: todas las busquedas futuras se benefician | Grafo mal tejido para siempre; nadie lo corrige despues | Solo tiempo de **construccion** (una vez) |
+| `ef_search` | Alternativas que miras **tu**, en cada pregunta, antes de decidir el camino | Mas fiable, mas lento esa pregunta | Mas rapido, mas riesgo de fallo | Solo tiempo de **busqueda** (cada pregunta). Es el unico que se cambia sin reconstruir |
+
+**Medido** con `python scripts/medir_hnsw.py` (corpus Demo N = 5000: 5.064 vectores de 1024 dim, datos crudos 20,7 MB; vectorlite; el minimo de 2 construcciones):
+
+| M (ef_construction = 200) | construccion | tamano del `.hnsw` |
+|---|---|---|
+| 4 | 0,38 s | 21,0 MB |
+| 8 | 0,50 s | 21,2 MB |
+| 16 | 0,69 s | 21,5 MB |
+| 32 | 0,73 s | 22,1 MB |
+| 64 | 0,74 s | 23,4 MB |
+
+Lectura: los **vectores** son casi todo el tamano (20,7 MB); el grafo anade 0,3 a 2,7 MB segun M. Con M = 16 el coste en memoria es pequeno; seria grande con millones de vectores y M alto.
+
+| ef_construction (M = 16) | construccion |
+|---|---|
+| 20 | 0,11 s |
+| 100 | 0,40 s |
+| 200 | 0,70 s |
+| 400 | 1,14 s |
+
+| ef_search (indice M = 16, ef_construction = 200) | ms por busqueda |
+|---|---|
+| 10 | 0,04 |
+| 50 | 0,08 |
+| 100 | 0,11 |
+| 200 | 0,14 |
+| 500 | 0,24 |
+
+Los ms son de una tanda distinta a la de la tabla anterior de `ef_search` (alli 0,06 con 50 y 0,15 con 200; una tercera tanda dio 0,16 con 50): varian con la carga de la maquina, asi que cuenta la **tendencia** (mas ef_search = mas ms, de forma suave), no el decimal.
+
+**Que NO esta medido (explicacion conceptual):** que `ef_construction` no cambia el tamano del indice ni la busqueda, y que `ef_search` no cambia ni la construccion ni la memoria. Es como esta disenado el algoritmo, pero no se comprobo con numeros aqui.
+
 ## El control de ef_search en el frontal
 El panel "Fuerza bruta vs HNSW" lleva un slider (y una casilla numerica) de `ef_search`. Arranca en **50**, para que al cargar se vea el fallo a N = 5000. Al subirlo (por ejemplo a 200) se relanza **solo la busqueda** con ese valor: cambian los ms de HNSW y el veredicto pasa de "El top-k DIFIERE" a "Mismo top-k". El valor viaja en la peticion a `/api/vector_hnsw` (`ef_search`, entre 1 y 2000); no se guarda en `ajustes.json` y no reconstruye el indice, porque `ef_search` solo afecta a la busqueda. Prueba con N = 5000 y la pregunta de "nalgas": con 50 se pierde `e09` (el top-1 real); con 200 vuelve.
 

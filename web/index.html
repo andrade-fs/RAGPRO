@@ -219,6 +219,13 @@
   .sim-anillo { fill: none; stroke: var(--mal); stroke-width: 2.5; stroke-dasharray: 3 2; }
   #simGrafo text { fill: var(--texto); font-size: 11px; }
   #simGrafo .sim-etiqueta { font-weight: 700; cursor: pointer; }
+  .sim-ayuda { padding: 6px 16px; border-bottom: 1px solid var(--borde); background: var(--fondo); }
+  .sim-ayuda summary { cursor: pointer; font-size: 13px; font-weight: 700; }
+  .sim-ayuda .tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+  .sim-ayuda .param { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 8px; padding: 6px 8px; font-size: 12px; line-height: 1.35; }
+  .sim-ayuda .param b.nombre { display: block; font-size: 13px; }
+  .sim-ayuda .coste { color: var(--suave); margin-top: 3px; }
+  @media (max-width: 1000px) { .sim-ayuda .tres { grid-template-columns: 1fr; } }
   .sim-tabla { width: 100%; border-collapse: collapse; font-size: 13px; margin: 6px 0; }
   .sim-tabla td, .sim-tabla th { border: 1px solid var(--borde); padding: 3px 6px; text-align: left; }
   .sim-real { border-left: 4px solid var(--bien); padding-left: 8px; margin: 8px 0; }
@@ -356,6 +363,21 @@
     <label>ef_search <input type="range" id="simEfs" min="1" max="200" value="50"><input type="number" id="simEfsn" min="1" max="500" value="50"></label>
     <span class="suave" id="simPregunta"></span>
   </div>
+  <details class="sim-ayuda" open>
+    <summary>Que significa cada parametro (analogia: ciudades = documentos, carreteras = conexiones del grafo)</summary>
+    <div class="tres">
+      <div class="param"><b class="nombre">M · carreteras que salen de cada ciudad</b>
+        <b>Subir:</b> cada ciudad tiene buenas salidas directas: hacen falta menos capas y se pierde menos el vecino real.
+        <b>Bajar:</b> menos carreteras, mas capas para compensar y mas riesgo de perderlo.
+        <div class="coste"><b>Coste medido</b> (5.064 vectores): de M=4 a M=64 el indice pasa de 21,0 a 23,4 MB (los vectores solos son 20,7 MB: el grafo pesa poco) y se construye en 0,38 s a 0,74 s.</div></div>
+      <div class="param"><b class="nombre">ef_construction · ciudades que valora el ingeniero al trazar</b>
+        <b>Subir:</b> mejor grafo para siempre: todas las busquedas futuras se benefician. <b>Bajar:</b> grafo mal tejido para siempre; nadie lo corrige despues. Se paga UNA vez, al construir.
+        <div class="coste"><b>Coste medido</b> (5.064 vectores, M=16): construir tarda 0,11 s con 20, 0,40 s con 100, 0,70 s con 200 y 1,14 s con 400. No afecta a la busqueda ni al tamano (por diseno; esto no lo medi).</div></div>
+      <div class="param"><b class="nombre">ef_search · alternativas que miras tu en cada pregunta</b>
+        <b>Subir:</b> mas fiable, mas lento esa pregunta. <b>Bajar:</b> mas rapido, mas riesgo de fallo. Es el unico que se cambia sin reconstruir nada.
+        <div class="coste"><b>Coste medido</b> (5.064 vectores): 0,04 ms con 10, 0,08 con 50, 0,11 con 100, 0,14 con 200 y 0,24 ms con 500 (varia entre tandas). No cambia la construccion ni la memoria del indice.</div></div>
+    </div>
+  </details>
   <div class="flujo-cuerpo">
     <div class="flujo-grafo" id="simGrafo"></div>
     <div class="flujo-panel" id="simPanel" aria-live="polite"></div>
