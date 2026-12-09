@@ -2,7 +2,7 @@
 servidor.py: el backend del frontal. Un http.server de la libreria estandar (como un Express minimo).
 
 Entra: peticiones HTTP del navegador (JSON). Sale: JSON, y la pagina web/index.html.
-Rutas:  GET /  /api/estado  /api/progreso   |   POST /api/preguntar  /api/rlm  /api/vector_hnsw  /api/ajustes
+Rutas:  GET /  /api/estado  /api/progreso  /api/indices  /api/comparativa   |   POST /api/preguntar  /api/rlm  /api/vector_hnsw  /api/ajustes
         /api/subir  /api/borrar  /api/indexar  /api/mcp/tools  /api/mcp/preguntar
 Solo escucha en 127.0.0.1 (nadie de fuera puede llamarlo). No reutiliza logica: importa
 responder() de cada script de fase1/ y fase2/. La API key vive en comun.py y nunca sale de aqui.
@@ -19,7 +19,7 @@ from urllib.parse import parse_qs, urlparse
 import comun
 from fase1 import a_todo_en_el_prompt, b_indice_local
 from fase2 import buscar_hibrido, buscar_lexico, buscar_vector, buscar_vector_hnsw, simulacion_hnsw
-from fase2.indexar import abrir_db, ficha_indice, indexar, trocear
+from fase2.indexar import abrir_db, ficha_indice, indexar, leer_fichas, trocear
 from fase3 import rlm
 from fase5 import cliente_mcp
 
@@ -209,6 +209,11 @@ def estado(consulta):
             "docs": docs, "archivos": archivos_subidos()}
 
 
+def comparativa():
+    # Lo que dejo comparar.py en runs/ (None si nadie lo ha ejecutado aun): la pantalla lo marca como "medicion offline", no como respuesta a tu pregunta
+    return {c: leer_json("runs/comparar_%s.json" % c, None) for c in ["demo", "demo2"]}
+
+
 def subir(datos):
     nombre, texto = datos["nombre"], datos["texto"]
     if not re.fullmatch(NOMBRE_VALIDO, nombre) or nombre.startswith("."):
@@ -264,6 +269,10 @@ class Manejador(BaseHTTPRequestHandler):
             self.enviar(200, estado(parse_qs(url.query)))
         elif url.path == "/api/progreso":
             self.enviar(200, progreso)
+        elif url.path == "/api/indices":
+            self.enviar(200, {"indices": leer_fichas()})
+        elif url.path == "/api/comparativa":
+            self.enviar(200, comparativa())
         else:
             self.enviar(404, {"error": "no existe"})
 

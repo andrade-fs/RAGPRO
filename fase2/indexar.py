@@ -70,6 +70,18 @@ def ficha_indice(clave, ruta=comun.DB_RUTA):
         db.close()
 
 
+def leer_fichas(ruta=comun.DB_RUTA):
+    # TODAS las filas de indices_meta como lista de dicts, por clave (si la base aun no existe, lista vacia). La usan el servidor MCP y /api/indices
+    if ruta != ":memory:" and not os.path.exists(ruta):
+        return []
+    db = abrir_db(ruta)
+    try:
+        db.row_factory = sqlite3.Row
+        return [dict(fila) for fila in db.execute("SELECT * FROM indices_meta ORDER BY clave")]
+    finally:
+        db.close()
+
+
 def indexar(clave, corpus, aj=comun.AJUSTES, avisar=None, firma=None, ruta=comun.DB_RUTA):
     # avisar(hechos, total) es un callback (como onProgress en JS): la UI lo usa para la barra
     t = comun.tablas(clave)

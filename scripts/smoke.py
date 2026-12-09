@@ -27,7 +27,7 @@ import sqlite_vec
 import comun
 from fase1 import b_indice_local
 from fase2 import buscar_hibrido, buscar_lexico
-from fase2.indexar import abrir_db, ficha_indice, indexar, trocear, vector_a_bytes
+from fase2.indexar import abrir_db, ficha_indice, indexar, leer_fichas, trocear, vector_a_bytes
 from fase3 import rlm
 
 
@@ -421,8 +421,29 @@ def prueba_mcp_prompt_y_encadenado():
     con_mcp_de_pruebas(prueba)
 
 
+def prueba_leer_fichas_y_comparativa():
+    # /api/indices = leer_fichas(): todas las filas de indices_meta (lista vacia si no hay base). Vectorizador falso: sin Ollama
+    real = comun.vectorizar
+    comun.vectorizar = lambda textos, aj=None: [[1.0, 0.0, 0.0]] * len(textos) if isinstance(textos, list) else [1.0, 0.0, 0.0]
+    carpeta = tempfile.mkdtemp()
+    ruta = carpeta + "/ragpro.sqlite"
+    try:
+        assert leer_fichas(ruta) == [] and not os.path.exists(ruta)  # sin base: lista vacia y no la crea
+        corpus = [{"id": "d1", "titulo": "Uno", "texto": "Hola mundo aqui."}]
+        indexar("demo24", corpus, comun.AJUSTES, None, None, ruta)
+        indexar("demo2", corpus, comun.AJUSTES, None, None, ruta)
+        fichas = leer_fichas(ruta)
+        assert [f["clave"] for f in fichas] == ["demo2", "demo24"], fichas  # ordenadas por clave
+        assert {"fragmentos", "modelo_emb", "dimension", "segundos", "fecha", "indexado_en", "hnsw_de"} <= set(fichas[0])
+        # /api/comparativa lee runs/comparar_<corpus>.json y devuelve None si comparar.py aun no lo ha escrito
+        import servidor
+        assert set(servidor.comparativa()) == {"demo", "demo2"}
+    finally:
+        comun.vectorizar = real
+
+
 PRUEBAS = [prueba_corpus_demo, prueba_corpus_demo2, prueba_corpus_subido, prueba_trocear, prueba_indice_local, prueba_rrf_a_mano,
-           prueba_fts5_en_memoria, prueba_claves_y_tablas, prueba_indices_conviven, prueba_sqlite_vec, prueba_ajustes_por_defecto,
+           prueba_fts5_en_memoria, prueba_claves_y_tablas, prueba_indices_conviven, prueba_leer_fichas_y_comparativa, prueba_sqlite_vec, prueba_ajustes_por_defecto,
            prueba_rlm_parseo_bloques, prueba_rlm_bucle_termina_con_final, prueba_rlm_sin_bloque_se_avisa_una_vez, prueba_rlm_tope_de_iteraciones,
            prueba_rlm_tope_de_subllamadas, prueba_rlm_hijo_bloquea_open_import_eval, prueba_rlm_hijo_no_ve_la_api_key,
            prueba_rlm_timeout_mata_bucle_infinito, prueba_mcp_tools_registrados,

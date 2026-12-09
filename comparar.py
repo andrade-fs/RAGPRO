@@ -7,6 +7,8 @@ Entra: nada (usa fase1/, fase2/ y fase3/; indexa solo la primera vez, queda en i
        `python comparar.py hnsw` solo la comparacion de busqueda vectorial (fuerza bruta vs HNSW, sin LLM: solo vectoriza la pregunta);
        `python comparar.py demo2` el corpus realista (se puede combinar: `python comparar.py rlm demo2`).
 Sale: una tabla por enfoque y por N: tokens de entrada, ms, coste y acierto (y, para RLM, iteraciones y sub-llamadas).
+Ademas guarda lo medido en runs/comparar_demo.json (o runs/comparar_demo2.json): la pantalla web lo muestra (GET /api/comparativa).
+Una ejecucion parcial (`rlm`, `hnsw`, un N) solo actualiza sus filas y deja las demas como estaban, cada una con su fecha.
 Al final, una segunda tabla: la busqueda vectorial con fuerza bruta (sqlite-vec) frente a HNSW (vectorlite): ms SOLO de la busqueda,
 acierto (el documento esperado esta en el top-k) y en cuantas preguntas coincide el top-k de las dos.
 RLM no es determinista y es la fase mas cara: cada pregunta se lanza 2 veces (el acierto de RLM es sobre 12, no sobre 6)
@@ -154,3 +156,25 @@ if filas_hnsw:
     print("-" * 90)
     for f in filas_hnsw:
         print("%-6s %9d %14.3f %10.3f %7.1fx %13s %11s %12s" % (f[0], f[1], f[2], f[3], f[2] / f[3], "%d/%d" % (f[4], f[7]), "%d/%d" % (f[5], f[7]), "%d/%d" % (f[6], f[7])))
+
+
+# Guardar lo medido (la pantalla lo lee en GET /api/comparativa). Una ejecucion parcial solo sustituye sus propias filas.
+ruta_json = "runs/comparar_%s.json" % ("demo2" if DEMO2 else "demo")
+try:
+    guardado = json.load(open(ruta_json, encoding="utf-8"))
+except (OSError, ValueError):
+    guardado = {}
+hoy = time.strftime("%Y-%m-%d %H:%M:%S")
+por_clave = {(f["enfoque"], f["n"]): f for f in guardado.get("filas", [])}
+for f in filas:
+    por_clave[(f[0], f[1])] = {"enfoque": f[0], "n": f[1], "tokens_entrada": f[2], "tokens_salida": f[10], "ms": f[3], "coste": f[4], "aciertos": f[5],
+                               "intentos": f[7], "preguntas": len(PREGUNTAS), "no_cabe": f[6], "iteraciones": f[8], "subllamadas": f[9], "fecha": hoy}
+hnsw_por_n = {f["n"]: f for f in guardado.get("hnsw", [])}
+for f in filas_hnsw:
+    hnsw_por_n[f[0]] = {"n": f[0], "vectores": f[1], "ms_fuerza_bruta": f[2], "ms_hnsw": f[3], "acierto_fuerza_bruta": f[4], "acierto_hnsw": f[5],
+                        "coinciden": f[6], "preguntas": f[7], "fecha": hoy}
+if filas or filas_hnsw:
+    os.makedirs("runs", exist_ok=True)
+    json.dump({"corpus": "demo2" if DEMO2 else "demo", "filas": list(por_clave.values()), "hnsw": list(hnsw_por_n.values())},
+              open(ruta_json, "w", encoding="utf-8"), indent=1)
+    print("\nGuardado en", ruta_json)

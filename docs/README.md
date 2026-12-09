@@ -20,6 +20,7 @@ Guias cortas, con ejemplos reales de este mismo repo. Cada una dice al principio
 | 12 | [14 · HNSW](14-hnsw.md) | Fuerza bruta frente a un indice HNSW real: que es, por que no hace falta en esta demo y cuando si |
 | 13 | [15 · MCP (fase 4)](15-mcp.md) | El RAG como herramienta de un agente: servidor MCP con 3 tools (listar, buscar hibrido, ampliar contexto), como probarlo con el Inspector o un cliente real |
 | 14 | [16 · Demo 3: RAG + MCP externo](16-demo3-mcp.md) | RAGPRO como cliente de un MCP cualquiera: autorizar tools, instrucciones en caliente, citas `[id]` vs `[mcp:tool]`, riesgos |
+| 15 | [17 · El guion paso a paso](17-guion.md) | La pantalla como recorrido de charla (8 pasos) y la exploracion libre: rutas, datos reales de `indices_meta`, comparativa guardada por `comparar.py` |
 | - | [09 · Glosario](09-glosario.md) | Cualquier termino que no conozcas |
 | - | [10 · Python para devs de JS](10-python-para-devs-js.md) | Tabla JS <-> Python de lo que usa el repo (leela antes de abrir el codigo) |
 

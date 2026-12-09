@@ -28,7 +28,7 @@ import comun
 from fase2.buscar_hibrido import fusionar_rrf
 from fase2.buscar_lexico import buscar as buscar_palabras
 from fase2.buscar_vector import buscar as buscar_vectores
-from fase2.indexar import abrir_db, ficha_indice
+from fase2.indexar import ficha_indice, leer_fichas
 
 mcp = MCPServer(
     "ragpro",
@@ -43,19 +43,6 @@ def clave_de(fuente, n):
         hay = [f["clave"] for f in leer_fichas()]
         raise ToolError("No hay indice '%s' (fuente=%s, n=%s). Indices disponibles: %s" % (clave, fuente, n, ", ".join(hay) or "ninguno"))
     return clave
-
-
-def leer_fichas():
-    # Las filas de indices_meta como lista de dicts (si la base aun no existe, lista vacia)
-    if not os.path.exists(comun.DB_RUTA):
-        return []
-    db = abrir_db()
-    try:
-        cursor = db.execute("SELECT clave, fragmentos, modelo_emb, fecha FROM indices_meta ORDER BY clave")
-        columnas = [c[0] for c in cursor.description]
-        return [dict(zip(columnas, fila)) for fila in cursor.fetchall()]
-    finally:
-        db.close()
 
 
 @mcp.tool()

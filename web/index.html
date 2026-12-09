@@ -6,6 +6,7 @@
   Problema que resuelve: comparar a ojo las 5 formas de buscar con la misma pregunta.
   Se lee de arriba abajo: estilos, estructura y, en el script, datos fijos, columnas, estado del indice,
   subir/indexar y ajustes. Los ajustes viven en el servidor (ajustes.json); aqui solo se editan.
+  El ultimo <script> es el modo guion (paso a paso): reutiliza estos mismos bloques (docs/17-guion.md).
 -->
 <html lang="es">
 <head>
@@ -282,6 +283,43 @@
   .mcp-llamada.fallo { border-color: var(--mal); }
   .mcp-llamada .pre { margin: 0 8px 8px; }
   #mcpRespuesta { margin-top: var(--e2); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+  /* ====== Modo guion (paso a paso). La exploracion libre no usa nada de esto: sin la clase body.guion no cambia nada ====== */
+  .cab-acciones { display: flex; gap: var(--e1); align-items: center; flex-wrap: wrap; }
+  .segmentado.modo button { border: 0; border-radius: 0; border-right: 1px solid var(--borde); background: transparent; padding: 6px 12px; font-size: 14px; }
+  .segmentado.modo button:last-child { border-right: 0; }
+  .segmentado.modo button[aria-pressed=true] { background: var(--vec-fondo); color: var(--primario); font-weight: 700; }
+  .cinta { margin-top: var(--e2); padding: 8px 12px; border: 1px solid var(--primario); border-radius: var(--r-ctl); background: var(--vec-fondo); display: flex; gap: var(--e1); align-items: center; flex-wrap: wrap; }
+  .cinta[hidden], #guionCab[hidden], #guionPie[hidden] { display: none; }
+  .fuera-guion { display: none !important; }
+  body.guion #columnas { grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); grid-auto-flow: row; grid-auto-columns: auto; overflow: visible; }
+  #stepper { list-style: none; margin: var(--e3) 0 0; padding: 0 0 6px; display: flex; gap: 6px; overflow-x: auto; }
+  #stepper li { flex: 1 0 auto; }
+  #stepper button { width: 100%; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; white-space: nowrap; font-size: var(--t-med); }
+  #stepper .num { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--nada-fondo); font-weight: 700; font-size: var(--t-peq); }
+  #stepper button[aria-current=step] { border-color: var(--primario); background: var(--primario); color: var(--sobre-primario); font-weight: 600; }
+  #stepper button[aria-current=step] .num { background: var(--sobre-primario); color: var(--primario); }
+  #stepper button.visto:not([aria-current]) .num { background: var(--bien-fondo); color: var(--bien); }
+  .g-progreso { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+  .g-progreso progress { max-width: none; height: 8px; }
+  .g-kicker { font-size: var(--t-peq); font-weight: 700; color: var(--primario); text-transform: uppercase; letter-spacing: .04em; }
+  .g-paso h2 { font-size: 22px; margin: 2px 0 6px; }
+  .g-paso h2:focus { outline: none; }
+  .g-paso p { margin: 0 0 var(--e1); max-width: 90ch; }
+  .g-subtabs { display: flex; gap: 6px; flex-wrap: wrap; margin: var(--e1) 0; }
+  .g-subtabs button[aria-pressed=true] { background: var(--vec-fondo); color: var(--primario); border-color: var(--primario); font-weight: 700; }
+  .g-tabla { width: 100%; border-collapse: collapse; font-size: var(--t-med); font-variant-numeric: tabular-nums; }
+  .g-tabla th { text-align: left; color: var(--suave); font-size: var(--t-peq); text-transform: uppercase; padding: 4px 8px 4px 0; border-bottom: 1px solid var(--borde); }
+  .g-tabla td { padding: 4px 8px 4px 0; border-bottom: 1px solid var(--borde); }
+  .g-tabla tr.sel td { background: var(--vec-fondo); }
+  .g-tabla-caja { overflow-x: auto; }
+  .g-nav { display: flex; gap: var(--e1); flex-wrap: wrap; justify-content: space-between; position: sticky; bottom: 0; margin-top: var(--e3); padding: var(--e1) 0; background: var(--fondo); border-top: 1px solid var(--borde); z-index: 5; }
+  .g-nav button { padding: 9px 18px; }
+  .g-pre { background: var(--nada-fondo); border-radius: var(--r-ctl); padding: 8px 10px; font: var(--t-med)/1.4 ui-monospace, Menlo, monospace; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .g-flash { animation: g-flash 1.6s ease-out; }
+  @keyframes g-flash { 0% { box-shadow: 0 0 0 4px var(--foco); } 100% { box-shadow: 0 0 0 4px transparent; } }
+  @media (prefers-reduced-motion: reduce) { .g-flash { animation: none; outline: 3px solid var(--foco); } }
+  @media (max-width: 600px) { .g-nav { position: static; } .g-nav button { flex: 1 1 100%; } .g-paso h2 { font-size: 19px; } }
 </style>
 </head>
 <body>
@@ -289,10 +327,31 @@
   <div class="cabecera">
     <div>
       <h1>RAGPRO v2: 6 formas de responder, una pregunta</h1>
-      <div class="suave">Escribe una pregunta: se lanzan 5 consultas a la vez (la sexta, RLM, es opt-in) y cada columna se rellena sola cuando termina.</div>
+      <div class="suave" id="subtitulo">Escribe una pregunta: se lanzan 5 consultas a la vez (la sexta, RLM, es opt-in) y cada columna se rellena sola cuando termina.</div>
     </div>
-    <button id="abrirAjustes">Ajustes <span id="puntoAjustes" class="badge b-vec" hidden>modificados</span></button>
+    <div class="cab-acciones">
+      <span class="segmentado modo" role="group" aria-label="Modo de la pantalla">
+        <button type="button" id="modoLibre" aria-pressed="true">Exploracion libre</button><button type="button" id="modoGuion" aria-pressed="false">Guion paso a paso</button>
+      </span>
+      <button id="abrirAjustes">Ajustes <span id="puntoAjustes" class="badge b-vec" hidden>modificados</span></button>
+    </div>
   </div>
+
+  <div id="cintaLibre" class="cinta" hidden><span id="cintaTexto"></span> <button type="button" id="cintaVolver" class="peq acento">Volver al guion</button></div>
+
+  <!-- Modo guion: cabecera del paso (stepper, el porque, datos reales). Los paneles de abajo son LOS MISMOS de la exploracion libre: solo se muestran los del paso -->
+  <section id="guionCab" hidden aria-label="Guion paso a paso">
+    <nav aria-label="Pasos del guion"><ol id="stepper"></ol></nav>
+    <div class="g-progreso"><progress id="gBarra" max="7" value="0" aria-label="Progreso del guion"></progress><span class="suave" id="gProgresoTxt"></span></div>
+    <div class="tarjeta g-paso">
+      <div class="g-kicker" id="gKicker"></div>
+      <h2 id="gTitulo" tabindex="-1"></h2>
+      <p id="gPorque"></p>
+      <div id="gExtra"></div>
+      <div class="seccion">Datos reales · index/ragpro.sqlite</div>
+      <div id="gDatos" aria-live="polite"></div>
+    </div>
+  </section>
 
   <form class="pregunta" id="formulario">
     <label class="sr-only" for="pregunta">Pregunta</label>
@@ -310,7 +369,7 @@
     <label class="rlm-opt"><input type="checkbox" id="incluirRlm"> Incluir <b>3 · RLM</b> al preguntar <span class="suave">(lento y caro)</span></label>
   </div>
 
-  <div class="tarjeta">
+  <div class="tarjeta" id="tarjetaCorpus">
     <div class="barra">
       <div><span class="suave">Corpus </span>
         <span class="segmentado" role="radiogroup" aria-label="Fuente">
@@ -385,6 +444,16 @@
     <div id="docs"></div>
     <div class="barra fila-docs"><button id="indexarMios" type="button">Indexar mis documentos</button>
       <span class="suave">Cambia el corpus a "Mis documentos" y lo indexa. Se paga una vez.</span></div>
+  </section>
+
+  <!-- Modo guion: comparativa del paso y navegacion (siempre al final de la pagina) -->
+  <section id="guionPie" hidden>
+    <div class="tarjeta" id="gComparaCaja"><h2>Compara</h2><div id="gCompara"></div></div>
+    <div class="g-nav">
+      <button type="button" id="gAnt">← Anterior</button>
+      <button type="button" id="gTecnica" class="acento">Ver vista tecnica completa →</button>
+      <button type="button" id="gSig" class="principal">Siguiente →</button>
+    </div>
   </section>
 </main>
 
@@ -662,7 +731,7 @@ function pintarResumen(listas, rapida, barata) {
   ENFOQUES.forEach(function (e) {
     var c = columnas[e.clave];
     var estado = !c.r ? (c.pendiente ? "no lanzada (opt-in)" : "esperando...") : c.r.no_cabe ? "no cabe (~" + c.r.tokens_entrada.toLocaleString() + " tokens)" : c.r.error ? "error" : null;
-    html += '<div class="fila-barra"><b>' + e.titulo + "</b>" + (estado ? '<span class="suave">' + estado + "</span><span></span>" :
+    html += '<div class="fila-barra" data-enf="' + e.clave + '"><b>' + e.titulo + "</b>" + (estado ? '<span class="suave">' + estado + "</span><span></span>" :
       barra(c.ms, maxMs, c === rapida, c.ms + " ms") + barra(c.r.tokens_entrada, maxTok, c === barata, c.r.tokens_entrada.toLocaleString())) + "</div>";
   });
   $("resumenFilas").innerHTML = html;
@@ -1727,6 +1796,279 @@ $("mcpSoloLectura").onclick = function () { mcp.tools.forEach(function (t, i) { 
 $("mcpNinguna").onclick = function () { mcp.tools.forEach(function (t, i) { $("mcpT" + i).checked = false; }); mcpContar(); };
 $("mcpInstr").oninput = function () { mcpGuardar("mcpInstr", $("mcpInstr").value); };   // en caliente: se envia con cada pregunta, no hace falta "guardar"
 $("mcpUrl").value = mcpLeer("mcpUrl"); $("mcpInstr").value = mcpLeer("mcpInstr");
+</script>
+<script>
+// ====================== Modo guion (paso a paso) ======================
+// Que es: otra forma de recorrer LA MISMA pantalla. No hay paneles nuevos: cada paso muestra y oculta (con una clase) los bloques que ya existen
+// (formulario, columnas, resumen, MCP, documentos) y les pone encima el porque, los datos reales del indice y, debajo, la comparativa de comparar.py.
+// Router: location.hash. Sin hash o #libre = exploracion libre (el layout de siempre, por defecto). #guion = portada. #paso=N = paso N.
+// De donde salen los datos: /api/indices (la tabla indices_meta de index/ragpro.sqlite), /api/comparativa (runs/comparar_*.json, lo escribe comparar.py)
+// y /api/estado (documentos subidos). Nada de esto esta escrito a mano aqui, salvo los textos del guion.
+
+var BLOQUES = ["formulario", "chips", "tarjetaCorpus", "columnas", "resumen", "panelMcp", "panelDocs"];
+
+// Cada paso: que pregunta responde, que bloques existentes se ven, que columnas, que datos y que comparativa de comparar.py
+//   datos: "ninguno" | "todos" | "hnsw" | "corpus" | "mios"      comp: lista de { corpus: "demo"|"demo2", enf: letras de comparar.py, titulo } y/o { hnsw: true }
+//   tecnica: el bloque del layout libre al que lleva "Ver vista tecnica completa"
+var PASOS = [
+  { corto: "Inicio", titulo: "Que vamos a construir y con que datos",
+    pq: "RAGPRO responde preguntas sobre un conjunto de documentos. Antes de comparar formas de buscar, mira sobre que datos trabaja: que corpus hay indexados, cuantos fragmentos tiene cada uno y cuando se generaron. " +
+        "Indexar (trocear y vectorizar con Ollama) se paga una sola vez por corpus, no por pregunta.",
+    bloques: ["tarjetaCorpus"], cols: [], datos: "todos", comp: null, tecnica: { destino: "tarjetaCorpus", nombre: "el selector de corpus e indexado" } },
+  { corto: "Todo en el prompt", titulo: "Por que no basta con meter todo en el prompt",
+    pq: "Lo mas simple es pegar todos los documentos en el prompt (1A): funciona con poco texto y revienta al crecer, porque cada pregunta cuesta mas y, pasada la ventana del modelo, ya no cabe. " +
+        "Un indice de palabras hecho a mano (1B) arregla el coste, pero no entiende sinonimos. Prueba el ejemplo \"nalgas\" con N = 24 y repitelo con 500 y 5000.",
+    bloques: ["formulario", "chips", "tarjetaCorpus", "columnas", "resumen"], cols: ["1a", "1b", "hibrido"], datos: "corpus",
+    comp: [{ corpus: "demo", enf: "abe", titulo: "1A, 1B e hibrido (de referencia) (cada N medido; comparar.py sin argumentos mide 24, 500 y 5000)" }], tecnica: { destino: "col-1a", nombre: "las columnas de la fase 1" } },
+  { corto: "Vectores y palabras", titulo: "Como busca un vector, y por que mezclarlo con las palabras",
+    pq: "Un vector compara significados: entiende \"nalgas\" = \"gluteo\", pero se despista con terminos exactos como \"serrato\". El buscador de palabras (FTS5 + BM25) hace justo lo contrario. " +
+        "El hibrido pide candidatos a los dos y los fusiona por posicion (RRF): suele acertar donde una sola falla. Compara los dos chips de ejemplo y abre \"Ver flujo de esta fase\" en cada columna.",
+    bloques: ["formulario", "chips", "tarjetaCorpus", "columnas", "resumen"], cols: ["vector", "lexico", "hibrido"], datos: "corpus",
+    comp: [{ corpus: "demo", enf: "cde", titulo: "Vectores, palabras e hibrido con las 6 preguntas fijas" }, { corpus: "demo2", enf: "cde", titulo: "Lo mismo con el corpus realista (demo2, 8 preguntas)" }],
+    tecnica: { destino: "col-vector", nombre: "las columnas de la fase 2" } },
+  { corto: "HNSW", titulo: "Por que HNSW en vez de fuerza bruta",
+    pq: "Comparar la pregunta con cada vector funciona (fuerza bruta) pero el tiempo crece con N. HNSW es un grafo por capas que salta de vecino en vecino: casi igual de bueno y mucho mas rapido con corpus grandes, a cambio de ser aproximado. " +
+        "Pregunta algo con el corpus demo: bajo el resultado de Vectores aparece el panel Fuerza bruta vs HNSW (con ef_search en vivo). La vista del grafo es una simulacion didactica, no el motor real.",
+    bloques: ["formulario", "chips", "tarjetaCorpus", "columnas"], cols: ["vector"], datos: "hnsw",
+    comp: [{ hnsw: true, titulo: "Solo el paso de busqueda: fuerza bruta frente a HNSW" }], tecnica: { destino: "col-vector", nombre: "la columna de vectores con el panel HNSW" } },
+  { corto: "RLM", titulo: "Que pasa si el LLM necesita iterar (RLM)",
+    pq: "En vez de buscar tu, el corpus es una variable de un REPL y el modelo escribe codigo para explorarlo, llamando a sub-modelos si hace falta. Escala a corpus enormes sin que el modelo raiz vea el texto, pero es la fase mas lenta y cara. " +
+        "Prueba con el corpus Demo 2 (realista) y la pregunta \"enterrada\": aqui es donde mas se nota. No se lanza solo: usa el boton de la columna.",
+    bloques: ["formulario", "chips", "tarjetaCorpus", "columnas", "resumen"], cols: ["rlm", "hibrido"], datos: "corpus",
+    comp: [{ corpus: "demo", enf: "fe", titulo: "RLM frente al hibrido (RLM: cada pregunta 2 veces, acierto sobre 12)" }, { corpus: "demo2", enf: "fe", titulo: "Lo mismo con el corpus realista (demo2)" }],
+    tecnica: { destino: "col-rlm", nombre: "la columna RLM" } },
+  { corto: "MCP", titulo: "Y si ademas de documentos fijos hay un MCP dinamico",
+    pq: "El RAG responde con documentos fijos; un MCP aporta contexto y acciones en vivo, y funciona en las dos direcciones: RAGPRO puede ser el servidor (un agente usa tu buscador como herramienta) " +
+        "o el cliente (RAGPRO conecta con el MCP de otro y mezcla su contexto con el del RAG).",
+    bloques: ["panelMcp"], cols: [], datos: "todos", comp: null, tecnica: { destino: "panelMcp", nombre: "el panel de la demo 3" }, sub: true },
+  { corto: "Tus documentos", titulo: "Y con tus propios documentos",
+    pq: "Todo lo anterior vale igual con tus ficheros: sube .txt o .md, indexalos (se paga una vez) y elige \"Mis documentos\" como corpus en cualquiera de los pasos anteriores para preguntar sobre ellos.",
+    bloques: ["panelDocs", "tarjetaCorpus"], cols: [], datos: "mios", comp: null, tecnica: { destino: "panelDocs", nombre: "el panel Mis documentos" } },
+  { corto: "Cierre", titulo: "Que metodo elijo",
+    pq: "Las seis formas de responder con las mismas preguntas. Tokens y ms miden coste y velocidad; el acierto, si la respuesta cita el documento esperado. La conclusion: el hibrido acierta en los dos tipos de pregunta con un coste bajo y estable; " +
+        "1A no escala; RLM compensa solo con corpus enormes o preguntas que obligan a iterar.",
+    bloques: ["formulario", "chips", "resumen"], cols: [], datos: "ninguno",
+    comp: [{ corpus: "demo", enf: "abcdef", titulo: "Las 6 formas (cada N medido; comparar.py sin argumentos mide 24, 500 y 5000)" }, { corpus: "demo2", enf: "abcdef", titulo: "Las 6 formas con el corpus realista (demo2)" }, { hnsw: true, titulo: "Fuerza bruta frente a HNSW" }],
+    tecnica: { destino: "resumen", nombre: "la comparativa y las columnas" } }
+];
+
+var gPaso = null;         // null = exploracion libre; 0..7 = paso del guion
+var gVistos = {};
+var gDesde = null;        // paso del que se vino al saltar a la vista tecnica (para la cinta "Volver al guion")
+var gSub = "servidor";    // pestana del paso MCP: "servidor" | "cliente"
+var gIndices = null, gComparativa = null;
+
+function gIr(n) { location.hash = n === null ? "#libre" : n === 0 ? "#guion" : "#paso=" + n; }
+function gLeerHash() {
+  var h = location.hash, m = /^#paso=(\d+)$/.exec(h);
+  if (m && +m[1] >= 1 && +m[1] < PASOS.length) return +m[1];
+  return h === "#guion" ? 0 : null;
+}
+
+// ---------- Datos: se piden al servidor cada vez que se entra en un paso o cambia el indice ----------
+function gCargarDatos() {
+  return Promise.all([
+    api("/api/indices").then(function (r) { gIndices = r.indices; }).catch(function (e) { gIndices = e.message; }),
+    api("/api/comparativa").then(function (r) { gComparativa = r; }).catch(function (e) { gComparativa = e.message; })
+  ]).then(function () { if (gPaso !== null) { gPintarDatos(); gPintarCompara(); } });
+}
+function gEtiquetaClave(clave) {
+  var m = clave === "demo2" ? null : /^(demo|ambos)(\d+)$/.exec(clave);   // "demo2" no es "demo" con N = 2
+  if (m) return (m[1] === "demo" ? "Demo" : "Demo + mis documentos") + " · N = " + m[2];
+  return { demo2: "Demo 2 (realista)", mios: "Mis documentos" }[clave] || clave;
+}
+function gClaveActual() { var c = corpus(); return c.fuente === "demo" || c.fuente === "ambos" ? c.fuente + c.n : c.fuente; }
+function gGrafo(f) {
+  if (f.hnsw_de === null || f.hnsw_de === undefined) return '<span class="pill aviso">sin grafo: se construye al 1er uso</span>';
+  return f.hnsw_de === f.indexado_en ? '<span class="pill ok">grafo al dia (M ' + f.hnsw_m + ", ef_c " + f.hnsw_ef_construction + ")</span>" :
+    '<span class="pill aviso">grafo viejo: se reconstruye</span>';
+}
+function gTablaIndices(conGrafo, soloClave) {
+  var filas = gIndices.filter(function (f) { return !soloClave || f.clave === soloClave; });
+  if (filas.length === 0) return '<div class="estado vacio">' + (soloClave ? "Aun no hay indice \"" + esc(gEtiquetaClave(soloClave)) + "\": pulsa Indexar." : "Aun no hay ningun indice en index/ragpro.sqlite: elige un corpus y pulsa Indexar.") + "</div>";
+  var actual = gClaveActual();
+  return '<div class="g-tabla-caja"><table class="g-tabla"><tr><th>Fuente</th><th>Fragmentos</th><th>Embeddings</th><th>Dim.</th><th>Tardo</th><th>Indexado</th>' + (conGrafo ? "<th>HNSW</th>" : "") + "</tr>" +
+    filas.map(function (f) {
+      return '<tr' + (f.clave === actual ? ' class="sel"' : "") + "><td><b>" + esc(gEtiquetaClave(f.clave)) + "</b>" + (f.clave === actual ? ' <span class="suave">(seleccionado)</span>' : "") + "</td><td>" + fmt(f.fragmentos) + "</td><td>" + esc(f.modelo_emb) +
+        "</td><td>" + f.dimension + "</td><td>" + f.segundos + " s</td><td>" + esc(f.fecha) + "</td>" + (conGrafo ? "<td>" + gGrafo(f) + "</td>" : "") + "</tr>";
+    }).join("") + "</table></div>";
+}
+function gPintarDatos() {
+  var p = PASOS[gPaso], el = $("gDatos");
+  if (p.datos === "ninguno") { el.innerHTML = '<div class="suave">Este paso no necesita datos propios: resume lo medido en los pasos anteriores.</div>'; return; }
+  if (typeof gIndices === "string") { el.innerHTML = '<div class="estado error">' + esc(gIndices) + "</div>"; return; }
+  var html = "";
+  if (p.datos === "todos") html = gTablaIndices(false) + (gPaso === 5 ? '<div class="suave chico">Son las mismas fichas que ve un agente con la tool listar_fuentes del servidor MCP.</div>' : "");
+  else if (p.datos === "hnsw") html = gTablaIndices(true);
+  else if (p.datos === "mios") {
+    var n = ultimo && ultimo.docs ? ultimo.docs.length : 0;
+    html = '<div class="suave">' + n + " documento(s) subido(s) en data/subidos/.</div>" + gTablaIndices(false, "mios");
+  } else {  // "corpus": el indice del corpus que hay seleccionado ahora mismo
+    html = gPaso === 1 ? '<div class="suave">1A y 1B leen el corpus en memoria: no usan el indice. El indice solo lo usan vectores, palabras e hibrido.</div>' : "";
+    html += gTablaIndices(false, gClaveActual());
+  }
+  el.innerHTML = html;
+}
+
+// ---------- Comparativa: lo que dejo comparar.py en runs/ (medicion OFFLINE, no es de tu pregunta) ----------
+function gNombreEnf(f) { return f.enfoque; }
+function gTablaFilas(filas) {
+  var hayRlm = filas.some(function (f) { return f.enfoque[0] === "f"; });
+  return '<div class="g-tabla-caja"><table class="g-tabla"><tr><th>Enfoque</th><th>N</th><th>Tokens ent.</th><th>Tokens sal.</th><th>ms/preg</th><th>Coste (' + filas[0].preguntas + ' preg.)</th><th>Acierto</th>' + (hayRlm ? "<th>Iter.</th><th>Sub</th>" : "") + "<th>Medido</th></tr>" +
+    filas.map(function (f) {
+      var rlm = f.enfoque[0] === "f";
+      if (f.no_cabe) return "<tr><td><b>" + esc(gNombreEnf(f)) + "</b></td><td>" + esc(f.n) + '</td><td>~' + fmt(f.tokens_entrada) + '</td><td colspan="' + (hayRlm ? 6 : 4) + '"><span class="pill mal">no cabe en la ventana</span></td><td>' + esc(f.fecha) + "</td></tr>";
+      return "<tr><td><b>" + esc(gNombreEnf(f)) + "</b></td><td>" + esc(f.n) + "</td><td>" + fmt(f.tokens_entrada) + "</td><td>" + fmt(f.tokens_salida) + "</td><td>" + fmt(f.ms) + "</td><td>$" + f.coste.toFixed(4) +
+        "</td><td>" + f.aciertos + "/" + f.intentos + "</td>" + (hayRlm ? "<td>" + (rlm ? f.iteraciones.toFixed(1) : "-") + "</td><td>" + (rlm ? f.subllamadas.toFixed(1) : "-") + "</td>" : "") + "<td>" + esc(f.fecha) + "</td></tr>";
+    }).join("") + "</table></div>";
+}
+function gTablaHnsw(filas) {
+  return '<div class="g-tabla-caja"><table class="g-tabla"><tr><th>N</th><th>Vectores</th><th>ms fuerza bruta</th><th>ms HNSW</th><th>x</th><th>Acierto bruta</th><th>Acierto HNSW</th><th>Top-k igual</th><th>Medido</th></tr>' +
+    filas.map(function (f) {
+      return "<tr><td><b>" + esc(f.n) + "</b></td><td>" + fmt(f.vectores) + "</td><td>" + f.ms_fuerza_bruta.toFixed(3) + "</td><td>" + f.ms_hnsw.toFixed(3) + "</td><td>" + (f.ms_fuerza_bruta / f.ms_hnsw).toFixed(1) + "x</td><td>" +
+        f.acierto_fuerza_bruta + "/" + f.preguntas + "</td><td>" + f.acierto_hnsw + "/" + f.preguntas + "</td><td>" + f.coinciden + "/" + f.preguntas + "</td><td>" + esc(f.fecha) + "</td></tr>";
+    }).join("") + "</table></div>";
+}
+function gOrdenN(a, b) { return (+a.n || 0) - (+b.n || 0); }
+function gPintarCompara() {
+  var p = PASOS[gPaso], caja = $("gComparaCaja"), el = $("gCompara");
+  caja.hidden = false;
+  if (gPaso === 5) { el.innerHTML = '<div class="suave">Este paso no tiene tabla de comparar.py. Compara tu mismo: pregunta con y sin la casilla "Incluir el contexto del RAG hibrido" y mira que tools usa el modelo.</div>'; return; }
+  if (!p.comp) { caja.hidden = true; return; }
+  if (typeof gComparativa === "string") { el.innerHTML = '<div class="estado error">' + esc(gComparativa) + "</div>"; return; }
+  var html = '<div class="suave">Medicion <b>offline</b> de <code>comparar.py</code> (guardada en runs/): no es la respuesta a tu pregunta de arriba, sino la misma bateria de preguntas fijas para todos los metodos. Acierto = la respuesta cita el documento esperado.</div>', hay = false;
+  p.comp.forEach(function (c) {
+    var datos = gComparativa[c.corpus || "demo"], cuerpo = null;
+    if (datos) {
+      if (c.hnsw) { var h = (datos.hnsw || []).slice().sort(gOrdenN); if (h.length) cuerpo = gTablaHnsw(h); }
+      else {
+        var fs = (datos.filas || []).filter(function (f) { return c.enf.indexOf(f.enfoque[0]) >= 0; });
+        fs.sort(function (a, b) { return a.enfoque < b.enfoque ? -1 : a.enfoque > b.enfoque ? 1 : gOrdenN(a, b); });
+        if (fs.length) cuerpo = gTablaFilas(fs);
+      }
+    }
+    var comando = c.hnsw ? "comparar.py hnsw" : c.corpus === "demo2" ? "comparar.py demo2" : "comparar.py" + (c.enf === "fe" ? " rlm" : "");
+    if (c.hnsw && c.corpus === "demo2") comando = "comparar.py hnsw demo2";
+    hay = hay || !!cuerpo;
+    html += '<div class="seccion">' + esc(c.titulo) + "</div>" + (cuerpo || '<div class="estado vacio">Aun no hay medicion guardada. Ejecuta <code>.venv/bin/python ' + comando + "</code> y recarga.</div>");
+  });
+  el.innerHTML = html;
+}
+
+// ---------- Pintar el paso ----------
+function gMostrar(p) {
+  BLOQUES.forEach(function (id) { $(id).classList.toggle("fuera-guion", p.bloques.indexOf(id) < 0); });
+  ENFOQUES.forEach(function (e) { columnas[e.clave].caja.classList.toggle("fuera-guion", p.cols.indexOf(e.clave) < 0); });
+  // La comparativa en vivo (#resumen) solo enseña las filas del paso
+  var visibles = p.cols.length ? p.cols : ENFOQUES.map(function (e) { return e.clave; });
+  $("gEstiloFilas").textContent = "body.guion #resumen .fila-barra[data-enf]" + visibles.map(function (c) { return ':not([data-enf="' + c + '"])'; }).join("") + " { display: none; }";
+  // El paso MCP tiene dos mitades: el panel de la demo 3 (cliente) solo se ve en su pestana
+  if (p.sub) $("panelMcp").classList.toggle("fuera-guion", gSub !== "cliente");
+}
+function gPintarExtra() {
+  var p = PASOS[gPaso], el = $("gExtra");
+  if (!p.sub) { el.innerHTML = ""; return; }
+  var html = '<div class="g-subtabs" role="group" aria-label="Direccion del MCP"><button type="button" data-sub="servidor" aria-pressed="' + (gSub === "servidor") + '">RAGPRO como servidor (fase 4)</button>' +
+    '<button type="button" data-sub="cliente" aria-pressed="' + (gSub === "cliente") + '">RAGPRO como cliente (demo 3)</button></div>';
+  if (gSub === "servidor") {
+    html += '<p>El mismo buscador hibrido, expuesto como servidor MCP con 3 tools: <b>listar_fuentes</b> (que indices hay, la tabla de abajo), <b>buscar_documentos</b> (vector + FTS5 + RRF) y <b>ampliar_contexto</b> (fragmentos vecinos o el documento entero). ' +
+      'Ahora el MODELO decide cuando buscar y pide mas si no le basta. Solo local, por stdio. Para probarlo, lanza el servidor desde un cliente MCP (Claude Desktop, el MCP Inspector):</p>' +
+      '<div class="g-pre">.venv/bin/python fase4/servidor_mcp.py</div><p class="suave chico">Mas detalle: docs/15-mcp.md.</p>';
+  } else {
+    html += "<p>Lo contrario: la web conecta con la URL de un MCP externo cualquiera, lista sus tools, autorizas cuales puede usar el modelo y escribes instrucciones sobre ese MCP. La respuesta mezcla el RAG hibrido (documentos fijos, citas [id]) con las llamadas al MCP (contexto dinamico, citas [mcp:tool]). Mas detalle: docs/16-demo3-mcp.md.</p>";
+  }
+  el.innerHTML = html;
+}
+function gPintarPaso() {
+  var p = PASOS[gPaso];
+  document.title = "RAGPRO v2: paso " + gPaso + " · " + p.corto;
+  gVistos[gPaso] = true;
+  $("stepper").innerHTML = PASOS.map(function (q, i) {
+    return '<li><button type="button" data-paso="' + i + '"' + (i === gPaso ? ' aria-current="step"' : "") + (gVistos[i] ? ' class="visto"' : "") + '><span class="num">' + (gVistos[i] && i !== gPaso ? "✓" : i) + "</span>" + esc(q.corto) + "</button></li>";
+  }).join("");
+  $("gBarra").value = gPaso;
+  $("gBarra").max = PASOS.length - 1;
+  $("gProgresoTxt").textContent = gPaso === 0 ? "Inicio · " + (PASOS.length - 1) + " pasos" : "Paso " + gPaso + " de " + (PASOS.length - 1);
+  $("gKicker").textContent = gPaso === 0 ? "Inicio" : "Paso " + gPaso + " de " + (PASOS.length - 1);
+  $("gTitulo").textContent = p.titulo;
+  $("gPorque").textContent = p.pq;
+  gPintarExtra();
+  gMostrar(p);
+  $("gAnt").disabled = gPaso === 0;
+  $("gSig").disabled = gPaso === PASOS.length - 1;
+  $("gTecnica").textContent = "Ver vista tecnica completa →";
+  $("gTecnica").title = "Abre la exploracion libre en " + p.tecnica.nombre;
+  if (gIndices !== null) { gPintarDatos(); gPintarCompara(); }
+}
+
+// ---------- Cambio de modo (libre <-> guion) ----------
+function gAplicar() {
+  var n = gLeerHash();
+  var guion = n !== null;
+  document.body.classList.toggle("guion", guion);
+  $("guionCab").hidden = $("guionPie").hidden = !guion;
+  $("modoLibre").setAttribute("aria-pressed", String(!guion));
+  $("modoGuion").setAttribute("aria-pressed", String(guion));
+  $("subtitulo").hidden = guion;
+  var antes = gPaso;
+  gPaso = n;
+  if (guion) {
+    $("cintaLibre").hidden = true;
+    gPintarPaso();
+    gCargarDatos();
+    if (antes !== n) { window.scrollTo(0, 0); if (antes !== null) $("gTitulo").focus(); }
+  } else {
+    // Exploracion libre: se quita TODO lo que puso el guion y queda el layout de siempre
+    BLOQUES.forEach(function (id) { $(id).classList.remove("fuera-guion"); });
+    ENFOQUES.forEach(function (e) { columnas[e.clave].caja.classList.remove("fuera-guion"); });
+    $("gEstiloFilas").textContent = "";
+    document.title = "RAGPRO v2: comparador";
+    if (gDesde !== null) {
+      $("cintaTexto").textContent = "Exploracion libre: la vista completa (venias del paso " + gDesde + ").";
+      $("cintaLibre").hidden = false;
+    } else $("cintaLibre").hidden = true;
+  }
+}
+
+function gVistaTecnica() {
+  var p = PASOS[gPaso], destino = p.tecnica.destino;
+  gDesde = gPaso;
+  gIr(null);   // hashchange pinta la exploracion libre al instante (todo el layout visible)
+  setTimeout(function () {
+    var el = destino.indexOf("col-") === 0 ? columnas[destino.slice(4)].caja : $(destino);
+    el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    el.classList.remove("g-flash"); void el.offsetWidth; el.classList.add("g-flash");
+    if (el.tabIndex < 0) el.tabIndex = -1;
+    el.focus({ preventScroll: true });
+  }, 50);
+}
+
+$("modoLibre").onclick = function () { if (gPaso !== null) { gDesde = gPaso; gIr(null); } };
+$("modoGuion").onclick = function () { if (gPaso === null) gIr(gDesde !== null ? gDesde : 0); };
+$("cintaVolver").onclick = function () { gIr(gDesde !== null ? gDesde : 0); };
+$("stepper").onclick = function (e) { var b = e.target.closest("button[data-paso]"); if (b) gIr(+b.dataset.paso); };
+$("gAnt").onclick = function () { gIr(gPaso - 1); };
+$("gSig").onclick = function () { gIr(gPaso + 1); };
+$("gTecnica").onclick = gVistaTecnica;
+$("gExtra").onclick = function (e) { if (e.target.dataset.sub) { gSub = e.target.dataset.sub; gPintarExtra(); gMostrar(PASOS[gPaso]); } };
+window.addEventListener("hashchange", gAplicar);
+document.addEventListener("keydown", function (e) {
+  if (gPaso === null || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  var t = e.target, escribiendo = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
+  var overlay = !$("flujo").hidden || !$("hnswSim").hidden || !$("drawer").hidden;
+  if (escribiendo || overlay) return;
+  if (e.key === "ArrowRight" && gPaso < PASOS.length - 1) gIr(gPaso + 1);
+  if (e.key === "ArrowLeft" && gPaso > 0) gIr(gPaso - 1);
+});
+
+// Cuando cambia el indice o los documentos (refrescar() se llama tras indexar, subir, borrar, cambiar de corpus), se refrescan los datos reales del paso
+(function () {
+  var original = refrescar;
+  refrescar = function () { return original().then(function (x) { if (gPaso !== null) gCargarDatos(); return x; }); };
+})();
+
+var estiloFilas = document.createElement("style"); estiloFilas.id = "gEstiloFilas"; document.head.appendChild(estiloFilas);
+gAplicar();
 </script>
 </body>
 </html>

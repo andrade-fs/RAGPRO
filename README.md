@@ -17,6 +17,8 @@ Pensado para devs de JS que no conocen Python ni RAG: cada archivo se lee solo, 
 
 > **Demo 3 (MCP cliente):** lo contrario de la fase 4: la web conecta con la URL de un MCP externo cualquiera, listas sus tools, autorizas cuales puede usar el modelo, escribes instrucciones sobre ese MCP en caliente, y la respuesta mezcla el RAG hibrido (documentos fijos, citas `[id]`) con llamadas a ese MCP (contexto dinamico, citas `[mcp:tool]`). Ver [docs/16](docs/16-demo3-mcp.md).
 
+> **Guion paso a paso:** en la pantalla, el boton *Guion paso a paso* (la exploracion libre sigue siendo la vista por defecto) recorre las fases como una charla, con los datos reales de `index/ragpro.sqlite` y las mediciones que guarda `comparar.py` en `runs/`. Ver [docs/17](docs/17-guion.md).
+
 Cuatro palabras que saldran todo el rato (el resto, en el [glosario](docs/09-glosario.md)):
 **embedding** = un texto convertido en una lista de numeros que representa su significado; **top-k** = "los k mejores resultados" (k = 4);
 **FTS5 / BM25** = el buscador de palabras de SQLite y su formula de ranking; **RRF** = una formula para fusionar dos rankings usando solo las posiciones.
