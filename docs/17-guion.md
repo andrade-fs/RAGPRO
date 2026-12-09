@@ -29,6 +29,11 @@ Se puede saltar a cualquier paso (el stepper es clicable, o las flechas ← → 
 
 Cada paso tiene **Ver vista tecnica completa →**: abre la exploracion libre desplazada al panel de ese paso (con un parpadeo) y una cinta **Volver al guion**.
 
+## Conversacion y vistas incrustadas (pasos 1 a 4)
+En los pasos 1, 2 y 4 el guion pinta un **hilo de conversacion**: tu pregunta y, debajo, **una burbuja de respuesta por metodo del paso**, una al lado de otra (lo que se ensena es que la misma pregunta da respuestas distintas segun el metodo). La caja de pregunta (los mismos nodos de la exploracion libre) se mueve debajo del hilo; las columnas con todo el detalle quedan plegadas tras **Ver el detalle de cada metodo**. El hilo guarda lo que ya devuelve la API, no hay logica de busqueda nueva.
+Ademas se **incrustan, en el propio paso**, las mismas secciones que en exploracion libre son pantallas completas: el **flujo de la fase** (pasos 1, 2 y 4, con las pestanas de las fases del paso) y la **simulacion de navegacion por capas de HNSW** (paso 3, junto al panel real fuerza bruta vs HNSW). Se mueven de sitio (`position: static` con la clase `incrustado`) y vuelven a ser overlays al salir; solo cabe una instancia de cada una, que es lo que un paso necesita.
+Los pasos 0, 5, 6 y 7 siguen como estaban (sin hilo ni vistas incrustadas).
+
 ## De donde salen los datos (nada esta escrito a mano salvo los textos)
 - **Datos reales** del paso: `GET /api/indices` = todas las filas de la tabla `indices_meta` de `index/ragpro.sqlite` (la funcion `leer_fichas()` de `fase2/indexar.py`, la misma que usa el servidor MCP en `listar_fuentes`). Muestra fuente, fragmentos, modelo, dimension, segundos y fecha; en el paso 3, ademas si el grafo HNSW esta al dia (`hnsw_de == indexado_en`).
 - **Compara**: `GET /api/comparativa` lee `runs/comparar_demo.json` y `runs/comparar_demo2.json`, que escribe `comparar.py` al terminar (cada fila con su fecha; una ejecucion parcial como `comparar.py hnsw` o `comparar.py rlm` solo sustituye sus filas). Es una medicion **offline**, no la respuesta a tu pregunta; si el archivo no existe la pantalla dice que comando ejecutar. `runs/` esta ignorado por git: cada maquina tiene sus propias mediciones.

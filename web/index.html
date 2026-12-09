@@ -320,6 +320,39 @@
   @keyframes g-flash { 0% { box-shadow: 0 0 0 4px var(--foco); } 100% { box-shadow: 0 0 0 4px transparent; } }
   @media (prefers-reduced-motion: reduce) { .g-flash { animation: none; outline: 3px solid var(--foco); } }
   @media (max-width: 600px) { .g-nav { position: static; } .g-nav button { flex: 1 1 100%; } .g-paso h2 { font-size: 19px; } }
+
+  /* Guion: ficha de la idea, que mirar, intro a RAG, conversacion y vistas incrustadas */
+  .g-fichar { border-left: 3px solid var(--primario); padding: 4px 0 4px 12px; margin: var(--e1) 0; max-width: 90ch; font-weight: 600; }
+  .g-fichar small { display: block; font-size: var(--t-peq); font-weight: 700; color: var(--primario); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 2px; }
+  .g-mirar { margin: var(--e1) 0; max-width: 90ch; }
+  .g-mirar b { font-size: var(--t-peq); text-transform: uppercase; letter-spacing: .04em; color: var(--suave); }
+  .g-mirar ul { margin: 4px 0 0; padding-left: 20px; } .g-mirar li { margin: 2px 0; }
+  .g-intro { margin: var(--e1) 0; max-width: 90ch; border: 1px solid var(--borde); border-radius: var(--r-ctl); padding: 6px 12px; }
+  .g-intro summary { cursor: pointer; font-weight: 600; }
+  .g-intro ol { margin: 6px 0 2px; padding-left: 20px; } .g-intro li { margin: 4px 0; }
+  .g-chat { padding-bottom: var(--e2); }
+  .g-chat-cab { display: flex; justify-content: space-between; align-items: center; gap: var(--e1); flex-wrap: wrap; }
+  .g-chat-cab h3 { margin: 0; font-size: var(--t-base); }
+  #gHilo { display: flex; flex-direction: column; gap: var(--e2); margin: var(--e1) 0; }
+  .g-vacio { border: 1px dashed var(--borde); border-radius: var(--r-ctl); padding: 10px 12px; color: var(--suave); }
+  .msg-u { align-self: flex-end; max-width: min(70ch, 92%); background: var(--primario); color: var(--sobre-primario); border-radius: var(--r-card) var(--r-card) 2px var(--r-card); padding: 8px 14px; overflow-wrap: anywhere; }
+  .g-resps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--e1); align-items: start; }
+  .msg-b { border: 1px solid var(--borde); border-radius: 2px var(--r-card) var(--r-card) var(--r-card); padding: 8px 12px; background: var(--fondo); min-width: 0; }
+  .msg-b.ok { border-color: var(--bien); }
+  .msg-b .cab { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; }
+  .msg-b .cab b { font-size: var(--t-med); }
+  .msg-b .datos { font-size: var(--t-peq); color: var(--suave); margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .msg-b details { margin-top: 6px; font-size: var(--t-med); }
+  .msg-b details summary { cursor: pointer; color: var(--suave); }
+  .msg-b .ids { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+  .g-slot { margin-top: var(--e3); }
+  .g-slot h3 { margin: 0 0 2px; font-size: var(--t-base); }
+  .g-slot[hidden] { display: none; }
+  #flujo.incrustado, #hnswSim.incrustado { position: static; inset: auto; z-index: auto; margin-top: var(--e1); border: 1px solid var(--borde); border-radius: var(--r-card); overflow: hidden; }
+  .incrustado .flujo-cuerpo { flex: none; height: min(80vh, 760px); grid-template-rows: minmax(0, 1fr); }
+  @media (max-width: 1000px) { .incrustado .flujo-cuerpo { height: min(92vh, 940px); grid-template-rows: 55% 45%; } }
+  .incrustado #flujoVolver, .incrustado #simVolver { display: none; }
+  .incrustado.vacio .flujo-cuerpo { height: auto; min-height: 0; }
 </style>
 </head>
 <body>
@@ -347,10 +380,20 @@
       <div class="g-kicker" id="gKicker"></div>
       <h2 id="gTitulo" tabindex="-1"></h2>
       <p id="gPorque"></p>
+      <div id="gFichar" class="g-fichar" hidden></div>
+      <div id="gMirar" class="g-mirar" hidden></div>
+      <div id="gIntro"></div>
       <div id="gExtra"></div>
       <div class="seccion">Datos reales · index/ragpro.sqlite</div>
       <div id="gDatos" aria-live="polite"></div>
     </div>
+  </section>
+
+  <!-- Modo guion: el hilo de la conversacion. La caja de pregunta (formulario + ejemplos) se MUEVE aqui debajo mientras el paso la usa -->
+  <section id="gChat" class="tarjeta g-chat" hidden aria-label="Conversacion">
+    <div class="g-chat-cab"><h3>Conversacion</h3><button type="button" id="gDetalle" class="peq" aria-expanded="false">Ver el detalle de cada metodo</button></div>
+    <div id="gHilo" aria-live="polite"></div>
+    <div id="gEntrada"></div>
   </section>
 
   <form class="pregunta" id="formulario">
@@ -448,6 +491,14 @@
 
   <!-- Modo guion: comparativa del paso y navegacion (siempre al final de la pagina) -->
   <section id="guionPie" hidden>
+    <div id="gSlotFlujo" class="g-slot" hidden>
+      <h3>El recorrido del dato, paso a paso</h3>
+      <div class="suave">Es el flujo real de TU pregunta: pulsa una caja para ver lo que entra y sale en ese punto (ids, tokens, prompt). Pasa de una fase a otra con las pestanas.</div>
+    </div>
+    <div id="gSlotSim" class="g-slot" hidden>
+      <h3>Como navega HNSW, capa a capa</h3>
+      <div class="suave">Una simulacion didactica sobre la misma pregunta: ves por que capas entra, a que vecino salta y donde aterriza. No es el recorrido interno del motor real.</div>
+    </div>
     <div class="tarjeta" id="gComparaCaja"><h2>Compara</h2><div id="gCompara"></div></div>
     <div class="g-nav">
       <button type="button" id="gAnt">← Anterior</button>
@@ -1816,24 +1867,53 @@ var PASOS = [
         "Indexar (trocear y vectorizar con Ollama) se paga una sola vez por corpus, no por pregunta.",
     bloques: ["tarjetaCorpus"], cols: [], datos: "todos", comp: null, tecnica: { destino: "tarjetaCorpus", nombre: "el selector de corpus e indexado" } },
   { corto: "Todo en el prompt", titulo: "Por que no basta con meter todo en el prompt",
-    pq: "Lo mas simple es pegar todos los documentos en el prompt (1A): funciona con poco texto y revienta al crecer, porque cada pregunta cuesta mas y, pasada la ventana del modelo, ya no cabe. " +
-        "Un indice de palabras hecho a mano (1B) arregla el coste, pero no entiende sinonimos. Prueba el ejemplo \"nalgas\" con N = 24 y repitelo con 500 y 5000.",
+    pq: "Un LLM solo conoce lo que le pasas en cada llamada: no tiene tus documentos \"guardados\". La salida mas directa es pegarle TODOS los documentos junto a la pregunta (1A). Con un corpus pequeno funciona; al crecer, cada pregunta cuesta mas tokens y, pasado un punto, ya no cabe en la ventana de contexto del modelo. " +
+        "RAG (Retrieval-Augmented Generation) lo resuelve en dos tiempos: primero BUSCAR los pocos fragmentos relevantes y despues pegar SOLO esos en el prompt.",
+    fichar: "RAG = buscar primero, preguntar despues. El modelo no sabe tus documentos: se los das tu en cada pregunta, y cuanto menos pegues (pero relevante), mas barato, rapido y preciso.",
+    mirar: ["Con N = 24 pulsa el ejemplo \"nalgas\" y compara los tokens de entrada de 1A (todo el corpus) con los de 1B y el hibrido (solo unos fragmentos).",
+            "Sube N a 500 y a 5000 y repite: mira que le pasa a 1A (la tabla Compara de abajo trae la medicion completa).",
+            "1B busca por palabras exactas con un dict hecho a mano: comprueba si encuentra el documento cuando la pregunta usa otra palabra (\"nalgas\" frente a \"gluteo\")."],
+    intro: "<details class=\"g-intro\"><summary>Si es tu primera vez con RAG: el recorrido en 4 pasos</summary><ol>" +
+      "<li><b>Indexar (una sola vez).</b> Trocear los documentos en fragmentos y guardarlos de forma que se puedan buscar (aqui, en <code>index/ragpro.sqlite</code>).</li>" +
+      "<li><b>Buscar.</b> Dada la pregunta, quedarse con los k fragmentos mas parecidos (k = 4). Es lo que cambia entre 1B, vectores, palabras e hibrido.</li>" +
+      "<li><b>Armar el prompt.</b> Instrucciones + los fragmentos con su id + la pregunta. Solo eso viaja al modelo.</li>" +
+      "<li><b>Generar.</b> El LLM contesta usando esos fragmentos y cita los ids (<span class=\"cita\">[e09]</span>), asi se puede comprobar de donde sale cada dato.</li></ol></details>",
+    chat: true, flujo: true,
     bloques: ["formulario", "chips", "tarjetaCorpus", "columnas", "resumen"], cols: ["1a", "1b", "hibrido"], datos: "corpus",
-    comp: [{ corpus: "demo", enf: "abe", titulo: "1A, 1B e hibrido (de referencia) (cada N medido; comparar.py sin argumentos mide 24, 500 y 5000)" }], tecnica: { destino: "col-1a", nombre: "las columnas de la fase 1" } },
+    comp: [{ corpus: "demo", enf: "abe", titulo: "1A, 1B e hibrido (de referencia), para cada N medido" }], tecnica: { destino: "col-1a", nombre: "las columnas de la fase 1" } },
   { corto: "Vectores y palabras", titulo: "Como busca un vector, y por que mezclarlo con las palabras",
-    pq: "Un vector compara significados: entiende \"nalgas\" = \"gluteo\", pero se despista con terminos exactos como \"serrato\". El buscador de palabras (FTS5 + BM25) hace justo lo contrario. " +
-        "El hibrido pide candidatos a los dos y los fusiona por posicion (RRF): suele acertar donde una sola falla. Compara los dos chips de ejemplo y abre \"Ver flujo de esta fase\" en cada columna.",
+    pq: "Buscar es ordenar los fragmentos por parecido con la pregunta y quedarse con los k mejores. Hay dos formas de medir ese parecido. " +
+        "VECTORES: un modelo de embeddings convierte cada fragmento (y la pregunta) en una lista de numeros que representa su significado, y se comparan por cercania; por eso entiende que \"nalgas\" y \"gluteo\" hablan de lo mismo. " +
+        "PALABRAS (FTS5 + BM25): cuenta que palabras comparten pregunta y fragmento y pesa mas las raras; acierta con terminos exactos como \"serrato\", pero no entiende sinonimos. " +
+        "El HIBRIDO pide candidatos a las dos y los fusiona por posicion (RRF): un fragmento que aparece arriba en ambas listas gana.",
+    fichar: "Vectores = significado. Palabras = coincidencia exacta. Cada una falla donde la otra acierta, y por eso se combinan.",
+    mirar: ["Pulsa \"Sinonimo: nalgas\" y mira, en el flujo de abajo, que ids propone cada rama.",
+            "Pulsa \"Termino exacto: serrato\": ahora conviene fijarse en la rama de palabras.",
+            "En el flujo del hibrido abre el nodo \"Fusion RRF\": ves la cuenta 1/(60+puesto) de cada fragmento y por que entra o se queda fuera."],
+    chat: true, flujo: true,
     bloques: ["formulario", "chips", "tarjetaCorpus", "columnas", "resumen"], cols: ["vector", "lexico", "hibrido"], datos: "corpus",
     comp: [{ corpus: "demo", enf: "cde", titulo: "Vectores, palabras e hibrido con las 6 preguntas fijas" }, { corpus: "demo2", enf: "cde", titulo: "Lo mismo con el corpus realista (demo2, 8 preguntas)" }],
     tecnica: { destino: "col-vector", nombre: "las columnas de la fase 2" } },
   { corto: "HNSW", titulo: "Por que HNSW en vez de fuerza bruta",
-    pq: "Comparar la pregunta con cada vector funciona (fuerza bruta) pero el tiempo crece con N. HNSW es un grafo por capas que salta de vecino en vecino: casi igual de bueno y mucho mas rapido con corpus grandes, a cambio de ser aproximado. " +
-        "Pregunta algo con el corpus demo: bajo el resultado de Vectores aparece el panel Fuerza bruta vs HNSW (con ef_search en vivo). La vista del grafo es una simulacion didactica, no el motor real.",
+    pq: "Con vectores, la busqueda directa compara la pregunta con TODOS los vectores (fuerza bruta): es exacta, pero el tiempo crece con N. " +
+        "HNSW construye antes un grafo de vecinos por capas, como un mapa: las capas altas tienen pocas \"autopistas\" para acercarte deprisa y las bajas tienen todos los \"callejones\" para afinar. " +
+        "La busqueda entra por arriba y va bajando, saltando siempre al vecino mas cercano, asi que mira solo una fraccion de los vectores. Es APROXIMADO: gana tiempo a cambio de poder perderse algun vecino real.",
+    fichar: "HNSW cambia exactitud por velocidad. ef_search es el mando: mas alto = mas fiable y mas lento, y se puede cambiar sin reconstruir el indice.",
+    mirar: ["Pregunta algo: en el panel Fuerza bruta vs HNSW compara los ms y si el top-k coincide.",
+            "Sube ef_search y mira si la respuesta de HNSW se acerca a la exacta y cuanto te cuesta.",
+            "Debajo, el recorrido por capas: pulsa \"Paso a paso\" y sigue como baja de la autopista al callejon. OJO: es una simulacion didactica con 37 fragmentos, no el recorrido interno del motor real (vectorlite no lo expone).",
+            "En la tabla Compara, la columna de acierto muestra lo que cuesta aproximar con N grande."],
+    sim: true, detalleSiempre: true,
     bloques: ["formulario", "chips", "tarjetaCorpus", "columnas"], cols: ["vector"], datos: "hnsw",
     comp: [{ hnsw: true, titulo: "Solo el paso de busqueda: fuerza bruta frente a HNSW" }], tecnica: { destino: "col-vector", nombre: "la columna de vectores con el panel HNSW" } },
   { corto: "RLM", titulo: "Que pasa si el LLM necesita iterar (RLM)",
-    pq: "En vez de buscar tu, el corpus es una variable de un REPL y el modelo escribe codigo para explorarlo, llamando a sub-modelos si hace falta. Escala a corpus enormes sin que el modelo raiz vea el texto, pero es la fase mas lenta y cara. " +
-        "Prueba con el corpus Demo 2 (realista) y la pregunta \"enterrada\": aqui es donde mas se nota. No se lanza solo: usa el boton de la columna.",
+    pq: "Hasta aqui, TU codigo decidia como buscar y pegaba el resultado en el prompt. RLM invierte el control: el corpus NO va al prompt, es una variable (<code>contexto</code>) de un REPL de Python. " +
+        "El modelo escribe codigo para explorarlo (buscar con expresiones regulares, leer un trozo, preguntar a un sub-modelo con <code>llm_query</code>), solo ve lo que imprime, truncado, y repite hasta llamar a <code>final(respuesta)</code>.",
+    fichar: "RAG clasico: tu eliges como buscar. RLM: el modelo decide como buscar, iterando. Cuesta varias llamadas (lento y caro), pero no depende de que un buscador fijo acierte a la primera y escala a corpus que no caben en un prompt.",
+    mirar: ["Elige el corpus Demo 2 (realista) y el ejemplo \"Enterrada\": el dato esta en el parrafo 5 de un documento largo.",
+            "RLM no arranca solo: pulsa \"Lanzar RLM\" en su burbuja (son varias llamadas encadenadas).",
+            "En el flujo de abajo, recorre cada iteracion: el codigo que escribio, lo que imprimio y cuando llamo a final()."],
+    chat: true, flujo: true,
     bloques: ["formulario", "chips", "tarjetaCorpus", "columnas", "resumen"], cols: ["rlm", "hibrido"], datos: "corpus",
     comp: [{ corpus: "demo", enf: "fe", titulo: "RLM frente al hibrido (RLM: cada pregunta 2 veces, acierto sobre 12)" }, { corpus: "demo2", enf: "fe", titulo: "Lo mismo con el corpus realista (demo2)" }],
     tecnica: { destino: "col-rlm", nombre: "la columna RLM" } },
@@ -1958,7 +2038,10 @@ function gPintarCompara() {
 // ---------- Pintar el paso ----------
 function gMostrar(p) {
   BLOQUES.forEach(function (id) { $(id).classList.toggle("fuera-guion", p.bloques.indexOf(id) < 0); });
-  ENFOQUES.forEach(function (e) { columnas[e.clave].caja.classList.toggle("fuera-guion", p.cols.indexOf(e.clave) < 0); });
+  // En los pasos con conversacion, las columnas (el detalle de cada metodo) quedan plegadas hasta que se piden; en HNSW se ven siempre (alli vive el panel real)
+  var colsVistas = p.chat && !p.detalleSiempre && !gDetalle[gPaso] ? [] : p.cols;
+  ENFOQUES.forEach(function (e) { columnas[e.clave].caja.classList.toggle("fuera-guion", colsVistas.indexOf(e.clave) < 0); });
+  if (p.bloques.indexOf("columnas") >= 0) $("columnas").classList.toggle("fuera-guion", colsVistas.length === 0);
   // La comparativa en vivo (#resumen) solo enseña las filas del paso
   var visibles = p.cols.length ? p.cols : ENFOQUES.map(function (e) { return e.clave; });
   $("gEstiloFilas").textContent = "body.guion #resumen .fila-barra[data-enf]" + visibles.map(function (c) { return ':not([data-enf="' + c + '"])'; }).join("") + " { display: none; }";
@@ -1991,9 +2074,16 @@ function gPintarPaso() {
   $("gProgresoTxt").textContent = gPaso === 0 ? "Inicio · " + (PASOS.length - 1) + " pasos" : "Paso " + gPaso + " de " + (PASOS.length - 1);
   $("gKicker").textContent = gPaso === 0 ? "Inicio" : "Paso " + gPaso + " de " + (PASOS.length - 1);
   $("gTitulo").textContent = p.titulo;
-  $("gPorque").textContent = p.pq;
+  $("gPorque").innerHTML = p.pq;   // texto fijo escrito arriba (puede llevar <code>)
+  $("gFichar").hidden = !p.fichar;
+  $("gFichar").innerHTML = p.fichar ? "<small>Para fichar</small>" + esc(p.fichar) : "";
+  $("gMirar").hidden = !p.mirar;
+  $("gMirar").innerHTML = p.mirar ? "<b>Que mirar</b><ul>" + p.mirar.map(function (m) { return "<li>" + esc(m) + "</li>"; }).join("") + "</ul>" : "";
+  $("gIntro").innerHTML = p.intro || "";
   gPintarExtra();
   gMostrar(p);
+  gPrepararChat(p);
+  gPrepararIncrustados(p);
   $("gAnt").disabled = gPaso === 0;
   $("gSig").disabled = gPaso === PASOS.length - 1;
   $("gTecnica").textContent = "Ver vista tecnica completa →";
@@ -2019,6 +2109,7 @@ function gAplicar() {
     if (antes !== n) { window.scrollTo(0, 0); if (antes !== null) $("gTitulo").focus(); }
   } else {
     // Exploracion libre: se quita TODO lo que puso el guion y queda el layout de siempre
+    gRestaurar();
     BLOQUES.forEach(function (id) { $(id).classList.remove("fuera-guion"); });
     ENFOQUES.forEach(function (e) { columnas[e.clave].caja.classList.remove("fuera-guion"); });
     $("gEstiloFilas").textContent = "";
@@ -2055,7 +2146,7 @@ window.addEventListener("hashchange", gAplicar);
 document.addEventListener("keydown", function (e) {
   if (gPaso === null || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
   var t = e.target, escribiendo = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
-  var overlay = !$("flujo").hidden || !$("hnswSim").hidden || !$("drawer").hidden;
+  var overlay = (!$("flujo").hidden && !$("flujo").classList.contains("incrustado")) || (!$("hnswSim").hidden && !$("hnswSim").classList.contains("incrustado")) || !$("drawer").hidden;
   if (escribiendo || overlay) return;
   if (e.key === "ArrowRight" && gPaso < PASOS.length - 1) gIr(gPaso + 1);
   if (e.key === "ArrowLeft" && gPaso > 0) gIr(gPaso - 1);
@@ -2066,6 +2157,175 @@ document.addEventListener("keydown", function (e) {
   var original = refrescar;
   refrescar = function () { return original().then(function (x) { if (gPaso !== null) gCargarDatos(); return x; }); };
 })();
+
+
+// ---------- Conversacion: UN hilo por paso, con una burbuja de respuesta POR METODO ----------
+// Por que asi: lo que se ensena es que el MISMO texto de pregunta da respuestas distintas segun el metodo, y eso se ve mejor con las respuestas una al lado de otra
+// que con un chat de un solo metodo. El hilo guarda lo que ya devolvio la API (columnas[x].r); no hay logica nueva de busqueda.
+var gHilo = [];            // [{ q, resp: { clave: { r, ms, ok } } }], los mas recientes al final (maximo 6)
+var gDetalle = {};         // paso -> true si se pidio ver las columnas con todo el detalle
+var gFlujoCtx = null;      // la respuesta (ctx) con la que esta pintado el flujo incrustado
+var gManual = false;       // true si se eligio a mano una pestana del flujo: las respuestas nuevas ya no cambian la fase mostrada
+
+(function () {   // envuelve las funciones de las pantallas anteriores: al terminar lo suyo, avisan al guion
+  var preguntarOriginal = preguntar;
+  preguntar = function (texto) {
+    if (texto.trim() !== "") {
+      gHilo.push({ q: texto, resp: {} });
+      if (gHilo.length > 6) gHilo.shift();
+      gFlujoVacio(); gSimVacio();
+    }
+    preguntarOriginal(texto);
+    if (gPaso !== null) gPintarHilo(true);
+  };
+  var mejoresOriginal = marcarMejores;
+  marcarMejores = function () {
+    mejoresOriginal();
+    var turno = gHilo[gHilo.length - 1];
+    if (turno) ENFOQUES.forEach(function (e) {
+      var c = columnas[e.clave];
+      if (c.r && !turno.resp[e.clave]) turno.resp[e.clave] = { r: c.r, ms: c.ms, ok: acierta(c) };
+    });
+    if (gPaso !== null) { gPintarHilo(false); gSincronizarFlujo(); }
+  };
+  var hnswOriginal = pintarHnsw;
+  pintarHnsw = function (c, texto, esta) {
+    hnswOriginal(c, texto, esta);
+    if ($("hnswSim").classList.contains("incrustado")) { $("hnswSim").classList.remove("vacio"); abrirSimulacion(texto); }
+  };
+  var abrirFlujoOriginal = abrirFlujo;
+  abrirFlujo = function (clave) {   // el boton "Ver flujo" de una columna: con el flujo incrustado, no abre otra pantalla, lo pinta en el paso
+    if ($("flujo").classList.contains("incrustado")) {
+      if (columnas[clave].ctx) { pintarFlujo(clave); gFlujoCtx = columnas[clave].ctx; }
+      $("gSlotFlujo").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    } else abrirFlujoOriginal(clave);
+  };
+  var cerrarFlujoOriginal = cerrarFlujo;
+  cerrarFlujo = function () { if (!$("flujo").classList.contains("incrustado")) cerrarFlujoOriginal(); };   // Esc no cierra uno incrustado
+  var cerrarSimOriginal = cerrarSimulacion;
+  cerrarSimulacion = function () { if (!$("hnswSim").classList.contains("incrustado")) cerrarSimOriginal(); };
+  var tabsOriginal = pintarTabsFlujo;
+  pintarTabsFlujo = function () { tabsOriginal(); gFiltrarTabsFlujo(); };
+})();
+
+$("flujoTabs").addEventListener("click", function (e) {   // elegir una pestana a mano: se respeta
+  var k = e.target.dataset.fase;
+  if ($("flujo").classList.contains("incrustado") && k) { gManual = true; gFlujoCtx = columnas[k].ctx; }
+});
+function gFiltrarTabsFlujo() {   // con el flujo incrustado, solo las pestanas de las fases del paso
+  if (gPaso === null || !$("flujo").classList.contains("incrustado")) return;
+  var cols = PASOS[gPaso].cols;
+  $("flujoTabs").querySelectorAll("button").forEach(function (b) { b.hidden = cols.indexOf(b.dataset.fase) < 0; });
+}
+
+function gTarjetaRespuesta(e, dato, vivo) {
+  var tipos = e.tipos.map(function (t) { return '<span class="badge b-' + t[1] + '">' + t[0] + "</span>"; }).join("");
+  var cab = '<div class="cab"><b>' + e.titulo + "</b>" + tipos + "</div>";
+  if (!dato) {
+    var c = columnas[e.clave];
+    if (vivo && e.clave === "rlm" && c.pendiente) return '<div class="msg-b">' + cab + '<div class="suave">RLM no se lanza solo: son varias llamadas encadenadas al modelo (decenas de segundos o minutos) y gastan tokens.</div><button type="button" class="principal peq" data-gl-rlm>Lanzar RLM con esta pregunta</button></div>';
+    return '<div class="msg-b">' + cab + '<div class="suave">' + (vivo ? '<span class="spinner" style="display:inline-block;vertical-align:middle;width:14px;height:14px;border-width:2px"></span> esperando respuesta...' : "sin respuesta (no se llego a lanzar)") + "</div></div>";
+  }
+  var r = dato.r;
+  if (r.error === "sin_indice") return '<div class="msg-b">' + cab + '<div class="estado error">Falta el indice de este corpus.</div><button type="button" class="peq" data-gl-indexar>Indexar ahora</button></div>';
+  if (r.error) return '<div class="msg-b">' + cab + '<div class="estado error">' + esc(r.error) + "</div></div>";
+  if (r.no_cabe) return '<div class="msg-b">' + cab + '<div class="estado nocabe"><b>No cabe</b> en la ventana del modelo (~' + fmt(r.tokens_entrada) + " tokens): no se llamo al modelo.</div></div>";
+  var marca = dato.ok === true ? '<span class="badge b-bien">acierta</span>' : dato.ok === false ? '<span class="badge b-mal">no acierta</span>' : "";
+  var que = "";
+  if (r.traza) que = "<details><summary>Que hizo el modelo</summary><div>" + r.iteraciones + " iteraciones, " + r.subllamadas + " sub-llamadas; el modelo raiz nunca vio los " + fmt(r.contexto_chars) + " caracteres del corpus.</div></details>";
+  else if (r.fragmentos) que = "<details><summary>Fragmentos que entraron al prompt (" + r.fragmentos.length + ')</summary><div class="ids">' + r.fragmentos.map(function (f) { return '<span class="badge b-nada">' + esc(f.id) + "</span>"; }).join("") + "</div></details>";
+  else if (r.n_docs) que = '<div class="datos">Entraron al prompt los ' + r.n_docs + " documentos: todo el corpus.</div>";
+  return '<div class="msg-b' + (dato.ok === true ? " ok" : "") + '">' + cab + '<div class="respuesta">' + htmlRespuesta(r.texto) + "</div>" +
+    '<div class="datos">' + fmt(dato.ms) + " ms · " + fmt(r.tokens_entrada) + " tokens de entrada · $" + r.coste.toFixed(5) + " " + marca + "</div>" + que + "</div>";
+}
+
+function gPintarHilo(nuevo) {
+  var p = PASOS[gPaso];
+  if (!p.chat) return;
+  var metodos = ENFOQUES.filter(function (e) { return p.cols.indexOf(e.clave) >= 0; });
+  if (gHilo.length === 0) { $("gHilo").innerHTML = '<div class="g-vacio">Todavia no has preguntado. Escribe abajo o pulsa un ejemplo: cada metodo de este paso contestara con la misma pregunta y las respuestas aparecen una al lado de otra.</div>'; return; }
+  $("gHilo").innerHTML = gHilo.map(function (t, i) {
+    var vivo = i === gHilo.length - 1;
+    return '<div class="turno"><div class="msg-u">' + esc(t.q) + '</div><div class="g-resps">' + metodos.map(function (e) { return gTarjetaRespuesta(e, t.resp[e.clave], vivo); }).join("") + "</div></div>";
+  }).join("");
+  if (nuevo) { var ultimo = $("gHilo").querySelector(".turno:last-child"); if (ultimo) ultimo.scrollIntoView({ block: "nearest" }); }
+}
+$("gHilo").onclick = function (e) {
+  if (e.target.dataset.glRlm !== undefined) { var b = columnas.rlm.caja.querySelector("[data-lanzar-rlm]"); if (b) b.click(); }   // el mismo boton de siempre
+  if (e.target.dataset.glIndexar !== undefined) indexar();
+};
+$("gDetalle").onclick = function () {
+  gDetalle[gPaso] = !gDetalle[gPaso];
+  gMostrar(PASOS[gPaso]);
+  gPrepararChat(PASOS[gPaso]);
+};
+
+function gPrepararChat(p) {
+  var conChat = !!p.chat;
+  $("gChat").hidden = !conChat;
+  if (conChat) {
+    // La caja de pregunta (los mismos nodos, con sus eventos) pasa debajo del hilo
+    $("gEntrada").appendChild($("formulario")); $("gEntrada").appendChild($("chips"));
+    $("gDetalle").hidden = !!p.detalleSiempre;
+    $("gDetalle").textContent = gDetalle[gPaso] ? "Ocultar el detalle de cada metodo" : "Ver el detalle de cada metodo";
+    $("gDetalle").setAttribute("aria-expanded", String(!!gDetalle[gPaso]));
+    gPintarHilo(false);
+  } else gDevolverEntrada();
+}
+function gDevolverEntrada() {   // formulario y ejemplos vuelven a su sitio de siempre, justo antes de la tarjeta de corpus
+  if ($("formulario").parentNode === $("gEntrada")) { $("tarjetaCorpus").before($("formulario")); $("tarjetaCorpus").before($("chips")); }
+}
+
+// ---------- Vistas incrustadas: las MISMAS secciones del flujo y de la simulacion HNSW, movidas dentro del paso ----------
+function gIncrustar(id, slot) { var el = $(id); if (el.parentNode !== $(slot)) $(slot).appendChild(el); el.classList.add("incrustado"); el.hidden = false; $(slot).hidden = false; }
+function gDevolver(id, slot) {
+  var el = $(id); $(slot).hidden = true;
+  if (!el.classList.contains("incrustado")) return;
+  el.classList.remove("incrustado", "vacio"); el.hidden = true;
+  document.body.appendChild(el);
+}
+function gRestaurar() {   // al salir del guion o de un paso: todo vuelve a ser el overlay de siempre
+  limpiarTemporizadores(); clearInterval(sim.reloj);
+  flujoEstado.clave = null; gFlujoCtx = null;
+  gDevolver("flujo", "gSlotFlujo"); gDevolver("hnswSim", "gSlotSim");
+  gDevolverEntrada();
+  $("gChat").hidden = true;
+}
+function gPrepararIncrustados(p) {
+  if (p.flujo) { if (!$("flujo").classList.contains("incrustado")) { gIncrustar("flujo", "gSlotFlujo"); gFlujoVacio(); } gSincronizarFlujo(); }
+  else { limpiarTemporizadores(); gDevolver("flujo", "gSlotFlujo"); }
+  if (p.sim) {
+    if (!$("hnswSim").classList.contains("incrustado")) {
+      gIncrustar("hnswSim", "gSlotSim"); gSimVacio();
+      document.querySelector(".sim-ayuda").open = false;   // la explicacion de los parametros empieza plegada: el paso ya cuenta la idea
+      var v = columnas.vector.ctx; if (v && !v.r.error) { $("hnswSim").classList.remove("vacio"); abrirSimulacion(v.pregunta); }
+    }
+  } else { clearInterval(sim.reloj); gDevolver("hnswSim", "gSlotSim"); }
+}
+function gFlujoVacio() {
+  if (!$("flujo").classList.contains("incrustado")) return;
+  limpiarTemporizadores(); flujoEstado.clave = null; gFlujoCtx = null; gManual = false;
+  $("flujoTitulo").textContent = "Flujo de la fase";
+  $("flujoGrafo").innerHTML = '<div class="g-vacio">Aqui aparecera el recorrido de tu pregunta cuando haya respuesta.</div>';
+  $("flujoPanel").innerHTML = "";
+  $("flujo").classList.add("vacio");
+  pintarTabsFlujo();
+}
+function gSimVacio() {
+  if (!$("hnswSim").classList.contains("incrustado")) return;
+  clearInterval(sim.reloj);
+  $("hnswSim").classList.add("vacio");
+  $("simGrafo").innerHTML = ""; $("simPanel").innerHTML = '<div class="g-vacio">Pregunta algo arriba: aqui se dibuja el recorrido por capas de esa pregunta.</div>';
+  $("simPregunta").textContent = "";
+}
+function gSincronizarFlujo() {   // pinta el flujo de la primera fase del paso que ya tenga respuesta; si ya esta pintado con esa respuesta, no repinta
+  if (gPaso === null || !PASOS[gPaso].flujo || !$("flujo").classList.contains("incrustado")) return;
+  var cols = PASOS[gPaso].cols, actual = flujoEstado.clave;
+  var valida = function (k) { return columnas[k].ctx && !columnas[k].ctx.r.error; };
+  if (!(gManual && actual && cols.indexOf(actual) >= 0 && valida(actual))) actual = cols.filter(valida)[0] || null;   // por defecto, la primera fase del paso que ya tenga respuesta
+  if (actual && gFlujoCtx !== columnas[actual].ctx) { $("flujo").classList.remove("vacio"); pintarFlujo(actual); gFlujoCtx = columnas[actual].ctx; }
+  else pintarTabsFlujo();
+}
 
 var estiloFilas = document.createElement("style"); estiloFilas.id = "gEstiloFilas"; document.head.appendChild(estiloFilas);
 gAplicar();
