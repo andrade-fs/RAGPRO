@@ -206,9 +206,12 @@
   .sim-params input[type=number] { width: 60px; padding: 2px 4px; background: var(--tarjeta); color: var(--texto); border: 1px solid var(--borde); border-radius: 6px; }
   #simGrafo svg { width: 100%; min-width: 700px; height: auto; display: block; max-width: 1000px; margin: 0 auto; }
   .sim-capa-fondo { fill: var(--tarjeta); stroke: var(--borde); }
-  .sim-arista { stroke: var(--borde); stroke-width: 1; fill: none; opacity: .7; }
-  .sim-camino { stroke: var(--primario); stroke-width: 3; fill: none; }
-  .sim-bajar { stroke: var(--primario); stroke-width: 2; stroke-dasharray: 4 3; }
+  .sim-arista { stroke: var(--suave); stroke-width: 1.5; opacity: 0; pointer-events: none; }
+  .sim-camino { stroke: var(--primario); stroke-width: 4; stroke-linecap: round; }
+  .sim-bajar { stroke: var(--aviso); stroke-width: 4; stroke-dasharray: 7 4; }
+  .sim-punta { fill: var(--primario); } .sim-punta-bajar { fill: var(--aviso); }
+  #simGrafo .ev { transition: opacity .4s; } #simGrafo .ev.oculto { opacity: 0; }
+  .sim-nodo { cursor: pointer; }
   .sim-nodo { fill: var(--tarjeta); stroke: var(--suave); stroke-width: 1.5; }
   .sim-nodo.visto { fill: var(--vec-fondo); stroke: var(--primario); }
   .sim-nodo.aterriza { fill: var(--primario); stroke: var(--primario); }
@@ -345,6 +348,7 @@
     <h2 id="simTitulo">Como navega HNSW</h2>
     <span class="sim-aviso">SIMULACION DIDACTICA · no es el motor real (vectorlite no expone su camino)</span>
     <button id="simCamino" type="button" class="principal">Resaltar camino completo</button>
+    <button id="simPaso" type="button">▶ Paso a paso</button>
   </div>
   <div class="sim-params" id="simParams">
     <label>M <input type="range" id="simM" min="2" max="32" value="16"><input type="number" id="simMn" min="2" max="64" value="16"></label>
@@ -667,52 +671,110 @@ function lanzarSimulacion() {
       if (este !== sim.pedido) return;
       if (r.error) { $("simGrafo").innerHTML = ""; $("simPanel").innerHTML = '<div class="estado error"><b>Simulacion</b><br>' + esc(r.error) + "</div>"; return; }
       sim.r = r;
+      clearInterval(sim.reloj);
       pintarSimulacion();
     });
 }
+// Layout: cada nodo tiene UNA posicion 2D (espiral de girasol: reparto uniforme, sin amontonarse) y la misma en todas las capas,
+// asi al bajar de capa la flecha es vertical y se ve que es el mismo nodo. Las aristas que no son camino quedan ocultas (salen al pasar el raton).
+var SIM_ANCHO = 960, SIM_MARGEN = 150;
+function simPosiciones(nodos, alto) {
+  var pos = {}, n = nodos.length, cx = SIM_MARGEN + (SIM_ANCHO - SIM_MARGEN) / 2, rx = (SIM_ANCHO - SIM_MARGEN) / 2 - 30, ry = alto / 2 - 26;
+  nodos.forEach(function (nodo, i) {
+    var radio = Math.sqrt((i + 0.5) / n), ang = i * 2.399963;   // angulo aureo
+    pos[nodo.id] = { u: radio * Math.cos(ang), v: radio * Math.sin(ang), x: cx + rx * radio * Math.cos(ang) };
+  });
+  return pos;
+}
+function recorta(x1, y1, x2, y2, r) {   // acorta el final de una flecha para que la punta no quede bajo el circulo
+  var dx = x2 - x1, dy = y2 - y1, l = Math.sqrt(dx * dx + dy * dy) || 1;
+  return [x2 - dx / l * r, y2 - dy / l * r];
+}
+// Camino de una capa: cada nodo visitado "lo descubrio" el nodo que se estaba explorando (padre). El camino = cadenas padre->hijo
+// desde la entrada hasta el nodo donde aterriza (capas altas) o hasta cada resultado del top-k (capa 0)
+function caminoDeCapa(c) {
+  var padre = {}, orden = {}, k = 0;
+  c.pasos.forEach(function (q) { q.vecinos.forEach(function (v) { if (padre[v.id] === undefined) { padre[v.id] = q.actual; orden[v.id] = k++; } }); });
+  var destinos = c.capa > 0 ? [c.aterriza] : c.resultados, aristas = {};
+  destinos.forEach(function (d) {
+    for (var n = d, guarda = 0; padre[n] !== undefined && n !== c.entrada && guarda < 200; n = padre[n], guarda++) aristas[padre[n] + ">" + n] = { a: padre[n], b: n, o: orden[n] };
+  });
+  return Object.keys(aristas).map(function (z) { return aristas[z]; }).sort(function (a, b) { return a.o - b.o; });
+}
 function pintarSimulacion() {
-  var r = sim.r, total = r.capas_total, ancho = 960, alto = 120, margen = 150, y0 = 20;
-  var nodos = r.nodos, x = {};
-  nodos.forEach(function (n, i) { x[n.id] = margen + 20 + i * (ancho - margen - 40) / (nodos.length - 1); });
-  var yCapa = function (capa) { return y0 + (total - 1 - capa) * alto + 70; };
-  var enCamino = {};   // aristas recorridas "capa:a-b" y nodos visitados/aterrizaje por capa
+  var r = sim.r, total = r.capas_total, nodos = r.nodos;
+  var altoCapa = function (capa) { return capa === 0 ? 300 : 190; }, gap = 26;   // la capa 0 (casi todos los nodos) tiene mas sitio
+  var yTop = {}, yAcum = 10;
+  r.capas.forEach(function (c) { yTop[c.capa] = yAcum; yAcum += altoCapa(c.capa) + gap; });
+  var pos = simPosiciones(nodos, 300);
+  var pxy = function (id, capa) { return { x: pos[id].x, y: yTop[capa] + altoCapa(capa) / 2 + pos[id].v * (altoCapa(capa) / 2 - 26) }; };
   var topk = {}; r.topk_sim.forEach(function (i) { topk[i] = 1; });
-  var svg = '<svg viewBox="0 0 ' + ancho + " " + (total * alto + 50) + '" role="img" aria-label="Capas de HNSW y camino de la consulta">';
-  r.capas.slice().reverse().forEach(function (c) {   // de la capa 0 a la mas alta, solo para dibujar
-    var y = yCapa(c.capa), sel = sim.capaSel === null || sim.capaSel === c.capa;
-    svg += '<rect class="sim-capa-fondo" x="4" y="' + (y - 50) + '" width="' + (ancho - 8) + '" height="' + (alto - 8) + '" rx="8" opacity="' + (sel ? 1 : .45) + '"/>';
-    svg += '<text class="sim-etiqueta" data-capa="' + c.capa + '" x="14" y="' + (y - 28) + '">Capa ' + c.capa + "</text>";
-    svg += '<text x="14" y="' + (y - 14) + '" style="font-size:10px">' + NOMBRE_CAPA(c.capa, total) + "</text>";
-    var enCapa = nodos.filter(function (n) { return n.nivel >= c.capa; });
-    svg += '<text x="14" y="' + (y + 40) + '" style="font-size:10px">' + enCapa.length + " nodos</text>";
-    var aristas = r.aristas.filter(function (a) { return a.capa === c.capa; });
-    if (aristas.length <= 70) aristas.forEach(function (a) {
-      svg += '<path class="sim-arista" d="M' + x[a.a] + " " + y + " Q" + (x[a.a] + x[a.b]) / 2 + " " + (y - Math.min(40, Math.abs(x[a.a] - x[a.b]) / 4)) + " " + x[a.b] + " " + y + '"/>';
+  var svg = '<svg viewBox="0 0 ' + SIM_ANCHO + " " + yAcum + '" role="img" aria-label="Capas de HNSW y camino de la consulta">' +
+    '<defs><marker id="flechaCamino" markerWidth="4" markerHeight="4" refX="3" refY="2" orient="auto"><path d="M0,0 L4,2 L0,4 z" class="sim-punta"/></marker>' +
+    '<marker id="flechaBajar" markerWidth="4" markerHeight="4" refX="3" refY="2" orient="auto"><path d="M0,0 L4,2 L0,4 z" class="sim-punta-bajar"/></marker></defs>';
+  var eventos = [], aristasOcultas = "", caminos = "", nodosSvg = "", flechasBajar = "";
+  r.capas.forEach(function (c, idx) {
+    var sel = sim.capaSel === null || sim.capaSel === c.capa, h = altoCapa(c.capa), op = sel ? 1 : .3;
+    svg += '<g opacity="' + (sel ? 1 : .45) + '"><rect class="sim-capa-fondo" x="4" y="' + yTop[c.capa] + '" width="' + (SIM_ANCHO - 8) + '" height="' + h + '" rx="10"/>' +
+      '<text class="sim-etiqueta" data-capa="' + c.capa + '" x="16" y="' + (yTop[c.capa] + 24) + '" style="font-size:14px">Capa ' + c.capa + "</text>" +
+      '<text x="16" y="' + (yTop[c.capa] + 40) + '" style="font-size:11px">' + NOMBRE_CAPA(c.capa, total) + "</text>" +
+      '<text x="16" y="' + (yTop[c.capa] + 56) + '" style="font-size:11px">' + nodos.filter(function (n) { return n.nivel >= c.capa; }).length + " nodos</text></g>";
+    // aristas de la capa: ocultas; solo aparecen al pasar el raton por uno de sus nodos
+    r.aristas.filter(function (a) { return a.capa === c.capa; }).forEach(function (a) {
+      var p = pxy(a.a, c.capa), q = pxy(a.b, c.capa);
+      aristasOcultas += '<line class="sim-arista" data-capa="' + c.capa + '" data-a="' + a.a + '" data-b="' + a.b + '" x1="' + p.x + '" y1="' + p.y + '" x2="' + q.x + '" y2="' + q.y + '"/>';
     });
-    // el camino de esta capa: de cada nodo explorado a sus vecinos nuevos (en la capa 0, todos los nodos explorados)
-    c.pasos.forEach(function (p) {
-      p.vecinos.forEach(function (v) {
-        svg += '<path class="sim-camino" opacity="' + (sel ? 1 : .2) + '" d="M' + x[p.actual] + " " + y + " Q" + (x[p.actual] + x[v.id]) / 2 + " " + (y - Math.min(40, Math.abs(x[p.actual] - x[v.id]) / 4)) + " " + x[v.id] + " " + y + '"/>';
-      });
+    // camino de esta capa: flechas gruesas
+    caminoDeCapa(c).forEach(function (e) {
+      var p = pxy(e.a, c.capa), q = pxy(e.b, c.capa), f = recorta(p.x, p.y, q.x, q.y, 10);
+      eventos.push(1);
+      caminos += '<line class="sim-camino ev" data-ev="' + (eventos.length - 1) + '" opacity="' + op + '" x1="' + p.x + '" y1="' + p.y + '" x2="' + f[0] + '" y2="' + f[1] + '" marker-end="url(#flechaCamino)"/>';
     });
+    // al bajar: del nodo donde aterriza esta capa al MISMO nodo en la de abajo (su entrada)
+    if (idx < r.capas.length - 1) {
+      var abajo = r.capas[idx + 1], p = pxy(c.aterriza, c.capa), q = pxy(c.aterriza, abajo.capa), f = recorta(p.x, p.y + 10, q.x, q.y, 10);
+      eventos.push(1);
+      flechasBajar += '<line class="sim-bajar ev" data-ev="' + (eventos.length - 1) + '" x1="' + p.x + '" y1="' + (p.y + 10) + '" x2="' + f[0] + '" y2="' + f[1] + '" marker-end="url(#flechaBajar)"/>' +
+        '<text class="ev" data-ev="' + (eventos.length - 1) + '" x="' + (p.x + 8) + '" y="' + ((p.y + q.y) / 2) + '" style="font-size:11px;font-weight:700;fill:var(--aviso)">baja a la capa ' + abajo.capa + "</text>";
+    }
     var vistos = {}; c.visitados.forEach(function (i) { vistos[i] = 1; });
-    enCapa.forEach(function (n) {
-      var clases = "sim-nodo" + (vistos[n.id] ? " visto" : "") + (c.capa === 0 && topk[n.id] ? " topk" : "") + (n.id === c.aterriza && c.capa > 0 ? " aterriza" : "");
-      svg += '<circle class="' + clases + '" cx="' + x[n.id] + '" cy="' + y + '" r="' + (n.id === c.aterriza ? 8 : 5.5) + '"><title>' + n.id + " · " + n.doc + "</title></circle>";
-      if (n.id === c.aterriza || (c.capa === 0 && topk[n.id])) svg += '<text x="' + x[n.id] + '" y="' + (y + 22) + '" text-anchor="middle">' + n.id + "</text>";
+    nodos.filter(function (n) { return n.nivel >= c.capa; }).forEach(function (n) {
+      var p = pxy(n.id, c.capa), esEntrada = n.id === c.entrada, esAterriza = n.id === c.aterriza;
+      var clases = "sim-nodo" + (vistos[n.id] ? " visto" : "") + (c.capa === 0 && topk[n.id] ? " topk" : "") + (esAterriza && c.capa > 0 ? " aterriza" : "");
+      nodosSvg += '<circle class="' + clases + '" data-capa="' + c.capa + '" data-id="' + n.id + '" cx="' + p.x + '" cy="' + p.y + '" r="' + (esEntrada || esAterriza ? 9 : 6) + '" opacity="' + op + '"><title>' + n.id + " · " + n.doc + "</title></circle>";
+      var etiqueta = (esEntrada ? "entra " : "") + (esAterriza && c.capa > 0 ? (esEntrada ? "= aterriza " : "aterriza ") : "") + ((esEntrada || esAterriza || (c.capa === 0 && topk[n.id])) ? n.id : "");
+      if (etiqueta) nodosSvg += '<text x="' + (p.x - 14) + '" y="' + (p.y + 4) + '" text-anchor="end" opacity="' + op + '" style="font-weight:700">' + etiqueta + "</text>";
     });
-    if (c.capa === 0) r.topk_exacto.forEach(function (i) { svg += '<circle class="sim-anillo" cx="' + x[i] + '" cy="' + y + '" r="10"/>'; });
+    if (c.capa === 0) r.topk_exacto.forEach(function (i) { var p = pxy(i, 0); nodosSvg += '<circle class="sim-anillo" cx="' + p.x + '" cy="' + p.y + '" r="12"/>'; });
   });
-  // al bajar de capa, se entra en el mismo nodo de la capa de abajo
-  r.capas.forEach(function (c, i) {
-    if (i === r.capas.length - 1) return;
-    svg += '<line class="sim-bajar" x1="' + x[c.aterriza] + '" y1="' + (yCapa(c.capa) + 8) + '" x2="' + x[c.aterriza] + '" y2="' + (yCapa(c.capa - 1) - 8) + '"/>';
-  });
-  svg += "</svg>";
-  svg += '<div class="suave" style="font-size:12px;padding:4px 12px">Azul claro = nodo visitado · azul macizo = donde aterriza la busqueda en esa capa · verde = top-k de la simulacion · anillo rojo discontinuo = top-k exacto (fuerza bruta). Pulsa «Capa N» para ver sus saltos.</div>';
+  svg += aristasOcultas + caminos + flechasBajar + nodosSvg + "</svg>";
+  svg += '<div class="suave" style="font-size:12px;padding:4px 12px">Cada nodo esta en el mismo sitio en todas las capas. <b>Flechas gruesas azules</b> = los saltos que dio la busqueda en esa capa; <b>flechas amarillas</b> = baja de capa por el nodo donde aterrizo. ' +
+    "Azul claro = visitado · azul macizo = aterriza · verde = top-k de la simulacion · anillo rojo discontinuo = top-k exacto. Pasa el raton por un nodo para ver sus enlaces en esa capa; pulsa «Capa N» para ver sus saltos.</div>";
   $("simGrafo").innerHTML = svg;
+  sim.eventos = eventos.length;
   pintarPanelSim();
 }
+// Paso a paso: oculta el camino y lo va encendiendo salto a salto (de arriba abajo). Con "reducir movimiento" lo enciende de golpe
+function reproducirSim() {
+  clearInterval(sim.reloj);
+  sim.capaSel = null; pintarSimulacion();
+  var piezas = document.querySelectorAll("#simGrafo .ev");
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  piezas.forEach(function (e) { e.classList.add("oculto"); });
+  var k = 0;
+  sim.reloj = setInterval(function () {
+    document.querySelectorAll('#simGrafo .ev[data-ev="' + k + '"]').forEach(function (e) { e.classList.remove("oculto"); });
+    if (++k >= sim.eventos) clearInterval(sim.reloj);
+  }, 650);
+}
+$("simGrafo").onmouseover = function (e) {
+  if (!e.target.dataset || e.target.dataset.id === undefined) return;
+  document.querySelectorAll("#simGrafo .sim-arista").forEach(function (l) {
+    var suyo = l.dataset.capa === e.target.dataset.capa && (l.dataset.a === e.target.dataset.id || l.dataset.b === e.target.dataset.id);
+    l.style.opacity = suyo ? .8 : 0;
+  });
+};
+$("simGrafo").onmouseout = function () { document.querySelectorAll("#simGrafo .sim-arista").forEach(function (l) { l.style.opacity = 0; }); };
 function pintarPanelSim() {
   var r = sim.r, p = r.parametros, html = "";
   var coincide = function (b) { return b ? '<b style="color:var(--bien)">coincide con el exacto</b>' : '<b style="color:var(--mal)">DIFIERE del exacto</b>'; };
@@ -742,12 +804,13 @@ function pintarPanelSim() {
   $("simPanel").innerHTML = html;
 }
 $("simGrafo").onclick = function (e) {
-  var capa = e.target.dataset ? e.target.dataset.capa : undefined;
-  if (capa === undefined) return;
+  if (!e.target.classList || !e.target.classList.contains("sim-etiqueta")) return;
+  var capa = e.target.dataset.capa;
   sim.capaSel = sim.capaSel === +capa ? null : +capa;
   pintarSimulacion();
 };
-$("simCamino").onclick = function () { sim.capaSel = null; pintarSimulacion(); };
+$("simCamino").onclick = function () { clearInterval(sim.reloj); sim.capaSel = null; pintarSimulacion(); };
+$("simPaso").onclick = reproducirSim;
 $("simVolver").onclick = function () { $("hnswSim").hidden = true; };
 document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("hnswSim").hidden) $("hnswSim").hidden = true; });
 [["simM", "simMn"], ["simEfc", "simEfcn"], ["simEfs", "simEfsn"]].forEach(function (par) {
