@@ -96,7 +96,7 @@ Comandos con `.venv/bin/python` en vez de `python`: asi usas el Python del entor
 | `RAGPRO_MCP_HOSTS` | Lista (separada por comas) de hosts a los que la demo 3 puede conectarse; defensa contra SSRF ([docs/16](docs/16-demo3-mcp.md)) | vacia = cualquier host `http(s)` |
 
 **Primera visita (5 minutos):** (1) escribe una pregunta o pulsa un ejemplo (*Sinonimo: "nalgas"*): las columnas se rellenan solas (ver [Frontal](#frontal)); (2) pulsa **Guion paso a paso** (arriba a la derecha) para el recorrido guiado de las fases, con el "por que" de cada una ([docs/17](docs/17-guion.md)); (3) para probar la demo 3 (MCP) levanta en otra terminal `.venv/bin/python scripts/mcp_pruebas.py` y pega `http://127.0.0.1:8001/mcp` en su panel ([docs/16](docs/16-demo3-mcp.md)).
-Las tablas *Compara* del guion salen de `runs/`, que se crea al ejecutar `comparar.py` (paso opcional, ~5 min y gasta tokens del LLM; ver mas abajo). Hasta entonces el guion funciona y avisa de que aun no hay medicion; la tabla de una corrida real esta en [Resultado esperado](#resultado-esperado-de-compararpy).
+Las tablas *Compara* del guion salen de `runs/comparar_demo.json` y `runs/comparar_demo2.json`, que vienen **versionados como snapshot de ejemplo** (una corrida real), asi que ya ves datos sin gastar tokens. `comparar.py` (opcional, ~5 min y gasta tokens del LLM; ver mas abajo) los regenera con tus propias mediciones; la tabla en texto esta en [Resultado esperado](#resultado-esperado-de-compararpy).
 Si algo falla, mira [Troubleshooting](#troubleshooting).
 
 ## Mapa del repo

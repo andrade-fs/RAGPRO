@@ -1,0 +1,108 @@
+{
+ "corpus": "demo2",
+ "filas": [
+  {
+   "enfoque": "a) todo en el prompt",
+   "n": "demo2",
+   "tokens_entrada": 14691,
+   "tokens_salida": 156,
+   "ms": 4019,
+   "coste": 0.0334348,
+   "aciertos": 8,
+   "intentos": 8,
+   "preguntas": 8,
+   "no_cabe": false,
+   "iteraciones": 0.0,
+   "subllamadas": 0.0,
+   "fecha": "2026-12-09 17:12:17"
+  },
+  {
+   "enfoque": "b) indice local",
+   "n": "demo2",
+   "tokens_entrada": 1899,
+   "tokens_salida": 129,
+   "ms": 2967,
+   "coste": 0.004690980000000001,
+   "aciertos": 6,
+   "intentos": 8,
+   "preguntas": 8,
+   "no_cabe": false,
+   "iteraciones": 0.0,
+   "subllamadas": 0.0,
+   "fecha": "2026-12-09 17:12:17"
+  },
+  {
+   "enfoque": "c) solo vectores",
+   "n": "demo2",
+   "tokens_entrada": 465,
+   "tokens_salida": 130,
+   "ms": 3216,
+   "coste": 0.0014819000000000004,
+   "aciertos": 8,
+   "intentos": 8,
+   "preguntas": 8,
+   "no_cabe": false,
+   "iteraciones": 0.0,
+   "subllamadas": 0.0,
+   "fecha": "2026-12-09 17:12:17"
+  },
+  {
+   "enfoque": "d) solo lexico",
+   "n": "demo2",
+   "tokens_entrada": 471,
+   "tokens_salida": 164,
+   "ms": 3441,
+   "coste": 0.0016069200000000004,
+   "aciertos": 5,
+   "intentos": 8,
+   "preguntas": 8,
+   "no_cabe": false,
+   "iteraciones": 0.0,
+   "subllamadas": 0.0,
+   "fecha": "2026-12-09 17:12:17"
+  },
+  {
+   "enfoque": "e) hibrido",
+   "n": "demo2",
+   "tokens_entrada": 466,
+   "tokens_salida": 126,
+   "ms": 2969,
+   "coste": 0.0014688800000000003,
+   "aciertos": 8,
+   "intentos": 8,
+   "preguntas": 8,
+   "no_cabe": false,
+   "iteraciones": 0.0,
+   "subllamadas": 0.0,
+   "fecha": "2026-12-09 17:12:17"
+  },
+  {
+   "enfoque": "f) RLM (fase 3)",
+   "n": "demo2",
+   "tokens_entrada": 6945,
+   "tokens_salida": 915,
+   "ms": 17745,
+   "coste": 0.018632950000000002,
+   "aciertos": 16,
+   "intentos": 16,
+   "preguntas": 8,
+   "no_cabe": false,
+   "iteraciones": 4.6875,
+   "subllamadas": 0.0,
+   "fecha": "2026-12-09 17:12:17"
+  }
+ ],
+ "hnsw": [
+  {
+   "n": "demo2",
+   "vectores": 192,
+   "ms_fuerza_bruta": 0.5260468751657754,
+   "ms_hnsw": 0.021005136659368873,
+   "acierto_fuerza_bruta": 8,
+   "acierto_hnsw": 8,
+   "coinciden": 8,
+   "preguntas": 8,
+   "fecha": "2026-12-09 17:12:17"
+  }
+ ]
+}

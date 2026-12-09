@@ -11,5 +11,8 @@ ajustes.json
 data/subidos/
 
 # Resultados de ejecuciones y basura del sistema
-runs/
+# runs/: trazas locales ignoradas; solo se versiona el snapshot de ejemplo de comparar.py
+runs/*
+!runs/comparar_demo.json
+!runs/comparar_demo2.json
 .DS_Store
