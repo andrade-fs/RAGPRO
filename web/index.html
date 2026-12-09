@@ -21,6 +21,11 @@
     --rlm: #0b7285; --rlm-fondo: #d3f3f8; --idx: #7436b8; --idx-fondo: #efe3fb; --fus: #12703a; --fus-fondo: #dcf3e5; --nada-fondo: #e8eaf0;
     --bien: #12703a; --bien-fondo: #dcf3e5; --mal: #b3261e; --mal-fondo: #fde4e1; --aviso-fondo: #fff1c7; --aviso: #7a5800;
     --sombra: 0 1px 3px rgba(20, 30, 60, .12);
+    --sombra-alta: -4px 0 20px rgba(0, 0, 0, .3); --velo: rgba(0, 0, 0, .45); --sobre-solido: #fff;
+    /* Escala unica de tamanos, radios y espacios: todas las vistas usan estos (no valores sueltos) */
+    --t-micro: 11px; --t-peq: 12px; --t-med: 13px; --t-base: 15px;
+    --r-sm: 6px; --r-ctl: 8px; --r-card: 12px;
+    --e1: 8px; --e2: 12px; --e3: 16px;
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -29,39 +34,49 @@
       --vec: #8db0ff; --vec-fondo: #1f2d52; --lex: #ffb55c; --lex-fondo: #4a3216;
       --rlm: #66d9e8; --rlm-fondo: #123c45; --idx: #c9a0ff; --idx-fondo: #3a2757; --fus: #6fdc9a; --fus-fondo: #17402a; --nada-fondo: #2a3040;
       --bien: #6fdc9a; --bien-fondo: #17402a; --mal: #ff9d94; --mal-fondo: #4a1f1c; --aviso-fondo: #4a3d10; --aviso: #ffd978;
-      --sombra: none;
+      --sombra: none; --sobre-solido: #0b1020;
     }
   }
   * { box-sizing: border-box; }
-  body { font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: var(--fondo); color: var(--texto); }
+  body { font: var(--t-base)/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: var(--fondo); color: var(--texto); }
   :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
   main { max-width: 1600px; margin: 0 auto; padding: 16px 20px 60px; }
   h1 { font-size: 22px; margin: 0; }
   h2 { font-size: 16px; margin: 0 0 4px; }
-  .suave { color: var(--suave); font-size: 13px; }
+  .suave { color: var(--suave); font-size: var(--t-med); }
+  .suave.chico { font-size: var(--t-peq); }
+  .ok-txt { color: var(--bien); } .mal-txt { color: var(--mal); }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   button, select, input[type=text], input[type=number], textarea { font: inherit; color: inherit; }
-  button { padding: 7px 14px; cursor: pointer; border: 1px solid var(--borde); border-radius: 8px; background: var(--tarjeta); }
+  button { padding: 7px 14px; cursor: pointer; border: 1px solid var(--borde); border-radius: var(--r-ctl); background: var(--tarjeta); }
+  /* Un solo juego de botones: base (secundario), .principal (relleno), .acento (contorno de color), .peq (compacto) */
+  button.peq { padding: 4px 10px; font-size: var(--t-med); }
+  button.acento:not(:disabled) { border-color: var(--primario); color: var(--primario); font-weight: 600; }
+  button.ancho { width: 100%; }
+  input[type=text], input[type=number], textarea { background: var(--tarjeta); color: var(--texto); border: 1px solid var(--borde); border-radius: var(--r-sm); padding: 4px 8px; }
+  input[type=number].corto { width: 64px; }
   button:hover { border-color: var(--primario); }
   button:disabled { opacity: .5; cursor: not-allowed; }
   button.principal { background: var(--primario); color: var(--sobre-primario); border-color: var(--primario); font-weight: 600; }
-  .tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 12px; padding: 14px 16px; box-shadow: var(--sombra); margin-top: 14px; }
+  .tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--r-card); padding: var(--e2) var(--e3); box-shadow: var(--sombra); margin-top: var(--e3); }
 
   /* Cabecera y pregunta (lo mas importante de la pantalla) */
   .cabecera { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
   .pregunta { display: flex; gap: 10px; margin-top: 12px; }
-  .pregunta input { flex: 1; min-width: 0; padding: 14px 16px; font-size: 18px; border: 2px solid var(--primario); border-radius: 12px; background: var(--tarjeta); }
-  .pregunta button { font-size: 17px; padding: 0 28px; border-radius: 12px; }
+  .pregunta input { flex: 1; min-width: 0; padding: 14px 16px; font-size: 18px; border: 2px solid var(--primario); border-radius: var(--r-card); background: var(--tarjeta); }
+  .pregunta button { font-size: 17px; padding: 0 28px; border-radius: var(--r-card); }
+  @media (max-width: 600px) { h1 { font-size: 20px; } .pregunta input { font-size: 16px; padding: 12px; } .pregunta button { font-size: 16px; padding: 0 16px; } .chips .rlm-opt { margin-left: 0; } }
   .chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
-  .chip { border-radius: 999px; padding: 5px 14px; font-size: 13px; }
+  .chip { border-radius: 999px; padding: 5px 14px; font-size: var(--t-med); }
+  .chips .rlm-opt { margin-left: auto; }
   .barra { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
-  .segmentado { display: inline-flex; border: 1px solid var(--borde); border-radius: 8px; overflow: hidden; }
+  .segmentado { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--borde); border-radius: var(--r-ctl); overflow: hidden; }
   .segmentado label { padding: 6px 12px; cursor: pointer; font-size: 14px; border-right: 1px solid var(--borde); }
   .segmentado label:last-child { border-right: 0; }
   .segmentado input:checked + span { font-weight: 700; color: var(--primario); }
   .segmentado label:has(input:checked) { background: var(--vec-fondo); }
   .segmentado label:has(input:focus-visible) { outline: 3px solid var(--foco); outline-offset: -3px; }
-  .pill { border-radius: 999px; padding: 3px 12px; font-size: 13px; font-weight: 600; }
+  .pill { border-radius: 999px; padding: 3px 12px; font-size: var(--t-med); font-weight: 600; }
   .pill.ok { background: var(--bien-fondo); color: var(--bien); }
   .pill.mal { background: var(--mal-fondo); color: var(--mal); }
   .pill.aviso { background: var(--aviso-fondo); color: var(--aviso); }
@@ -70,19 +85,19 @@
   progress { flex: 1; max-width: 420px; height: 12px; }
 
   /* Las 5 columnas: rejilla que se adapta; en pantallas estrechas hay scroll horizontal */
-  #columnas { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-top: 14px; align-items: start; }
+  #columnas { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-top: var(--e3); align-items: start; }
   @media (max-width: 1500px) { #columnas { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(300px, 80%); overflow-x: auto; padding-bottom: 8px; } }
   @media (min-width: 700px) and (max-width: 1500px) { #columnas { grid-auto-columns: 340px; } }
-  .col { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 12px; padding: 12px; box-shadow: var(--sombra); min-width: 0; }
+  .col { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--r-card); padding: var(--e2); box-shadow: var(--sombra); min-width: 0; }
   .col h3 { margin: 0; font-size: 15px; }
-  .col .que { margin: 4px 0 8px; min-height: 5.4em; }
-  .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
-  .badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; text-transform: uppercase; letter-spacing: .03em; }
+  .col .que { margin: 4px 0 var(--e1); min-height: 5.4em; }
+  .badges { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 0; }
+  .badge { font-size: var(--t-micro); font-weight: 700; padding: 2px 8px; border-radius: 6px; text-transform: uppercase; letter-spacing: .03em; }
   .b-vec { background: var(--vec-fondo); color: var(--vec); } .b-lex { background: var(--lex-fondo); color: var(--lex); }
   .b-idx { background: var(--idx-fondo); color: var(--idx); } .b-rlm { background: var(--rlm-fondo); color: var(--rlm); }
   .b-nada { background: var(--nada-fondo); color: var(--suave); }
   .b-bien { background: var(--bien-fondo); color: var(--bien); } .b-mal { background: var(--mal-fondo); color: var(--mal); }
-  .estado { border-radius: 8px; padding: 10px; font-size: 14px; }
+  .estado { border-radius: var(--r-ctl); padding: 8px 10px; font-size: var(--t-med); }
   .estado.vacio { border: 1px dashed var(--borde); color: var(--suave); }
   .estado.cargando { background: var(--nada-fondo); display: flex; align-items: center; gap: 10px; }
   .estado.error, .estado.nocabe { background: var(--mal-fondo); color: var(--mal); }
@@ -92,76 +107,79 @@
   @keyframes gira { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
   .respuesta { white-space: pre-wrap; margin: 4px 0 10px; }
-  .cita { background: var(--vec-fondo); color: var(--vec); font-weight: 700; border-radius: 4px; padding: 0 4px; font-size: 13px; }
+  .cita { background: var(--vec-fondo); color: var(--vec); font-weight: 700; border-radius: 4px; padding: 0 4px; font-size: var(--t-med); }
   .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
-  .tile { border: 1px solid var(--borde); border-radius: 8px; padding: 5px 7px; }
+  .tile { border: 1px solid var(--borde); border-radius: var(--r-ctl); padding: 5px 7px; }
   .tile b { display: block; font-size: clamp(13px, 1.05vw, 16px); overflow-wrap: anywhere; line-height: 1.2; font-variant-numeric: tabular-nums; }
-  .tile span { font-size: 11px; color: var(--suave); }
+  .tile span { font-size: var(--t-micro); color: var(--suave); }
   .tile.mejor { border-color: var(--bien); background: var(--bien-fondo); }
   .tile.mejor b { color: var(--bien); }
   .marcas { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; min-height: 0; }
   .col.gana { border-color: var(--bien); box-shadow: 0 0 0 2px var(--bien-fondo); }
-  .seccion { font-size: 12px; font-weight: 700; color: var(--suave); text-transform: uppercase; margin: 12px 0 4px; }
+  .seccion { font-size: var(--t-peq); font-weight: 700; color: var(--suave); text-transform: uppercase; letter-spacing: .03em; margin: var(--e2) 0 4px; }
+  .seccion.primera { margin-top: 0; }
   .listas { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 6px; }
-  .lista { border-radius: 8px; padding: 6px; min-width: 0; font-size: 12px; }
-  .lista h5 { margin: 0 0 4px; font-size: 11px; text-transform: uppercase; }
+  .lista { border-radius: var(--r-ctl); padding: 6px; min-width: 0; font-size: var(--t-peq); }
+  .lista h5 { margin: 0 0 4px; font-size: var(--t-micro); text-transform: uppercase; }
   .lista ol { margin: 0; padding-left: 16px; max-height: 11em; overflow-y: auto; }
   .lista li.elegido { font-weight: 800; text-decoration: underline; }
   .lista li { overflow-wrap: anywhere; }
   .l-vec { background: var(--vec-fondo); color: var(--vec); } .l-lex { background: var(--lex-fondo); color: var(--lex); }
   .l-idx { background: var(--idx-fondo); color: var(--idx); } .l-fus { background: var(--fus-fondo); color: var(--fus); }
-  details.frag { border: 1px solid var(--borde); border-radius: 8px; margin-top: 6px; font-size: 13px; }
+  details.frag { border: 1px solid var(--borde); border-radius: var(--r-ctl); margin-top: 6px; font-size: var(--t-med); }
   details.frag summary { cursor: pointer; padding: 6px 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
   details.frag p { margin: 0; padding: 0 8px 8px; color: var(--suave); overflow-wrap: anywhere; }
 
   /* Comparativa: barras simples en CSS */
   .resumen[hidden] { display: none; }
-  .fila-barra { display: grid; grid-template-columns: 210px 1fr 1fr; gap: 12px; align-items: center; padding: 4px 0; font-size: 13px; }
-  .fila-barra.cab { color: var(--suave); font-size: 12px; font-weight: 700; text-transform: uppercase; }
+  .fila-barra { display: grid; grid-template-columns: 210px 1fr 1fr; gap: var(--e2); align-items: center; padding: 4px 0; font-size: var(--t-med); }
+  .fila-barra.cab { color: var(--suave); font-size: var(--t-peq); font-weight: 700; text-transform: uppercase; }
   .barra-fondo { background: var(--nada-fondo); border-radius: 6px; height: 22px; position: relative; }
   .barra-valor { height: 100%; border-radius: 6px; background: var(--primario); opacity: .75; min-width: 2px; }
   .barra-valor.mejor { background: var(--bien); opacity: 1; }
-  .barra-texto { position: absolute; left: 8px; top: 1px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .barra-texto { position: absolute; left: 8px; top: 1px; font-size: var(--t-peq); font-weight: 600; font-variant-numeric: tabular-nums; }
   @media (max-width: 800px) { .fila-barra { grid-template-columns: 1fr; } .fila-barra.cab { display: none; } }
 
   /* Documentos */
-  .zona { display: block; border: 2px dashed var(--borde); border-radius: 12px; padding: 22px; text-align: center; cursor: pointer; margin: 10px 0; }
+  .zona { display: block; border: 2px dashed var(--borde); border-radius: var(--r-card); padding: 22px; text-align: center; cursor: pointer; margin: 10px 0; }
   .zona.encima, .zona:hover, #archivos:focus-visible + .zona { border-color: var(--primario); background: var(--vec-fondo); }
   .doc { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--borde); flex-wrap: wrap; }
+  .nota-indexar { margin-top: 6px; } .fila-docs { margin-top: var(--e1); }
   .doc .nombre { flex: 1; min-width: 160px; font-weight: 600; }
-  .doc button { padding: 3px 10px; font-size: 13px; }
+  .doc .peq { padding: 3px 10px; }
 
   /* Ajustes: panel lateral */
-  #fondo { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); z-index: 10; }
-  #drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(460px, 100%); background: var(--tarjeta); z-index: 11; display: flex; flex-direction: column; box-shadow: -4px 0 20px rgba(0, 0, 0, .3); }
+  #fondo { position: fixed; inset: 0; background: var(--velo); z-index: 10; }
+  #drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(460px, 100%); background: var(--tarjeta); z-index: 11; display: flex; flex-direction: column; box-shadow: var(--sombra-alta); }
   #drawer[hidden], #fondo[hidden] { display: none; }
-  .drawer-cab { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--borde); }
-  .drawer-cuerpo { overflow-y: auto; padding: 4px 18px 18px; flex: 1; }
-  .drawer-pie { padding: 12px 18px; border-top: 1px solid var(--borde); display: flex; gap: 10px; }
-  .drawer-cuerpo h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--suave); margin: 18px 0 6px; }
-  .campo { border: 1px solid var(--borde); border-left: 4px solid var(--borde); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+  .drawer-cab { display: flex; justify-content: space-between; align-items: center; padding: var(--e2) var(--e3); border-bottom: 1px solid var(--borde); }
+  .drawer-cuerpo { overflow-y: auto; padding: 4px var(--e3) var(--e3); flex: 1; }
+  .drawer-pie { padding: var(--e2) var(--e3); border-top: 1px solid var(--borde); display: flex; gap: 10px; }
+  .drawer-cuerpo h3 { font-size: var(--t-peq); font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--suave); margin: var(--e3) 0 6px; }
+  .campo { border: 1px solid var(--borde); border-left: 4px solid var(--borde); border-radius: var(--r-ctl); padding: 8px 10px; margin-bottom: var(--e1); }
   .campo.distinto { border-left-color: var(--primario); background: var(--vec-fondo); }
   .campo label { font-weight: 600; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .campo input, .campo textarea { width: 100%; margin: 4px 0; padding: 6px 8px; border: 1px solid var(--borde); border-radius: 6px; background: var(--tarjeta); }
+  .campo input, .campo textarea { width: 100%; margin: 4px 0; padding: 6px 8px; }
   .campo .pie { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
-  .campo .pie button { padding: 0 8px; font-size: 12px; }
-  .aviso-caja { background: var(--aviso-fondo); color: var(--aviso); border-radius: 8px; padding: 8px 10px; margin-top: 10px; font-size: 14px; }
+  .campo .pie button { padding: 0 8px; font-size: var(--t-peq); }
+  /* Un solo recuadro de aviso (amarillo): .aviso-caja; .aviso-rlm, .caja-nota y .estado.noenc son la misma pieza */
+  .aviso-caja, .aviso-rlm, .caja-nota { background: var(--aviso-fondo); color: var(--aviso); border-radius: var(--r-ctl); padding: 8px 10px; margin: var(--e1) 0; font-size: var(--t-med); }
+  .aviso-rlm { border-left: 4px solid var(--aviso); }
   .aviso-caja[hidden] { display: none; }
 
   /* Vista de flujo: pantalla completa con el grafo de una fase */
-  .ver-flujo { width: 100%; margin-bottom: 8px; font-size: 13px; }
-  .ver-flujo:not(:disabled) { border-color: var(--primario); color: var(--primario); font-weight: 600; }
+  .ver-flujo { margin: var(--e1) 0; }
   #flujo { position: fixed; inset: 0; background: var(--fondo); z-index: 20; display: flex; flex-direction: column; }
   #flujo[hidden] { display: none; }
-  .flujo-cab { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 16px; border-bottom: 1px solid var(--borde); background: var(--tarjeta); }
+  .flujo-cab { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: var(--e1) var(--e3); border-bottom: 1px solid var(--borde); background: var(--tarjeta); }
   .flujo-cab h2 { margin: 0 8px 0 0; }
   .flujo-tabs { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
-  .flujo-tabs button { padding: 4px 10px; font-size: 13px; }
-  .flujo-tabs button[aria-pressed=true] { background: var(--vec-fondo); border-color: var(--primario); font-weight: 700; }
+    .flujo-tabs button[aria-pressed=true] { background: var(--vec-fondo); border-color: var(--primario); font-weight: 700; }
   .flujo-cuerpo { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(320px, 1fr); }
-  .flujo-grafo { overflow: auto; padding: 8px 12px; }
+  .flujo-grafo { overflow: auto; padding: var(--e1) var(--e2); }
   .flujo-grafo svg { width: 100%; min-width: 640px; height: auto; display: block; max-width: 980px; margin: 0 auto; }
-  .flujo-panel { overflow: auto; border-left: 1px solid var(--borde); padding: 12px 16px; background: var(--tarjeta); }
+  .flujo-panel { overflow: auto; border-left: 1px solid var(--borde); padding: var(--e2) var(--e3); background: var(--tarjeta); font-size: var(--t-med); }
+  .flujo-panel > p.suave { font-size: var(--t-base); }
   @media (max-width: 1000px) { .flujo-cuerpo { grid-template-columns: 1fr; grid-template-rows: 55% 45%; } .flujo-panel { border-left: 0; border-top: 1px solid var(--borde); } }
   .nodo { cursor: pointer; opacity: .18; transition: opacity .45s; }
   .nodo.on { opacity: 1; }
@@ -175,35 +193,33 @@
   .nodo.apagado rect { stroke-dasharray: 6 4; }
   .nodo.sel rect { stroke-width: 4; stroke: var(--primario); }
   .nodo:focus-visible { outline: none; } .nodo:focus-visible rect { stroke: var(--foco); stroke-width: 5; }
-  .nodo .t { fill: var(--texto); font-size: 14px; font-weight: 700; } .nodo .s { fill: var(--suave); font-size: 12px; }
+  .nodo .t { fill: var(--texto); font-size: 14px; font-weight: 700; } .nodo .s { fill: var(--suave); font-size: var(--t-peq); }
   .flecha { fill: none; stroke: var(--suave); stroke-width: 2; opacity: .12; transition: opacity .45s; }
   .flecha.on { opacity: .9; }
   .etiqueta { opacity: .12; transition: opacity .45s; } .etiqueta.on { opacity: 1; }
-  .etiqueta rect { fill: var(--fondo); stroke: var(--borde); } .etiqueta text { fill: var(--suave); font-size: 11px; font-style: italic; }
+  .etiqueta rect { fill: var(--fondo); stroke: var(--borde); } .etiqueta text { fill: var(--suave); font-size: var(--t-micro); font-style: italic; }
   @media (prefers-reduced-motion: reduce) { .nodo, .flecha, .etiqueta { transition: none; } }
   .flujo-panel h3 { margin: 0 0 4px; font-size: 17px; }
-  .io { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
-  .io > div { border: 1px solid var(--borde); border-radius: 8px; padding: 6px 8px; font-size: 13px; overflow-wrap: anywhere; }
-  .io b { display: block; font-size: 11px; text-transform: uppercase; color: var(--suave); }
-  .panel-tabla { width: 100%; border-collapse: collapse; font-size: 12px; margin: 6px 0; }
-  .panel-tabla th, .panel-tabla td { border-bottom: 1px solid var(--borde); padding: 3px 5px; text-align: left; vertical-align: top; }
+  .io { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e1); margin: var(--e1) 0; }
+  .io > div { border: 1px solid var(--borde); border-radius: var(--r-ctl); padding: 6px 8px; font-size: var(--t-med); overflow-wrap: anywhere; }
+  .io b { display: block; font-size: var(--t-micro); text-transform: uppercase; color: var(--suave); }
+  .panel-tabla, .sim-tabla { width: 100%; border-collapse: collapse; font-size: var(--t-peq); margin: 6px 0; }
+  .panel-tabla th, .panel-tabla td, .sim-tabla th, .sim-tabla td { border-bottom: 1px solid var(--borde); padding: 3px 5px; text-align: left; vertical-align: top; }
   .panel-tabla tr.fuera { opacity: .5; }
   .panel-tabla tr.fuera td:first-child { text-decoration: line-through; }
-  .motivo { font-size: 12px; color: var(--suave); }
-  .hnsw { border: 1px solid var(--borde); border-radius: 8px; padding: 8px; margin-bottom: 8px; }
+  .motivo { font-size: var(--t-peq); color: var(--suave); }
+  .hnsw { border: 1px solid var(--borde); border-radius: var(--r-ctl); padding: var(--e1); margin-bottom: var(--e1); }
   .hnsw .dos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 6px 0; }
   .hnsw .tile b { font-size: clamp(14px, 1.2vw, 18px); }
-  .hnsw .ids { font-size: 11px; color: var(--suave); overflow-wrap: anywhere; margin-top: 2px; }
-  .hnsw .control { display: flex; align-items: center; gap: 6px; font-size: 12px; margin-top: 6px; }
+  .hnsw .ids { font-size: var(--t-micro); color: var(--suave); overflow-wrap: anywhere; margin-top: 2px; }
+  .hnsw .control { display: flex; align-items: center; gap: 6px; font-size: var(--t-peq); margin-top: 6px; }
   .hnsw .control input[type=range] { flex: 1; min-width: 0; }
-  .hnsw .control input[type=number] { width: 64px; padding: 2px 4px; background: var(--tarjeta); color: var(--texto); border: 1px solid var(--borde); border-radius: 6px; }
   /* Simulacion HNSW (pantalla completa, aparte de la vista de flujo) */
   #hnswSim { position: fixed; inset: 0; background: var(--fondo); z-index: 21; display: flex; flex-direction: column; }
   #hnswSim[hidden] { display: none; }
-  .sim-aviso { background: var(--aviso-fondo); color: var(--aviso); border: 2px dashed var(--aviso); border-radius: 8px; padding: 4px 10px; font-weight: 700; font-size: 13px; }
-  .sim-params { display: flex; gap: 14px; flex-wrap: wrap; padding: 8px 16px; border-bottom: 1px solid var(--borde); background: var(--tarjeta); font-size: 13px; }
+  .sim-aviso { background: var(--aviso-fondo); color: var(--aviso); border: 2px dashed var(--aviso); border-radius: var(--r-ctl); padding: 4px 10px; font-weight: 700; font-size: var(--t-med); }
+  .sim-params { display: flex; gap: var(--e3); flex-wrap: wrap; align-items: center; padding: var(--e1) var(--e3); border-bottom: 1px solid var(--borde); background: var(--tarjeta); font-size: var(--t-med); }
   .sim-params label { display: flex; align-items: center; gap: 6px; }
-  .sim-params input[type=number] { width: 60px; padding: 2px 4px; background: var(--tarjeta); color: var(--texto); border: 1px solid var(--borde); border-radius: 6px; }
   #simGrafo svg { width: 100%; min-width: 700px; height: auto; display: block; max-width: 1000px; margin: 0 auto; }
   .sim-capa-fondo { fill: var(--tarjeta); stroke: var(--borde); }
   .sim-arista { stroke: var(--suave); stroke-width: 1.5; opacity: 0; pointer-events: none; }
@@ -211,44 +227,41 @@
   .sim-bajar { stroke: var(--aviso); stroke-width: 4; stroke-dasharray: 7 4; }
   .sim-punta { fill: var(--primario); } .sim-punta-bajar { fill: var(--aviso); }
   #simGrafo .ev { transition: opacity .4s; } #simGrafo .ev.oculto { opacity: 0; }
-  .sim-nodo { cursor: pointer; }
-  .sim-nodo { fill: var(--tarjeta); stroke: var(--suave); stroke-width: 1.5; }
+  .sim-nodo { cursor: pointer; fill: var(--tarjeta); stroke: var(--suave); stroke-width: 1.5; }
   .sim-nodo.visto { fill: var(--vec-fondo); stroke: var(--primario); }
   .sim-nodo.aterriza { fill: var(--primario); stroke: var(--primario); }
   .sim-nodo.topk { fill: var(--bien); stroke: var(--bien); }
   .sim-anillo { fill: none; stroke: var(--mal); stroke-width: 2.5; stroke-dasharray: 3 2; }
   #simGrafo text { fill: var(--texto); font-size: 11px; }
   #simGrafo .sim-etiqueta { font-weight: 700; cursor: pointer; }
-  .sim-ayuda { padding: 6px 16px; border-bottom: 1px solid var(--borde); background: var(--fondo); }
-  .sim-ayuda summary { cursor: pointer; font-size: 13px; font-weight: 700; }
-  .sim-ayuda .tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
-  .sim-ayuda .param { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 8px; padding: 6px 8px; font-size: 12px; line-height: 1.35; }
-  .sim-ayuda .param b.nombre { display: block; font-size: 13px; }
+  .sim-ayuda { padding: var(--e1) var(--e3); border-bottom: 1px solid var(--borde); background: var(--fondo); }
+  .sim-ayuda summary { cursor: pointer; font-size: var(--t-med); font-weight: 700; }
+  .sim-ayuda .tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e1); margin-top: 6px; }
+  .sim-ayuda .param { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--r-ctl); padding: 6px 8px; font-size: var(--t-peq); line-height: 1.35; }
+  .sim-ayuda .param b.nombre { display: block; font-size: var(--t-med); }
   .sim-ayuda .coste { color: var(--suave); margin-top: 3px; }
-  @media (max-width: 1000px) { .sim-ayuda .tres { grid-template-columns: 1fr; } }
-  .sim-tabla { width: 100%; border-collapse: collapse; font-size: 13px; margin: 6px 0; }
-  .sim-tabla td, .sim-tabla th { border: 1px solid var(--borde); padding: 3px 6px; text-align: left; }
-  .sim-real { border-left: 4px solid var(--bien); padding-left: 8px; margin: 8px 0; }
-  .sim-sim { border-left: 4px dashed var(--aviso); padding-left: 8px; margin: 8px 0; }
-  .hnsw .veredicto { font-size: 13px; font-weight: 600; }
+  @media (max-width: 1000px) { .sim-ayuda .tres { grid-template-columns: 1fr; } .sim-ayuda { max-height: 40vh; overflow-y: auto; } }
+  @media (max-width: 1000px) { #hnswSim { overflow-y: auto; } #hnswSim > * { flex-shrink: 0; } #hnswSim .flujo-cuerpo { flex: none; grid-template-rows: auto auto; } #hnswSim .flujo-grafo { overflow-x: auto; } }
+  .sim-leyenda { padding: 4px var(--e2); }
+  #simGrafo text.cap { font-size: 14px; } #simGrafo text.sub { font-size: var(--t-micro); } #simGrafo text.baja { font-size: var(--t-micro); font-weight: 700; fill: var(--aviso); } #simGrafo text.nodo-txt { font-weight: 700; }
+  .sim-real { border-left: 4px solid var(--bien); padding-left: var(--e1); margin: var(--e1) 0; }
+  .sim-sim { border-left: 4px dashed var(--aviso); padding-left: var(--e1); margin: var(--e1) 0; }
+  .hnsw .veredicto { font-size: var(--t-med); font-weight: 600; }
   .hnsw .veredicto.igual { color: var(--bien); } .hnsw .veredicto.dif { color: var(--mal); }
-  .caja-nota { background: var(--aviso-fondo); color: var(--aviso); border-radius: 8px; padding: 6px 10px; font-size: 13px; margin: 8px 0; }
-  .pre { white-space: pre-wrap; background: var(--nada-fondo); border-radius: 8px; padding: 8px; font-size: 12px; max-height: 14em; overflow: auto; overflow-wrap: anywhere; }
-  .aporte { display: flex; height: 22px; border-radius: 6px; overflow: hidden; margin: 6px 0; font-size: 11px; font-weight: 700; }
-  .aporte span { display: flex; align-items: center; justify-content: center; min-width: 0; color: #fff; }
+  .pre { white-space: pre-wrap; background: var(--nada-fondo); border-radius: var(--r-ctl); padding: var(--e1); font-size: var(--t-peq); max-height: 14em; overflow: auto; overflow-wrap: anywhere; }
+  .aporte { display: flex; height: 22px; border-radius: var(--r-sm); overflow: hidden; margin: 6px 0; font-size: var(--t-micro); font-weight: 700; }
+  .aporte span { display: flex; align-items: center; justify-content: center; min-width: 0; color: var(--sobre-solido); }
   .ap-ambas { background: var(--fus); } .ap-vec { background: var(--vec); } .ap-lex { background: var(--lex); }
-  @media (prefers-color-scheme: dark) { .aporte span { color: #0b1020; } }
-  button.cita-link { all: unset; cursor: pointer; background: var(--vec-fondo); color: var(--vec); font-weight: 700; border-radius: 4px; padding: 0 4px; font-size: 13px; }
+  button.cita-link { all: unset; cursor: pointer; background: var(--vec-fondo); color: var(--vec); font-weight: 700; border-radius: 4px; padding: 0 4px; font-size: var(--t-med); }
   button.cita-link:focus-visible { outline: 3px solid var(--foco); }
-  .frag-flujo { border: 1px solid var(--borde); border-radius: 8px; padding: 6px 8px; margin: 6px 0; font-size: 13px; }
+  .frag-flujo { border: 1px solid var(--borde); border-radius: var(--r-ctl); padding: 6px 8px; margin: 6px 0; font-size: var(--t-med); }
   .frag-flujo.resaltado { border-color: var(--primario); box-shadow: 0 0 0 3px var(--vec-fondo); }
   .frag-flujo p { margin: 4px 0 0; color: var(--suave); overflow-wrap: anywhere; }
-  .aviso-rlm { background: var(--aviso-fondo); color: var(--aviso); border-left: 4px solid var(--aviso); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
   .aviso-rlm button { margin-top: 8px; }
-  .iter { border: 1px solid var(--borde); border-radius: 8px; margin-top: 6px; font-size: 12px; }
+  .iter { border: 1px solid var(--borde); border-radius: var(--r-ctl); margin-top: 6px; font-size: var(--t-peq); }
   .iter summary { cursor: pointer; padding: 5px 8px; }
   .iter .pre { margin: 0 8px 8px; }
-  .no-disponible { color: var(--suave); font-style: italic; font-size: 12px; }
+  .no-disponible { color: var(--suave); font-style: italic; font-size: var(--t-peq); }
 </style>
 </head>
 <body>
@@ -274,7 +287,7 @@
     <button type="button" class="chip chip-demo2" data-p="como puedo estimar cuanto levantaria en una sola repeticion sin hacer el maximo real?" data-esperado="g01" title="La respuesta esta en el parrafo 5 de un documento largo: se nota si trocear lo deja entero o lo corta" hidden>Enterrada: estimar el maximo</button>
     <button type="button" class="chip chip-demo2" data-p="cuantas personas caben a la vez en la sala de peso libre?" data-esperado="b01" title="Hay dos documentos que dicen cifras distintas (2021: 25, 2024: 18): el vigente es b01" hidden>Contradiccion: aforo de la sala</button>
     <span class="suave" id="notaChips"></span>
-    <label style="margin-left:auto"><input type="checkbox" id="incluirRlm"> Incluir <b>3 · RLM</b> al preguntar <span class="suave">(lento y caro)</span></label>
+    <label class="rlm-opt"><input type="checkbox" id="incluirRlm"> Incluir <b>3 · RLM</b> al preguntar <span class="suave">(lento y caro)</span></label>
   </div>
 
   <div class="tarjeta">
@@ -294,12 +307,12 @@
           <label><input class="sr-only" type="radio" name="n" value="5000"><span>5000</span></label>
         </span></div>
       <span id="indice"></span>
-      <button id="indexar" type="button">Indexar</button>
+      <button id="indexar" type="button" class="acento">Indexar</button>
     </div>
     <div class="progreso" id="progresoCaja" hidden>
       <progress id="barra" value="0" max="1"></progress><span id="progreso" aria-live="polite"></span>
     </div>
-    <div class="suave" style="margin-top:6px">Indexar (trocear + vectorizar con Ollama) es un coste que se paga <b>una vez por corpus</b>, no por pregunta. Las columnas 1A y 1B no lo necesitan.</div>
+    <div class="suave nota-indexar">Indexar (trocear + vectorizar con Ollama) es un coste que se paga <b>una vez por corpus</b>, no por pregunta. Las columnas 1A y 1B no lo necesitan.</div>
   </div>
 
   <div id="columnas" aria-live="polite"></div>
@@ -317,14 +330,14 @@
     <label class="zona" id="zona" for="archivos"><b>Arrastra aqui tus archivos</b> o haz clic para elegirlos<br><span class="suave">.txt y .md, varios a la vez</span></label>
     <div id="mensaje" role="status"></div>
     <div id="docs"></div>
-    <div class="barra" style="margin-top:8px"><button id="indexarMios" type="button">Indexar mis documentos</button>
+    <div class="barra fila-docs"><button id="indexarMios" type="button">Indexar mis documentos</button>
       <span class="suave">Cambia el corpus a "Mis documentos" y lo indexa. Se paga una vez.</span></div>
   </section>
 </main>
 
 <div id="fondo" hidden></div>
 <aside id="drawer" role="dialog" aria-label="Ajustes" hidden>
-  <div class="drawer-cab"><h2>Ajustes</h2><button id="cerrarAjustes" type="button">Cerrar (Esc)</button></div>
+  <div class="drawer-cab"><h2>Ajustes</h2><button id="cerrarAjustes" type="button" class="peq">Cerrar (Esc)</button></div>
   <div class="drawer-cuerpo">
     <div class="aviso-caja" id="avisoAjustes" hidden></div>
     <div id="ajustes"></div>
@@ -338,10 +351,10 @@
 
 <section id="flujo" role="dialog" aria-modal="true" aria-labelledby="flujoTitulo" hidden>
   <div class="flujo-cab">
-    <button id="flujoVolver" type="button">← Volver</button>
+    <button id="flujoVolver" type="button" class="peq">← Volver</button>
     <h2 id="flujoTitulo"></h2>
     <div class="flujo-tabs" id="flujoTabs" role="group" aria-label="Cambiar de fase"></div>
-    <button id="flujoReproducir" type="button" class="principal">▶ Reproducir</button>
+    <button id="flujoReproducir" type="button" class="principal peq">▶ Reproducir</button>
   </div>
   <div class="flujo-cuerpo">
     <div class="flujo-grafo" id="flujoGrafo"></div>
@@ -351,16 +364,16 @@
 
 <section id="hnswSim" role="dialog" aria-modal="true" aria-labelledby="simTitulo" hidden>
   <div class="flujo-cab">
-    <button id="simVolver" type="button">← Volver</button>
+    <button id="simVolver" type="button" class="peq">← Volver</button>
     <h2 id="simTitulo">Como navega HNSW</h2>
     <span class="sim-aviso">SIMULACION DIDACTICA · no es el motor real (vectorlite no expone su camino)</span>
-    <button id="simCamino" type="button" class="principal">Resaltar camino completo</button>
-    <button id="simPaso" type="button">▶ Paso a paso</button>
+    <button id="simCamino" type="button" class="principal peq">Resaltar camino completo</button>
+    <button id="simPaso" type="button" class="peq">▶ Paso a paso</button>
   </div>
   <div class="sim-params" id="simParams">
-    <label>M <input type="range" id="simM" min="2" max="32" value="16"><input type="number" id="simMn" min="2" max="64" value="16"></label>
-    <label>ef_construction <input type="range" id="simEfc" min="1" max="400" value="200"><input type="number" id="simEfcn" min="1" max="500" value="200"></label>
-    <label>ef_search <input type="range" id="simEfs" min="1" max="200" value="50"><input type="number" id="simEfsn" min="1" max="500" value="50"></label>
+    <label>M <input type="range" id="simM" min="2" max="32" value="16"><input type="number" class="corto" id="simMn" min="2" max="64" value="16"></label>
+    <label>ef_construction <input type="range" id="simEfc" min="1" max="400" value="200"><input type="number" class="corto" id="simEfcn" min="1" max="500" value="200"></label>
+    <label>ef_search <input type="range" id="simEfs" min="1" max="200" value="50"><input type="number" class="corto" id="simEfsn" min="1" max="500" value="50"></label>
     <span class="suave" id="simPregunta"></span>
   </div>
   <details class="sim-ayuda" open>
@@ -455,8 +468,8 @@ function crearColumnas() {
     var badges = e.tipos.map(function (t) { return '<span class="badge b-' + t[1] + '">' + t[0] + "</span>"; }).join("");
     var caja = document.createElement("section");
     caja.className = "col";
-    caja.innerHTML = "<h3>" + e.titulo + '</h3><div class="que suave">' + e.que + '</div><div class="badges">' + badges +
-      '</div><button type="button" class="ver-flujo" disabled>Ver flujo de esta fase</button><div class="marcas"></div><div class="cuerpo"></div>';
+    caja.innerHTML = "<h3>" + e.titulo + '</h3><div class="badges">' + badges + '</div><div class="que suave">' + e.que +
+      '</div><button type="button" class="ver-flujo acento ancho peq" disabled>Ver flujo de esta fase</button><div class="marcas"></div><div class="cuerpo"></div>';
     $("columnas").appendChild(caja);
     columnas[e.clave] = { caja: caja, cuerpo: caja.querySelector(".cuerpo"), marcas: caja.querySelector(".marcas"), r: null,
                           boton: caja.querySelector(".ver-flujo"), ctx: null };
@@ -639,10 +652,10 @@ function pintarHnsw(c, texto, esta) {
   var caja = document.createElement("div");
   caja.className = "hnsw";
   // ef_search: 50 al cargar (para que se vea el fallo); al subirlo se relanza solo la busqueda HNSW con ese valor
-  caja.innerHTML = '<div class="seccion" style="margin-top:0">Fuerza bruta vs HNSW · solo la busqueda</div><div class="resultado suave">calculando...</div>' +
+  caja.innerHTML = '<div class="seccion primera">Fuerza bruta vs HNSW · solo la busqueda</div><div class="resultado suave">calculando...</div>' +
     '<label class="control">ef_search <input type="range" class="ef-rango" min="10" max="500" step="10" value="50">' +
-    '<input type="number" class="ef-num" min="1" max="2000" value="50"></label>' +
-    '<button type="button" class="ver-sim" style="margin-top:6px;width:100%;font-size:12px">Ver como navega HNSW (simulacion didactica)</button>';
+    '<input type="number" class="ef-num corto" min="1" max="2000" value="50"></label>' +
+    '<button type="button" class="ver-sim acento ancho peq">Ver como navega HNSW (simulacion didactica)</button>';
   c.cuerpo.insertBefore(caja, c.cuerpo.firstChild);
   var rango = caja.querySelector(".ef-rango"), num = caja.querySelector(".ef-num"), cuerpo = caja.querySelector(".resultado");
   var pedido = 0;
@@ -661,7 +674,7 @@ function pintarHnsw(c, texto, esta) {
         var veredicto = r.coincide ? '<span class="veredicto igual">Mismo top-k</span>' :
           '<span class="veredicto dif">El top-k DIFIERE' + (r.mismo_conjunto ? " (mismos ids, otro orden)" : "") + " · HNSW es aproximado</span>";
         cuerpo.innerHTML = '<div class="dos">' + lado("fuerza_bruta", "Fuerza bruta (sqlite-vec)") + lado("hnsw", "HNSW (ef_search " + r.ef_search + ")") + "</div>" + veredicto +
-          '<div class="suave" style="font-size:12px">' + fmtMiles(r.vectores) + " vectores · mediana de 20 busquedas" +
+          '<div class="suave chico">' + fmtMiles(r.vectores) + " vectores · mediana de 20 busquedas" +
           (r.construccion_s ? " · indice HNSW construido ahora en " + r.construccion_s + " s" : "") + "</div>";
       });
   }
@@ -679,6 +692,8 @@ var sim = { r: null, pregunta: "", capaSel: null, pedido: 0 };
 var NOMBRE_CAPA = function (capa, total) { return capa === 0 ? "callejon (todos los nodos)" : capa === total - 1 ? "autopista" : "calle"; };
 
 function abrirSimulacion(texto) {
+  sim.vuelta = document.activeElement;
+  document.querySelector(".sim-ayuda").open = !window.matchMedia("(max-width: 1000px)").matches;   // en pantalla estrecha la ayuda empieza plegada para no tapar el grafo
   sim.pregunta = texto; sim.capaSel = null;
   $("simPregunta").textContent = "Pregunta: «" + texto + "» · corpus Demo N=24 (37 fragmentos)";
   $("hnswSim").hidden = false;
@@ -738,9 +753,9 @@ function pintarSimulacion() {
   r.capas.forEach(function (c, idx) {
     var sel = sim.capaSel === null || sim.capaSel === c.capa, h = altoCapa(c.capa), op = sel ? 1 : .3;
     svg += '<g opacity="' + (sel ? 1 : .45) + '"><rect class="sim-capa-fondo" x="4" y="' + yTop[c.capa] + '" width="' + (SIM_ANCHO - 8) + '" height="' + h + '" rx="10"/>' +
-      '<text class="sim-etiqueta" data-capa="' + c.capa + '" x="16" y="' + (yTop[c.capa] + 24) + '" style="font-size:14px">Capa ' + c.capa + "</text>" +
-      '<text x="16" y="' + (yTop[c.capa] + 40) + '" style="font-size:11px">' + NOMBRE_CAPA(c.capa, total) + "</text>" +
-      '<text x="16" y="' + (yTop[c.capa] + 56) + '" style="font-size:11px">' + nodos.filter(function (n) { return n.nivel >= c.capa; }).length + " nodos</text></g>";
+      '<text class="sim-etiqueta cap" data-capa="' + c.capa + '" x="16" y="' + (yTop[c.capa] + 24) + '">Capa ' + c.capa + "</text>" +
+      '<text class="sub" x="16" y="' + (yTop[c.capa] + 40) + '">' + NOMBRE_CAPA(c.capa, total) + "</text>" +
+      '<text class="sub" x="16" y="' + (yTop[c.capa] + 56) + '">' + nodos.filter(function (n) { return n.nivel >= c.capa; }).length + " nodos</text></g>";
     // aristas de la capa: ocultas; solo aparecen al pasar el raton por uno de sus nodos
     r.aristas.filter(function (a) { return a.capa === c.capa; }).forEach(function (a) {
       var p = pxy(a.a, c.capa), q = pxy(a.b, c.capa);
@@ -757,7 +772,7 @@ function pintarSimulacion() {
       var abajo = r.capas[idx + 1], p = pxy(c.aterriza, c.capa), q = pxy(c.aterriza, abajo.capa), f = recorta(p.x, p.y + 10, q.x, q.y, 10);
       eventos.push(1);
       flechasBajar += '<line class="sim-bajar ev" data-ev="' + (eventos.length - 1) + '" x1="' + p.x + '" y1="' + (p.y + 10) + '" x2="' + f[0] + '" y2="' + f[1] + '" marker-end="url(#flechaBajar)"/>' +
-        '<text class="ev" data-ev="' + (eventos.length - 1) + '" x="' + (p.x + 8) + '" y="' + ((p.y + q.y) / 2) + '" style="font-size:11px;font-weight:700;fill:var(--aviso)">baja a la capa ' + abajo.capa + "</text>";
+        '<text class="ev baja" data-ev="' + (eventos.length - 1) + '" x="' + (p.x + 8) + '" y="' + ((p.y + q.y) / 2) + '">baja a la capa ' + abajo.capa + "</text>";
     }
     var vistos = {}; c.visitados.forEach(function (i) { vistos[i] = 1; });
     nodos.filter(function (n) { return n.nivel >= c.capa; }).forEach(function (n) {
@@ -765,12 +780,12 @@ function pintarSimulacion() {
       var clases = "sim-nodo" + (vistos[n.id] ? " visto" : "") + (c.capa === 0 && topk[n.id] ? " topk" : "") + (esAterriza && c.capa > 0 ? " aterriza" : "");
       nodosSvg += '<circle class="' + clases + '" data-capa="' + c.capa + '" data-id="' + n.id + '" cx="' + p.x + '" cy="' + p.y + '" r="' + (esEntrada || esAterriza ? 9 : 6) + '" opacity="' + op + '"><title>' + n.id + " · " + n.doc + "</title></circle>";
       var etiqueta = (esEntrada ? "entra " : "") + (esAterriza && c.capa > 0 ? (esEntrada ? "= aterriza " : "aterriza ") : "") + ((esEntrada || esAterriza || (c.capa === 0 && topk[n.id])) ? n.id : "");
-      if (etiqueta) nodosSvg += '<text x="' + (p.x - 14) + '" y="' + (p.y + 4) + '" text-anchor="end" opacity="' + op + '" style="font-weight:700">' + etiqueta + "</text>";
+      if (etiqueta) nodosSvg += '<text class="nodo-txt" x="' + (p.x - 14) + '" y="' + (p.y + 4) + '" text-anchor="end" opacity="' + op + '">' + etiqueta + "</text>";
     });
     if (c.capa === 0) r.topk_exacto.forEach(function (i) { var p = pxy(i, 0); nodosSvg += '<circle class="sim-anillo" cx="' + p.x + '" cy="' + p.y + '" r="12"/>'; });
   });
   svg += aristasOcultas + caminos + flechasBajar + nodosSvg + "</svg>";
-  svg += '<div class="suave" style="font-size:12px;padding:4px 12px">Cada nodo esta en el mismo sitio en todas las capas. <b>Flechas gruesas azules</b> = los saltos que dio la busqueda en esa capa; <b>flechas amarillas</b> = baja de capa por el nodo donde aterrizo. ' +
+  svg += '<div class="suave chico sim-leyenda">Cada nodo esta en el mismo sitio en todas las capas. <b>Flechas gruesas azules</b> = los saltos que dio la busqueda en esa capa; <b>flechas amarillas</b> = baja de capa por el nodo donde aterrizo. ' +
     "Azul claro = visitado · azul macizo = aterriza · verde = top-k de la simulacion · anillo rojo discontinuo = top-k exacto. Pasa el raton por un nodo para ver sus enlaces en esa capa; pulsa «Capa N» para ver sus saltos.</div>";
   $("simGrafo").innerHTML = svg;
   sim.eventos = eventos.length;
@@ -799,7 +814,7 @@ $("simGrafo").onmouseover = function (e) {
 $("simGrafo").onmouseout = function () { document.querySelectorAll("#simGrafo .sim-arista").forEach(function (l) { l.style.opacity = 0; }); };
 function pintarPanelSim() {
   var r = sim.r, p = r.parametros, html = "";
-  var coincide = function (b) { return b ? '<b style="color:var(--bien)">coincide con el exacto</b>' : '<b style="color:var(--mal)">DIFIERE del exacto</b>'; };
+  var coincide = function (b) { return b ? '<b class="ok-txt">coincide con el exacto</b>' : '<b class="mal-txt">DIFIERE del exacto</b>'; };
   html += '<div class="sim-sim"><b>Simulacion (didactica)</b> · M=' + p.M + ", ef_construction=" + p.ef_construction + ", ef_search=" + p.ef_search +
     "<br>" + r.capas_total + " capas · calculo <b>" + r.distancias + "</b> distancias (fuerza bruta: " + r.total + ")<br>top-k: " + r.topk_sim.join(", ") + " → " + coincide(r.coincide) +
     "</div>";
@@ -814,11 +829,11 @@ function pintarPanelSim() {
     if (c.capa > 0) {
       pasos.forEach(function (q) {
         var mejor = q.vecinos.slice().sort(function (a, b) { return a.dist - b.dist; })[0];
-        html += '<div class="suave" style="font-size:13px">Desde ' + q.actual + " mira " + q.vecinos.length + " vecinos; el mas cercano a la pregunta es " + mejor.id + " (distancia " + mejor.dist + ").</div>";
+        html += '<div class="suave">Desde ' + q.actual + " mira " + q.vecinos.length + " vecinos; el mas cercano a la pregunta es " + mejor.id + " (distancia " + mejor.dist + ").</div>";
       });
       html += "<div>Aterriza en <b>" + c.aterriza + "</b> (distancia " + c.dist + "): ningun vecino suyo en esta capa esta mas cerca. Baja a la capa " + (c.capa - 1) + " por ese nodo.</div>";
     } else {
-      html += '<div class="suave" style="font-size:13px">Explora ' + pasos.length + " nodos con candidatos nuevos (hasta ef_search=" + Math.max(p.ef_search, r.topk_sim.length) + " resultados) y visita " + c.visitados.length + " nodos en total.</div>";
+      html += '<div class="suave">Explora ' + pasos.length + " nodos con candidatos nuevos (hasta ef_search=" + Math.max(p.ef_search, r.topk_sim.length) + " resultados) y visita " + c.visitados.length + " nodos en total.</div>";
       html += '<table class="sim-tabla"><tr><th>#</th><th>nodo</th><th>fragmento</th></tr>' + c.resultados.map(function (i, k) {
         var n = r.nodos.filter(function (z) { return z.id === i; })[0]; return "<tr><td>" + (k + 1) + "</td><td>" + i + "</td><td>" + esc(n.doc) + "</td></tr>"; }).join("") + "</table>";
     }
@@ -833,8 +848,14 @@ $("simGrafo").onclick = function (e) {
 };
 $("simCamino").onclick = function () { clearInterval(sim.reloj); sim.capaSel = null; pintarSimulacion(); };
 $("simPaso").onclick = reproducirSim;
-$("simVolver").onclick = function () { $("hnswSim").hidden = true; };
-document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("hnswSim").hidden) $("hnswSim").hidden = true; });
+function cerrarSimulacion() {   // igual que cerrarFlujo: oculta, para la animacion y devuelve el foco a donde estaba
+  clearInterval(sim.reloj);
+  $("hnswSim").hidden = true;
+  if (sim.vuelta) sim.vuelta.focus();
+}
+$("simVolver").onclick = cerrarSimulacion;
+document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("hnswSim").hidden) cerrarSimulacion(); });
+
 [["simM", "simMn"], ["simEfc", "simEfcn"], ["simEfs", "simEfsn"]].forEach(function (par) {
   $(par[0]).oninput = function () { $(par[1]).value = $(par[0]).value; };
   $(par[0]).onchange = lanzarSimulacion;
@@ -904,7 +925,7 @@ function pintarDocs(e) {
   $("docs").innerHTML = e.docs.length === 0 ? '<div class="suave">Aun no hay documentos subidos.</div>' : e.docs.map(function (d) {
     var archivo = e.archivos.filter(function (a) { return a.replace(/\.(txt|md)$/, "") === d.id; })[0];
     return '<div class="doc"><span class="nombre">' + esc(archivo) + '</span><span class="badge b-nada">' + d.fragmentos +
-      ' fragmentos</span><button type="button" data-borrar="' + esc(archivo) + '">Borrar</button></div>';
+      ' fragmentos</span><button type="button" class="peq" data-borrar="' + esc(archivo) + '">Borrar</button></div>';
   }).join("");
 }
 
@@ -1484,7 +1505,7 @@ function pintarFlujo(clave) {
 function pintarTabsFlujo() {
   $("flujoTabs").innerHTML = ENFOQUES.map(function (e) {
     var lista = columnas[e.clave].ctx && !columnas[e.clave].ctx.r.error;
-    return '<button type="button" data-fase="' + e.clave + '" aria-pressed="' + (e.clave === flujoEstado.clave) + '"' + (lista ? "" : " disabled") + ">" + e.titulo + "</button>";
+    return '<button type="button" class="peq" data-fase="' + e.clave + '" aria-pressed="' + (e.clave === flujoEstado.clave) + '"' + (lista ? "" : " disabled") + ">" + e.titulo + "</button>";
   }).join("");
 }
 
