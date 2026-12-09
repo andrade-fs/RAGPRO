@@ -13,399 +13,522 @@
 <meta charset="utf-8">
 <title>RAGPRO v2: comparador</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 28 28%22%3E%3Crect x=%223%22 y=%225%22 width=%2222%22 height=%223.2%22 rx=%221%22 fill=%22%23b9b09d%22/%3E%3Crect x=%223%22 y=%2212.4%22 width=%2216%22 height=%223.2%22 rx=%221%22 fill=%22%23c8341c%22/%3E%3Crect x=%223%22 y=%2219.8%22 width=%2219%22 height=%223.2%22 rx=%221%22 fill=%22%23b9b09d%22/%3E%3Ccircle cx=%2223.5%22 cy=%2214%22 r=%222.6%22 fill=%22%231d1b18%22/%3E%3C/svg%3E">
 <style>
-  /* Colores como variables (como custom properties en cualquier app JS); el modo oscuro solo las redefine */
+  /* ====== Identidad: cuaderno tecnico. Papel calido y tinta, UN acento bermellon, filetes finos en vez de sombras.
+     Tres voces tipograficas con una regla fija:  serif = lenguaje (titulos, tu pregunta, la respuesta del modelo)
+                                                  sans  = la interfaz (botones, ayudas)
+                                                  mono  = datos (ids, tokens, ms, etiquetas)
+     Cada metodo tiene SU color (--m) y se usa igual en columnas, conversacion, listas y flujo. ====== */
   :root {
-    /* Identidad editorial: papel calido, tinta, un unico acento vermellon, bordes finos en vez de sombras */
-    --fondo: #f5f1e8; --tarjeta: #fffdf8; --borde: #d6cfc0; --texto: #1d1b18; --suave: #6b655a;
+    --fondo: #f5f1e8; --tarjeta: #fffdf8; --hundido: #ede7da; --borde: #d6cfc0; --borde-fuerte: #b9b09d; --texto: #1d1b18; --suave: #6b655a; --tenue: #8d8676;
     --primario: #c8341c; --sobre-primario: #fffdf8; --foco: #c8341c; --sel-fondo: #f6e3dc;
     --vec: #1f5fd6; --vec-fondo: #e6edfb; --lex: #a65500; --lex-fondo: #fbead2;
     --rlm: #0b7285; --rlm-fondo: #d8eef2; --idx: #7436b8; --idx-fondo: #efe6f8; --fus: #12703a; --fus-fondo: #dff0e4; --nada-fondo: #ece6d9;
     --bien: #12703a; --bien-fondo: #dff0e4; --mal: #b3261e; --mal-fondo: #fbe3df; --aviso-fondo: #f8ecc4; --aviso: #7a5800;
-    --sombra: none;
-    --sombra-alta: none; --velo: rgba(29, 27, 24, .45); --sobre-solido: #fff;
+    --sombra: none; --sombra-alta: -1px 0 0 var(--texto); --velo: rgba(29, 27, 24, .45); --sobre-solido: #fff;
     --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     /* Escala unica de tamanos, radios y espacios: todas las vistas usan estos (no valores sueltos) */
-    --t-micro: 11px; --t-peq: 12px; --t-med: 13px; --t-base: 15px;
+    --t-micro: 11px; --t-peq: 12px; --t-med: 13px; --t-base: 15px; --t-lectura: 16.5px;
     --r-sm: 2px; --r-ctl: 3px; --r-card: 4px;
-    --e1: 8px; --e2: 12px; --e3: 16px;
+    --e1: 8px; --e2: 12px; --e3: 16px; --e4: 24px; --e5: 40px;
+    --cab-alto: 58px;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --fondo: #16140f; --tarjeta: #1e1b15; --borde: #3a352a; --texto: #ece7da; --suave: #aaa392;
+      --fondo: #16140f; --tarjeta: #1e1b15; --hundido: #25221b; --borde: #3a352a; --borde-fuerte: #555044; --texto: #ece7da; --suave: #aaa392; --tenue: #857e70;
       --primario: #ff6a4a; --sobre-primario: #1a0d08; --foco: #ff8a6e; --sel-fondo: #3a2119;
       --vec: #8db0ff; --vec-fondo: #1f2a48; --lex: #ffb55c; --lex-fondo: #44301a;
       --rlm: #66d9e8; --rlm-fondo: #12373f; --idx: #c9a0ff; --idx-fondo: #35264f; --fus: #6fdc9a; --fus-fondo: #17402a; --nada-fondo: #28241b;
       --bien: #6fdc9a; --bien-fondo: #17402a; --mal: #ff9d94; --mal-fondo: #4a1f1c; --aviso-fondo: #44390f; --aviso: #ffd978;
-      --sombra: none; --sobre-solido: #14110c;
+      --sombra: none; --sobre-solido: #14110c; --velo: rgba(0, 0, 0, .6);
     }
   }
+  /* Color de cada metodo: un solo sitio. data-m lo ponen las columnas, la conversacion y la comparativa */
+  [data-m=nada] { --m: var(--suave); --m-fondo: var(--nada-fondo); }
+  [data-m=idx] { --m: var(--idx); --m-fondo: var(--idx-fondo); }
+  [data-m=vec] { --m: var(--vec); --m-fondo: var(--vec-fondo); }
+  [data-m=lex] { --m: var(--lex); --m-fondo: var(--lex-fondo); }
+  [data-m=fus] { --m: var(--fus); --m-fondo: var(--fus-fondo); }
+  [data-m=rlm] { --m: var(--rlm); --m-fondo: var(--rlm-fondo); }
+
   * { box-sizing: border-box; }
-  body { font: var(--t-base)/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: var(--fondo); color: var(--texto); }
-  :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
-  main { max-width: 1600px; margin: 0 auto; padding: 16px 20px 60px; }
-  h1 { font-size: 22px; margin: 0; }
-  h2 { font-size: 16px; margin: 0 0 4px; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--cab-alto) + 12px); }
+  body { font: var(--t-base)/1.55 var(--sans); margin: 0; background: var(--fondo); color: var(--texto); -webkit-font-smoothing: antialiased; }
+  ::selection { background: var(--sel-fondo); }
+  :focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+  main { max-width: 1560px; margin: 0 auto; padding: 0 28px 80px; }
+  h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; letter-spacing: -.01em; }
+  h1 { font-size: clamp(28px, 3.4vw, 42px); line-height: 1.08; margin: 0; }
+  h2 { font-size: 22px; line-height: 1.2; margin: 0 0 4px; }
+  h4 { font-size: var(--t-base); margin: var(--e3) 0 4px; }
+  code { font-family: var(--mono); font-size: .88em; background: var(--hundido); padding: 1px 5px; border-radius: var(--r-sm); }
   .suave { color: var(--suave); font-size: var(--t-med); }
   .suave.chico { font-size: var(--t-peq); }
   .ok-txt { color: var(--bien); } .mal-txt { color: var(--mal); }
-  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  button, select, input[type=text], input[type=password], input[type=number], textarea { font: inherit; color: inherit; }
-  button { padding: 7px 14px; cursor: pointer; border: 1px solid var(--borde); border-radius: var(--r-ctl); background: var(--tarjeta); }
-  /* Un solo juego de botones: base (secundario), .principal (relleno), .acento (contorno de color), .peq (compacto) */
-  button.peq { padding: 4px 10px; font-size: var(--t-med); }
-  button.acento:not(:disabled) { border-color: var(--primario); color: var(--primario); font-weight: 600; }
-  button.ancho { width: 100%; }
-  input[type=text], input[type=password], input[type=number], textarea { background: var(--tarjeta); color: var(--texto); border: 1px solid var(--borde); border-radius: var(--r-sm); padding: 4px 8px; }
-  input[type=number].corto { width: 64px; }
-  button:hover { border-color: var(--primario); }
-  button:disabled { opacity: .5; cursor: not-allowed; }
-  button.principal { background: var(--primario); color: var(--sobre-primario); border-color: var(--primario); font-weight: 600; }
-  .tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--r-card); padding: var(--e2) var(--e3); box-shadow: var(--sombra); margin-top: var(--e3); }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* Etiqueta de seccion: mono, versalitas y un filete que la separa (sustituye a los titulos en mayusculas sueltos) */
+  .kicker, .seccion, .etq { font: 600 10.5px/1.3 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--tenue); }
+  .kicker { color: var(--primario); }
+  .seccion { display: flex; align-items: center; gap: var(--e1); margin: var(--e3) 0 6px; }
+  .seccion::after { content: ""; flex: 1; height: 1px; background: var(--borde); }
+  .seccion.primera { margin-top: 0; }
 
-  /* Cabecera y pregunta (lo mas importante de la pantalla) */
-  .cabecera { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .pregunta { display: flex; gap: 10px; margin-top: 12px; }
-  .pregunta input { flex: 1; min-width: 0; padding: 14px 16px; font-size: 18px; border: 2px solid var(--primario); border-radius: var(--r-card); background: var(--tarjeta); }
-  .pregunta button { font-size: 17px; padding: 0 28px; border-radius: var(--r-card); }
-  @media (max-width: 600px) { h1 { font-size: 20px; } .pregunta input { font-size: 16px; padding: 12px; } .pregunta button { font-size: 16px; padding: 0 16px; } .chips .rlm-opt { margin-left: 0; } }
-  .chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
-  .chip { border-radius: 999px; padding: 5px 14px; font-size: var(--t-med); }
-  .chips .rlm-opt { margin-left: auto; }
-  .barra { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
-  .segmentado { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--borde); border-radius: var(--r-ctl); overflow: hidden; }
-  .segmentado label { padding: 6px 12px; cursor: pointer; font-size: 14px; border-right: 1px solid var(--borde); }
-  .segmentado label:last-child { border-right: 0; }
-  .segmentado input:checked + span { font-weight: 700; color: var(--primario); }
-  .segmentado label:has(input:checked) { background: var(--sel-fondo); }
-  .segmentado label:has(input:focus-visible) { outline: 3px solid var(--foco); outline-offset: -3px; }
-  .pill { border-radius: 999px; padding: 3px 12px; font-size: var(--t-med); font-weight: 600; }
+  /* Controles: un solo juego de botones. base (secundario), .principal (tinta), .acento (contorno bermellon), .peq (compacto) */
+  button, select, input[type=text], input[type=password], input[type=number], textarea { font: inherit; color: inherit; }
+  button { font-size: 14px; padding: 7px 14px; cursor: pointer; border: 1px solid var(--borde-fuerte); border-radius: var(--r-ctl); background: var(--tarjeta); color: var(--texto);
+           transition: border-color .15s, background-color .15s, color .15s, transform .08s; }
+  button:hover:not(:disabled) { border-color: var(--texto); }
+  button:active:not(:disabled) { transform: translateY(1px); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.peq { padding: 4px 10px; font-size: var(--t-med); }
+  button.ancho { width: 100%; }
+  button.principal { background: var(--texto); color: var(--fondo); border-color: var(--texto); font-weight: 600; }
+  button.principal:hover:not(:disabled) { background: var(--primario); border-color: var(--primario); color: var(--sobre-primario); }
+  button.acento:not(:disabled) { border-color: var(--primario); color: var(--primario); font-weight: 600; }
+  button.acento:hover:not(:disabled) { background: var(--sel-fondo); border-color: var(--primario); }
+  input[type=text], input[type=password], input[type=number], textarea { background: var(--tarjeta); color: var(--texto); border: 1px solid var(--borde-fuerte); border-radius: var(--r-sm); padding: 5px 8px; }
+  input[type=text]:focus, input[type=password]:focus, input[type=number]:focus, textarea:focus { border-color: var(--texto); outline: none; box-shadow: 0 0 0 3px var(--sel-fondo); }
+  input[type=number].corto { width: 68px; font-family: var(--mono); }
+  input[type=checkbox], input[type=range], progress { accent-color: var(--primario); }
+  .tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--r-card); padding: 20px 24px; margin-top: var(--e4); }
+  @media (max-width: 600px) { main { padding: 0 16px 60px; } .tarjeta { padding: 16px; } }
+
+  /* Desplegables: un chevron que gira (dice si esta abierto sin leer nada) */
+  summary { cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: ""; display: inline-block; flex: none; width: 6px; height: 6px; margin: 0 9px 0 2px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+                    transform: rotate(-45deg); transition: transform .15s; vertical-align: .14em; }
+  details[open] > summary::before { transform: rotate(45deg); }
+
+  /* ====== Barra superior: la misma en los dos modos (marca, modo, ajustes) ====== */
+  .cabecera { position: sticky; top: 0; z-index: 8; display: flex; align-items: center; gap: var(--e3); flex-wrap: wrap; min-height: var(--cab-alto);
+              margin: 0 -28px; padding: 8px 28px; background: var(--fondo); border-bottom: 1px solid var(--texto); }
+  .marca { display: flex; align-items: center; gap: 10px; margin-right: auto; }
+  .marca svg { width: 26px; height: 26px; flex: none; }
+  .marca .l { fill: var(--borde-fuerte); } .marca .l-sel { fill: var(--primario); } .marca .p { fill: var(--texto); }
+  .marca b { font: 600 19px/1 var(--serif); letter-spacing: .01em; }
+  .marca span { font: 500 var(--t-micro)/1 var(--mono); color: var(--suave); letter-spacing: .06em; padding-left: 10px; border-left: 1px solid var(--borde); }
+  .cab-acciones { display: flex; gap: var(--e2); align-items: center; flex-wrap: wrap; }
+  #abrirAjustes { display: inline-flex; align-items: center; gap: 8px; }
+  #puntoAjustes { padding: 0 6px; }
+  /* Movil: fila 1 = marca + Ajustes; fila 2 = el selector de modo a todo el ancho */
+  @media (max-width: 600px) { .cabecera { position: static; margin: 0 -16px; padding: 10px 16px; gap: 10px var(--e1); } .marca span { display: none; }
+    .cab-acciones { display: contents; } #abrirAjustes { order: 1; } .segmentado.modo { order: 2; flex: 1 1 100%; flex-wrap: nowrap; } .segmentado.modo button { flex: 1; padding: 6px 8px; font-size: var(--t-med); } }
+
+  /* Selector segmentado (corpus, N y modo): carril hundido, la opcion elegida "sale" como una tarjeta */
+  .segmentado { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; background: var(--hundido); border-radius: var(--r-card); }
+  .segmentado label, .segmentado.modo button { padding: 5px 12px; cursor: pointer; font-size: 14px; color: var(--suave); border: 1px solid transparent; border-radius: var(--r-ctl); background: transparent; transition: color .15s, background-color .15s; }
+  .segmentado label:hover, .segmentado.modo button:hover { color: var(--texto); border-color: transparent; }
+  .segmentado label:has(input:checked), .segmentado.modo button[aria-pressed=true] { background: var(--tarjeta); color: var(--texto); font-weight: 600; border-color: var(--borde-fuerte); }
+  .segmentado label:has(input:focus-visible) { outline: 2px solid var(--foco); outline-offset: 1px; }
+  .segmentado.modo button[aria-pressed=true] { box-shadow: inset 0 -2px 0 var(--primario); }
+
+  /* ====== Exploracion libre: portada ====== */
+  .hero { padding: var(--e5) 0 var(--e1); max-width: 78ch; }
+  .hero h1 { margin: 10px 0 12px; }
+  .hero .lede { font-size: var(--t-lectura); line-height: 1.6; color: var(--suave); margin: 0; }
+  body.guion .hero { display: none; }
+  @media (max-width: 600px) { .hero { padding-top: var(--e4); } .hero .lede { font-size: var(--t-base); } }
+
+  /* La pregunta es lo mas importante de la pantalla: una sola caja con el boton dentro */
+  .pregunta { display: flex; gap: 6px; margin-top: var(--e4); padding: 6px; background: var(--tarjeta); border: 1.5px solid var(--texto); border-radius: var(--r-card); transition: box-shadow .2s, border-color .2s; }
+  .pregunta:focus-within { border-color: var(--primario); box-shadow: 0 0 0 4px var(--sel-fondo); }
+  .pregunta input[type=text] { flex: 1; min-width: 0; border: 0; background: transparent; box-shadow: none; padding: 10px 12px; font: 21px/1.3 var(--serif); }
+  .pregunta input[type=text]::placeholder { color: var(--tenue); font-style: italic; }
+  .pregunta input[type=text]:focus { box-shadow: none; }
+  .pregunta button { font-size: 16px; padding: 0 26px; }
+  @media (max-width: 600px) { .pregunta input[type=text] { font-size: 17px; padding: 8px; } .pregunta button { padding: 0 14px; font-size: 15px; } }
+  /* Casos de prueba: cada ejemplo dice QUE pone a prueba (arriba, en mono) y la pregunta (abajo) */
+  .chips { display: flex; gap: var(--e1); flex-wrap: wrap; align-items: stretch; margin-top: var(--e2); }
+  .chips > .etq { align-self: center; margin-right: 4px; }
+  .chip { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 6px 12px 7px; font-size: 14px; line-height: 1.25;
+          border: 1px dashed var(--borde-fuerte); background: transparent; }
+  .chip small { font: 600 10px/1.2 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--suave); }
+  .chip:hover:not(:disabled) { border-style: solid; background: var(--tarjeta); }
+  .chip.activo { border: 1px solid var(--primario); background: var(--tarjeta); box-shadow: inset 3px 0 0 var(--primario); }
+  .chip.activo small { color: var(--primario); }
+  .chips .rlm-opt { margin-left: auto; align-self: center; }
+  .rlm-opt { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer; }
+  #notaChips { align-self: center; }
+  @media (max-width: 600px) { .chips .rlm-opt { margin-left: 0; } }
+
+  /* Corpus e indice: una barra de herramientas, cada grupo con su etiqueta encima */
+  .corpus { padding: 14px 24px; }
+  .barra { display: flex; gap: var(--e2) var(--e4); flex-wrap: wrap; align-items: flex-end; }
+  .grupo { display: flex; flex-direction: column; gap: 5px; }
+  .grupo-indice { margin-left: auto; flex-direction: row; align-items: center; gap: var(--e2); }
+  #notaN { align-self: center; max-width: 34ch; }
+  .nota-indexar { margin-top: 10px; }
+  .pill { display: inline-flex; align-items: center; gap: 7px; border-radius: var(--r-sm); padding: 3px 10px; font: 600 var(--t-peq)/1.5 var(--mono); }
+  .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
   .pill.ok { background: var(--bien-fondo); color: var(--bien); }
   .pill.mal { background: var(--mal-fondo); color: var(--mal); }
   .pill.aviso { background: var(--aviso-fondo); color: var(--aviso); }
-  .progreso { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
-  .progreso[hidden] { display: none; }
-  progress { flex: 1; max-width: 420px; height: 12px; }
+  .progreso { display: flex; align-items: center; gap: 10px; margin-top: 10px; font: var(--t-peq) var(--mono); }
+  progress { flex: 1; max-width: 420px; height: 6px; }
+  @media (max-width: 800px) { .grupo-indice { margin-left: 0; } }
 
-  /* Las 5 columnas: rejilla que se adapta; en pantallas estrechas hay scroll horizontal */
-  #columnas { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-top: var(--e3); align-items: start; }
-  @media (max-width: 1500px) { #columnas { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(300px, 80%); overflow-x: auto; padding-bottom: 8px; } }
+  /* ====== Las columnas: una tarjeta por metodo, con el filete superior de SU color ====== */
+  .rotulo-cols { margin-top: var(--e4); }
+  #columnas { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; margin-top: var(--e1); align-items: start; }
+  @media (max-width: 1500px) { #columnas { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(300px, 84%); overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x mandatory; } #columnas .col { scroll-snap-align: start; } }
   @media (min-width: 700px) and (max-width: 1500px) { #columnas { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); grid-auto-flow: row; grid-auto-columns: auto; overflow: visible; padding-bottom: 0; } }  /* tablet/portatil: las columnas bajan de fila en vez de cortarse con scroll */
-  .col { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--r-card); padding: var(--e2); box-shadow: var(--sombra); min-width: 0; }
-  .col h3 { margin: 0; font-size: 15px; }
-  .col .que { margin: 4px 0 var(--e1); min-height: 5.4em; }
-  .badges { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 0; }
-  .badge { font-size: var(--t-micro); font-weight: 700; padding: 2px 8px; border-radius: 6px; text-transform: uppercase; letter-spacing: .03em; }
+  .col { background: var(--tarjeta); border: 1px solid var(--borde); border-top: 3px solid var(--m, var(--suave)); border-radius: var(--r-card); padding: 14px 16px 16px; min-width: 0; transition: border-color .3s; }
+  .col-cab { display: flex; align-items: baseline; gap: 10px; }
+  .col .cod { font: 700 20px/1 var(--mono); color: var(--m, var(--suave)); letter-spacing: -.03em; flex: none; }
+  .col h3 { margin: 0; font-size: 18px; line-height: 1.2; }
+  .col .que { margin: 6px 0 var(--e2); min-height: 5.4em; }
+  .col.gana { border-color: var(--bien); border-top-color: var(--m, var(--suave)); }
+  .badges { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 0; }
+  .badge { display: inline-flex; align-items: center; gap: 5px; font: 600 var(--t-micro)/1.55 var(--mono); padding: 0 7px; border-radius: var(--r-sm); white-space: nowrap; background: var(--nada-fondo); color: var(--suave); }
+  .badges .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
   .b-vec { background: var(--vec-fondo); color: var(--vec); } .b-lex { background: var(--lex-fondo); color: var(--lex); }
   .b-idx { background: var(--idx-fondo); color: var(--idx); } .b-rlm { background: var(--rlm-fondo); color: var(--rlm); }
+  .b-fus { background: var(--fus-fondo); color: var(--fus); }
   .b-nada { background: var(--nada-fondo); color: var(--suave); }
   .b-bien { background: var(--bien-fondo); color: var(--bien); } .b-mal { background: var(--mal-fondo); color: var(--mal); }
-  .estado { border-radius: var(--r-ctl); padding: 8px 10px; font-size: var(--t-med); }
-  .estado.vacio { border: 1px dashed var(--borde); color: var(--suave); }
-  .estado.cargando { background: var(--nada-fondo); display: flex; align-items: center; gap: 10px; }
+  .marcas { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: var(--e1); }
+  .marcas:empty { display: none; }
+  .marcas .badge { font-size: var(--t-peq); padding: 1px 8px; }
+  .ver-flujo { margin: 0 0 var(--e2); text-align: left; background: transparent; }
+  .ver-flujo:hover:not(:disabled) { border-color: var(--m, var(--texto)); color: var(--m, var(--texto)); }
+  .estado { border-radius: var(--r-ctl); padding: 9px 11px; font-size: var(--t-med); }
+  .estado.vacio { border: 1px dashed var(--borde-fuerte); color: var(--suave); }
+  /* Cargando: el reloj corre y una linea del color del metodo barre debajo (se ve QUE columna sigue trabajando) */
+  .estado.cargando { position: relative; overflow: hidden; background: var(--hundido); display: flex; align-items: center; gap: 10px; font-family: var(--mono); }
+  .estado.cargando::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: 35%; background: var(--m, var(--primario)); animation: barrido 1.3s ease-in-out infinite; }
+  @keyframes barrido { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
   .estado.error, .estado.nocabe { background: var(--mal-fondo); color: var(--mal); }
-  .estado.nocabe { border-left: 4px solid var(--mal); }
-  .estado.noenc { background: var(--aviso-fondo); color: var(--aviso); border-left: 4px solid var(--aviso); }
-  .spinner { width: 18px; height: 18px; border: 3px solid var(--borde); border-top-color: var(--primario); border-radius: 50%; animation: gira 0.8s linear infinite; flex: none; }
+  .estado.nocabe { border-left: 3px solid var(--mal); }
+  .estado.noenc { background: var(--aviso-fondo); color: var(--aviso); border-left: 3px solid var(--aviso); }
+  .estado button { margin-top: 8px; }
+  .spinner { width: 16px; height: 16px; border: 2px solid var(--borde-fuerte); border-top-color: var(--m, var(--primario)); border-radius: 50%; animation: gira .8s linear infinite; flex: none; }
   @keyframes gira { to { transform: rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
-  .respuesta { white-space: pre-wrap; margin: 4px 0 10px; }
-  .cita { background: var(--vec-fondo); color: var(--vec); font-weight: 700; border-radius: 4px; padding: 0 4px; font-size: var(--t-med); }
-  .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
-  .tile { border: 1px solid var(--borde); border-radius: var(--r-ctl); padding: 5px 7px; }
-  .tile b { display: block; font-size: clamp(13px, 1.05vw, 16px); overflow-wrap: anywhere; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  /* Respuesta nueva: aparece con un fundido corto (solo lo que acaba de llegar, no lo que se repinta) */
+  .cuerpo > .respuesta, .cuerpo > .estado:not(.cargando), .cuerpo > .hnsw, .msg-b, .turno .msg-u { animation: aparece .32s ease-out; }
+  @keyframes aparece { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .spinner { animation-duration: 3s; } .estado.cargando::after { animation: none; width: 100%; opacity: .5; }
+    .cuerpo > .respuesta, .cuerpo > .estado, .cuerpo > .hnsw, .msg-b, .turno .msg-u, .g-paso.entra { animation: none; }
+  }
+  /* La respuesta del modelo se lee: serif, cuerpo de lectura */
+  .respuesta { white-space: pre-wrap; margin: 4px 0 12px; font: var(--t-lectura)/1.55 var(--serif); }
+  /* Citas [id]: como llamadas a nota al pie, en el color del acento */
+  .cita, button.cita-link { font: 600 .78em/1 var(--mono); color: var(--primario); background: var(--sel-fondo); border-radius: var(--r-sm); padding: 2px 4px; vertical-align: .1em; white-space: nowrap; }
+  button.cita-link { all: unset; font: 600 .78em/1 var(--mono); color: var(--primario); background: var(--sel-fondo); border-radius: var(--r-sm); padding: 2px 4px; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+  button.cita-link:focus-visible { outline: 2px solid var(--foco); }
+  /* Medidas: una fila de tres celdas (tiempo, tokens, coste) separadas por filetes */
+  .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: var(--e1); border-top: 1px solid var(--borde); border-bottom: 1px solid var(--borde); }
+  .tiles:empty { display: none; }
+  .tile { padding: 6px 8px; border-left: 1px solid var(--borde); min-width: 0; }
+  .tiles .tile:first-child { border-left: 0; padding-left: 0; }
+  .tile b { display: block; font: 600 clamp(13px, 1.05vw, 15.5px)/1.25 var(--mono); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
   .tile span { font-size: var(--t-micro); color: var(--suave); }
-  .tile.mejor { border-color: var(--bien); background: var(--bien-fondo); }
   .tile.mejor b { color: var(--bien); }
-  .marcas { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; min-height: 0; }
-  .col.gana { border-color: var(--bien); box-shadow: 0 0 0 2px var(--bien-fondo); }
-  .seccion { font-size: var(--t-peq); font-weight: 700; color: var(--suave); text-transform: uppercase; letter-spacing: .03em; margin: var(--e2) 0 4px; }
-  .seccion.primera { margin-top: 0; }
+  .tile.mejor span::before { content: "● "; color: var(--bien); }
   .listas { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 6px; }
-  .lista { border-radius: var(--r-ctl); padding: 6px; min-width: 0; font-size: var(--t-peq); }
-  .lista h5 { margin: 0 0 4px; font-size: var(--t-micro); text-transform: uppercase; }
-  .lista ol { margin: 0; padding-left: 16px; max-height: 11em; overflow-y: auto; }
-  .lista li.elegido { font-weight: 800; text-decoration: underline; }
-  .lista li { overflow-wrap: anywhere; }
-  .l-vec { background: var(--vec-fondo); color: var(--vec); } .l-lex { background: var(--lex-fondo); color: var(--lex); }
-  .l-idx { background: var(--idx-fondo); color: var(--idx); } .l-fus { background: var(--fus-fondo); color: var(--fus); }
-  details.frag { border: 1px solid var(--borde); border-radius: var(--r-ctl); margin-top: 6px; font-size: var(--t-med); }
-  details.frag summary { cursor: pointer; padding: 6px 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-  details.frag p { margin: 0; padding: 0 8px 8px; color: var(--suave); overflow-wrap: anywhere; }
+  .lista { --l: var(--suave); border-left: 3px solid var(--l); padding: 4px 8px; min-width: 0; font-size: var(--t-peq); }
+  .lista h5 { margin: 0 0 4px; font: 600 var(--t-micro)/1.3 var(--mono); color: var(--l); letter-spacing: .04em; }
+  .lista ol { margin: 0; padding-left: 24px; max-height: 11em; overflow-y: auto; font-family: var(--mono); }
+  .lista li { overflow-wrap: anywhere; color: var(--suave); }
+  .lista li.elegido { font-weight: 700; color: var(--texto); }
+  .l-vec { --l: var(--vec); } .l-lex { --l: var(--lex); } .l-idx { --l: var(--idx); } .l-fus { --l: var(--fus); }
+  details.frag { border-top: 1px solid var(--borde); font-size: var(--t-med); }
+  details.frag:last-child { border-bottom: 1px solid var(--borde); }
+  details.frag summary { padding: 7px 0; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  details.frag summary b { font-family: var(--mono); font-size: var(--t-med); }
+  details.frag p { margin: 0; padding: 0 0 10px 17px; color: var(--suave); overflow-wrap: anywhere; font-family: var(--serif); font-size: 14.5px; }
 
-  /* Comparativa: barras simples en CSS */
-  .resumen[hidden] { display: none; }
-  .fila-barra { display: grid; grid-template-columns: 210px 1fr 1fr; gap: var(--e2); align-items: center; padding: 4px 0; font-size: var(--t-med); }
-  .fila-barra.cab { color: var(--suave); font-size: var(--t-peq); font-weight: 700; text-transform: uppercase; }
-  .barra-fondo { background: var(--nada-fondo); border-radius: 6px; height: 22px; position: relative; }
-  .barra-valor { height: 100%; border-radius: 6px; background: var(--primario); opacity: .75; min-width: 2px; }
-  .barra-valor.mejor { background: var(--bien); opacity: 1; }
-  .barra-texto { position: absolute; left: 8px; top: 1px; font-size: var(--t-peq); font-weight: 600; font-variant-numeric: tabular-nums; }
+  /* Comparativa en vivo: una barra por medida, del color del metodo; la mejor lleva filete verde */
+  .fila-barra { display: grid; grid-template-columns: 220px 1fr 1fr; gap: var(--e2); align-items: center; padding: 5px 0; font-size: var(--t-med); border-top: 1px solid var(--borde); }
+  .fila-barra.cab { border-top: 0; font: 600 10.5px/1.3 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--tenue); }
+  .fila-barra > b { font-family: var(--serif); font-size: var(--t-base); border-left: 3px solid var(--m); padding-left: 8px; }
+  .fila-barra[data-enf="1a"] { --m: var(--suave); } .fila-barra[data-enf="1b"] { --m: var(--idx); } .fila-barra[data-enf=vector] { --m: var(--vec); }
+  .fila-barra[data-enf=lexico] { --m: var(--lex); } .fila-barra[data-enf=hibrido] { --m: var(--fus); } .fila-barra[data-enf=rlm] { --m: var(--rlm); }
+  .barra-fondo { background: var(--hundido); border-radius: var(--r-sm); height: 22px; position: relative; }
+  .barra-valor { height: 100%; border-radius: var(--r-sm); background: color-mix(in srgb, var(--m) 32%, transparent); min-width: 2px; transform-origin: left; }
+  .barra-valor.mejor { box-shadow: inset 0 0 0 1.5px var(--bien); background: color-mix(in srgb, var(--bien) 30%, transparent); }
+  .barra-texto { position: absolute; left: 8px; top: 2px; font: 600 var(--t-peq)/18px var(--mono); font-variant-numeric: tabular-nums; }
   @media (max-width: 800px) { .fila-barra { grid-template-columns: 1fr; } .fila-barra.cab { display: none; } }
 
   /* Documentos */
-  .zona { display: block; border: 2px dashed var(--borde); border-radius: var(--r-card); padding: 22px; text-align: center; cursor: pointer; margin: 10px 0; }
+  .zona { display: block; border: 1.5px dashed var(--borde-fuerte); border-radius: var(--r-card); padding: 26px; text-align: center; cursor: pointer; margin: var(--e2) 0; transition: border-color .15s, background-color .15s; }
+  .zona b { font-family: var(--serif); font-size: 17px; }
   .zona.encima, .zona:hover, #archivos:focus-visible + .zona { border-color: var(--primario); background: var(--sel-fondo); }
-  .doc { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--borde); flex-wrap: wrap; }
-  .nota-indexar { margin-top: 6px; } .fila-docs { margin-top: var(--e1); }
-  .doc .nombre { flex: 1; min-width: 160px; font-weight: 600; }
+  .zona.encima { border-style: solid; }
+  .doc { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--borde); flex-wrap: wrap; }
+  .fila-docs { margin-top: var(--e2); }
+  .doc .nombre { flex: 1; min-width: 160px; font: 600 var(--t-med) var(--mono); }
   .doc .peq { padding: 3px 10px; }
+  .sec-cab { display: flex; flex-direction: column; gap: 6px; margin-bottom: var(--e1); }
+  .sec-cab h2 { margin: 0; }
+  .sec-cab .suave { max-width: 92ch; font-size: 14px; }
 
   /* Ajustes: panel lateral */
-  #fondo { position: fixed; inset: 0; background: var(--velo); z-index: 10; }
-  #drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(460px, 100%); background: var(--tarjeta); z-index: 11; display: flex; flex-direction: column; box-shadow: var(--sombra-alta); }
-  #drawer[hidden], #fondo[hidden] { display: none; }
+  #fondo { position: fixed; inset: 0; background: var(--velo); z-index: 10; animation: funde .2s ease-out; }
+  #drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(460px, 100%); background: var(--tarjeta); z-index: 11; display: flex; flex-direction: column; border-left: 1px solid var(--texto); animation: entra-lado .22s ease-out; }
+  @keyframes funde { from { opacity: 0; } } @keyframes entra-lado { from { transform: translateX(24px); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { #fondo, #drawer { animation: none; } }
   .drawer-cab { display: flex; justify-content: space-between; align-items: center; padding: var(--e2) var(--e3); border-bottom: 1px solid var(--borde); }
   .drawer-cuerpo { overflow-y: auto; padding: 4px var(--e3) var(--e3); flex: 1; }
   .drawer-pie { padding: var(--e2) var(--e3); border-top: 1px solid var(--borde); display: flex; gap: 10px; }
-  .drawer-cuerpo h3 { font-size: var(--t-peq); font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--suave); margin: var(--e3) 0 6px; }
-  .campo { border: 1px solid var(--borde); border-left: 4px solid var(--borde); border-radius: var(--r-ctl); padding: 8px 10px; margin-bottom: var(--e1); }
+  .drawer-cuerpo h3 { font: 600 10.5px/1.3 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--tenue); margin: 20px 0 8px; }
+  .campo { border: 1px solid var(--borde); border-left: 3px solid var(--borde); border-radius: var(--r-ctl); padding: 8px 10px; margin-bottom: var(--e1); }
   .campo.distinto { border-left-color: var(--primario); background: var(--sel-fondo); }
   .campo label { font-weight: 600; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .campo input, .campo textarea { width: 100%; margin: 4px 0; padding: 6px 8px; }
-  .campo .pie { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
-  .campo .pie button { padding: 0 8px; font-size: var(--t-peq); }
-  /* Un solo recuadro de aviso (amarillo): .aviso-caja; .aviso-rlm, .caja-nota y .estado.noenc son la misma pieza */
-  .aviso-caja, .aviso-rlm, .caja-nota { background: var(--aviso-fondo); color: var(--aviso); border-radius: var(--r-ctl); padding: 8px 10px; margin: var(--e1) 0; font-size: var(--t-med); }
-  .aviso-rlm { border-left: 4px solid var(--aviso); }
-  .aviso-caja[hidden] { display: none; }
+  .campo .pie { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-family: var(--mono); font-size: var(--t-micro); }
+  .campo .pie button { padding: 0 8px; font-size: var(--t-peq); font-family: var(--sans); }
+  /* Un solo recuadro de aviso (ocre): .aviso-caja; .aviso-rlm, .caja-nota y .estado.noenc son la misma pieza */
+  .aviso-caja, .aviso-rlm, .caja-nota { background: var(--aviso-fondo); color: var(--aviso); border-radius: var(--r-ctl); padding: 9px 11px; margin: var(--e1) 0; font-size: var(--t-med); }
+  .aviso-rlm { border-left: 3px solid var(--aviso); }
+  .aviso-rlm button { margin-top: 10px; }
 
-  /* Vista de flujo: pantalla completa con el grafo de una fase */
-  .ver-flujo { margin: var(--e1) 0; }
+  /* ====== Vista de flujo: pantalla completa con el grafo de una fase ====== */
   #flujo { position: fixed; inset: 0; background: var(--fondo); z-index: 20; display: flex; flex-direction: column; }
-  #flujo[hidden] { display: none; }
-  .flujo-cab { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: var(--e1) var(--e3); border-bottom: 1px solid var(--borde); background: var(--tarjeta); }
-  .flujo-cab h2 { margin: 0 8px 0 0; }
+  .flujo-cab { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px var(--e3); border-bottom: 1px solid var(--texto); background: var(--tarjeta); }
+  .flujo-cab h2 { margin: 0 8px 0 0; font-size: 20px; }
   .flujo-tabs { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
-    .flujo-tabs button[aria-pressed=true] { background: var(--sel-fondo); border-color: var(--primario); font-weight: 700; }
+  .flujo-tabs button, .g-subtabs button { background: transparent; }
+  .flujo-tabs button[aria-pressed=true], .g-subtabs button[aria-pressed=true] { background: var(--texto); color: var(--fondo); border-color: var(--texto); font-weight: 600; }
   .flujo-cuerpo { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(320px, 1fr); }
-  .flujo-grafo { overflow: auto; padding: var(--e1) var(--e2); }
+  .flujo-grafo { overflow: auto; padding: var(--e1) var(--e2); background: var(--fondo); }
   .flujo-grafo svg { width: 100%; min-width: 640px; height: auto; display: block; max-width: 980px; margin: 0 auto; }
-  .flujo-panel { overflow: auto; border-left: 1px solid var(--borde); padding: var(--e2) var(--e3); background: var(--tarjeta); font-size: var(--t-med); }
+  .flujo-panel { overflow: auto; border-left: 1px solid var(--borde); padding: var(--e3) 20px; background: var(--tarjeta); font-size: var(--t-med); }
   .flujo-panel > p.suave { font-size: var(--t-base); }
   @media (max-width: 1000px) { .flujo-cuerpo { grid-template-columns: 1fr; grid-template-rows: 55% 45%; } .flujo-panel { border-left: 0; border-top: 1px solid var(--borde); } }
   .nodo { cursor: pointer; opacity: .18; transition: opacity .45s; }
   .nodo.on { opacity: 1; }
   .nodo.apagado.on { opacity: .4; }
-  .nodo rect { fill: var(--tarjeta); stroke: var(--borde); stroke-width: 2; }
+  .nodo rect { fill: var(--tarjeta); stroke: var(--borde-fuerte); stroke-width: 1.5; transition: stroke-width .15s; }
+  .nodo:hover rect { stroke-width: 2.5; }
   .nodo.t-vec rect { fill: var(--vec-fondo); stroke: var(--vec); } .nodo.t-lex rect { fill: var(--lex-fondo); stroke: var(--lex); }
   .nodo.t-idx rect { fill: var(--idx-fondo); stroke: var(--idx); } .nodo.t-fus rect { fill: var(--fus-fondo); stroke: var(--fus); }
   .nodo.t-rlm rect { fill: var(--rlm-fondo); stroke: var(--rlm); }
-  .nodo.t-llm rect { fill: var(--nada-fondo); stroke: var(--suave); }
+  .nodo.t-llm rect { fill: var(--nada-fondo); stroke: var(--texto); }
   .nodo.error rect { stroke: var(--mal); fill: var(--mal-fondo); }
   .nodo.apagado rect { stroke-dasharray: 6 4; }
-  .nodo.sel rect { stroke-width: 4; stroke: var(--primario); }
-  .nodo:focus-visible { outline: none; } .nodo:focus-visible rect { stroke: var(--foco); stroke-width: 5; }
-  .nodo .t { fill: var(--texto); font-size: 14px; font-weight: 700; } .nodo .s { fill: var(--suave); font-size: var(--t-peq); }
-  .flecha { fill: none; stroke: var(--suave); stroke-width: 2; opacity: .12; transition: opacity .45s; }
+  .nodo.sel rect { stroke-width: 3.5; stroke: var(--primario); }
+  .nodo:focus-visible { outline: none; } .nodo:focus-visible rect { stroke: var(--foco); stroke-width: 4; }
+  .nodo .t { fill: var(--texto); font: 600 15px var(--serif); } .nodo .s { fill: var(--suave); font: var(--t-peq) var(--sans); }
+  .flecha { fill: none; stroke: var(--suave); stroke-width: 1.5; opacity: .12; transition: opacity .45s; }
   .flecha.on { opacity: .9; }
   .etiqueta { opacity: .12; transition: opacity .45s; } .etiqueta.on { opacity: 1; }
-  .etiqueta rect { fill: var(--fondo); stroke: var(--borde); } .etiqueta text { fill: var(--suave); font-size: var(--t-micro); font-style: italic; }
+  .etiqueta rect { fill: var(--fondo); stroke: var(--borde); } .etiqueta text { fill: var(--suave); font: 10.5px var(--mono); }
   @media (prefers-reduced-motion: reduce) { .nodo, .flecha, .etiqueta { transition: none; } }
-  .flujo-panel h3 { margin: 0 0 4px; font-size: 17px; }
-  .io { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e1); margin: var(--e1) 0; }
-  .io > div { border: 1px solid var(--borde); border-radius: var(--r-ctl); padding: 6px 8px; font-size: var(--t-med); overflow-wrap: anywhere; }
-  .io b { display: block; font-size: var(--t-micro); text-transform: uppercase; color: var(--suave); }
-  .panel-tabla, .sim-tabla { width: 100%; border-collapse: collapse; font-size: var(--t-peq); margin: 6px 0; }
-  .panel-tabla th, .panel-tabla td, .sim-tabla th, .sim-tabla td { border-bottom: 1px solid var(--borde); padding: 3px 5px; text-align: left; vertical-align: top; }
+  .flujo-panel h3 { margin: 0 0 4px; font-size: 20px; }
+  .io { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e1); margin: var(--e2) 0; }
+  .io > div { border: 1px solid var(--borde); border-radius: var(--r-ctl); padding: 6px 9px; font: var(--t-peq) var(--mono); overflow-wrap: anywhere; }
+  .io b { display: block; font: 600 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--tenue); margin-bottom: 2px; }
+  .panel-tabla, .sim-tabla { width: 100%; border-collapse: collapse; font: var(--t-peq) var(--mono); margin: 6px 0; }
+  .panel-tabla th, .panel-tabla td, .sim-tabla th, .sim-tabla td { border-bottom: 1px solid var(--borde); padding: 4px 6px 4px 0; text-align: left; vertical-align: top; }
+  .panel-tabla th, .sim-tabla th { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--tenue); }
   .panel-tabla tr.fuera { opacity: .5; }
   .panel-tabla tr.fuera td:first-child { text-decoration: line-through; }
   .motivo { font-size: var(--t-peq); color: var(--suave); }
-  .hnsw { border: 1px solid var(--borde); border-radius: var(--r-ctl); padding: var(--e1); margin-bottom: var(--e1); }
+  .hnsw { border: 1px solid var(--borde); border-left: 3px solid var(--vec); border-radius: var(--r-ctl); padding: 10px; margin-bottom: var(--e2); }
   .hnsw .dos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 6px 0; }
+  .hnsw .dos .tile { border: 1px solid var(--borde); border-radius: var(--r-ctl); padding: 6px 8px; }
+  .hnsw .dos .tile.mejor { border-color: var(--bien); background: var(--bien-fondo); }
   .hnsw .tile b { font-size: clamp(14px, 1.2vw, 18px); }
-  .hnsw .ids { font-size: var(--t-micro); color: var(--suave); overflow-wrap: anywhere; margin-top: 2px; }
-  .hnsw .control { display: flex; align-items: center; gap: 6px; font-size: var(--t-peq); margin-top: 6px; }
+  .hnsw .ids { font: var(--t-micro) var(--mono); color: var(--suave); overflow-wrap: anywhere; margin-top: 2px; }
+  .hnsw .control { display: flex; align-items: center; gap: 8px; font: var(--t-peq) var(--mono); margin: 8px 0; }
   .hnsw .control input[type=range] { flex: 1; min-width: 0; }
-  /* Simulacion HNSW (pantalla completa, aparte de la vista de flujo) */
-  #hnswSim { position: fixed; inset: 0; background: var(--fondo); z-index: 21; display: flex; flex-direction: column; }
-  #hnswSim[hidden] { display: none; }
-  .sim-aviso { background: var(--aviso-fondo); color: var(--aviso); border: 2px dashed var(--aviso); border-radius: var(--r-ctl); padding: 4px 10px; font-weight: 700; font-size: var(--t-med); }
-  .sim-params { display: flex; gap: var(--e3); flex-wrap: wrap; align-items: center; padding: var(--e1) var(--e3); border-bottom: 1px solid var(--borde); background: var(--tarjeta); font-size: var(--t-med); }
-  .sim-params label { display: flex; align-items: center; gap: 6px; }
-  #simGrafo svg { width: 100%; min-width: 700px; height: auto; display: block; max-width: 1000px; margin: 0 auto; }
-  .sim-capa-fondo { fill: var(--tarjeta); stroke: var(--borde); }
-  .sim-arista { stroke: var(--suave); stroke-width: 1.5; opacity: 0; pointer-events: none; }
-  .sim-camino { stroke: var(--primario); stroke-width: 4; stroke-linecap: round; }
-  .sim-bajar { stroke: var(--aviso); stroke-width: 4; stroke-dasharray: 7 4; }
-  .sim-punta { fill: var(--primario); } .sim-punta-bajar { fill: var(--aviso); }
-  #simGrafo .ev { transition: opacity .4s; } #simGrafo .ev.oculto { opacity: 0; }
-  .sim-nodo { cursor: pointer; fill: var(--tarjeta); stroke: var(--suave); stroke-width: 1.5; }
-  .sim-nodo.visto { fill: var(--vec-fondo); stroke: var(--primario); }
-  .sim-nodo.aterriza { fill: var(--primario); stroke: var(--primario); }
-  .sim-nodo.topk { fill: var(--bien); stroke: var(--bien); }
-  .sim-anillo { fill: none; stroke: var(--mal); stroke-width: 2.5; stroke-dasharray: 3 2; }
-  #simGrafo text { fill: var(--texto); font-size: 11px; }
-  #simGrafo .sim-etiqueta { font-weight: 700; cursor: pointer; }
-  .sim-ayuda { padding: var(--e1) var(--e3); border-bottom: 1px solid var(--borde); background: var(--fondo); }
-  .sim-ayuda summary { cursor: pointer; font-size: var(--t-med); font-weight: 700; }
-  .sim-ayuda .tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e1); margin-top: 6px; }
-  .sim-ayuda .param { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--r-ctl); padding: 6px 8px; font-size: var(--t-peq); line-height: 1.35; }
-  .sim-ayuda .param b.nombre { display: block; font-size: var(--t-med); }
-  .sim-ayuda .coste { color: var(--suave); margin-top: 3px; }
-  @media (max-width: 1000px) { .sim-ayuda .tres { grid-template-columns: 1fr; } .sim-ayuda { max-height: 40vh; overflow-y: auto; } }
-  @media (max-width: 1000px) { #hnswSim { overflow-y: auto; } #hnswSim > * { flex-shrink: 0; } #hnswSim .flujo-cuerpo { flex: none; grid-template-rows: auto auto; } #hnswSim .flujo-grafo { overflow-x: auto; } }
-  .sim-leyenda { padding: 4px var(--e2); }
-  #simGrafo text.cap { font-size: 14px; } #simGrafo text.sub { font-size: var(--t-micro); } #simGrafo text.baja { font-size: var(--t-micro); font-weight: 700; fill: var(--aviso); } #simGrafo text.nodo-txt { font-weight: 700; }
-  .sim-real { border-left: 4px solid var(--bien); padding-left: var(--e1); margin: var(--e1) 0; }
-  .sim-sim { border-left: 4px dashed var(--aviso); padding-left: var(--e1); margin: var(--e1) 0; }
   .hnsw .veredicto { font-size: var(--t-med); font-weight: 600; }
   .hnsw .veredicto.igual { color: var(--bien); } .hnsw .veredicto.dif { color: var(--mal); }
-  .pre { white-space: pre-wrap; background: var(--nada-fondo); border-radius: var(--r-ctl); padding: var(--e1); font-size: var(--t-peq); max-height: 14em; overflow: auto; overflow-wrap: anywhere; }
-  .aporte { display: flex; height: 22px; border-radius: var(--r-sm); overflow: hidden; margin: 6px 0; font-size: var(--t-micro); font-weight: 700; }
+  /* Simulacion HNSW (pantalla completa, aparte de la vista de flujo). Colores con significado: azul = busqueda vectorial, ocre = bajar de capa, verde = top-k, rojo = exacto */
+  #hnswSim { position: fixed; inset: 0; background: var(--fondo); z-index: 21; display: flex; flex-direction: column; }
+  .sim-aviso { color: var(--aviso); border: 1px dashed var(--aviso); background: var(--aviso-fondo); border-radius: var(--r-ctl); padding: 3px 10px; font: 600 var(--t-micro) var(--mono); letter-spacing: .06em; }
+  .sim-params { display: flex; gap: var(--e3) var(--e4); flex-wrap: wrap; align-items: center; padding: 10px var(--e3); border-bottom: 1px solid var(--borde); background: var(--tarjeta); font: var(--t-med) var(--mono); }
+  .sim-params label { display: flex; align-items: center; gap: 6px; }
+  #simPregunta { font-family: var(--serif); font-size: 14px; }
+  #simGrafo svg { width: 100%; min-width: 700px; height: auto; display: block; max-width: 1000px; margin: 0 auto; }
+  .sim-capa-fondo { fill: var(--tarjeta); stroke: var(--borde); }
+  .sim-arista { stroke: var(--suave); stroke-width: 1.5; opacity: 0; pointer-events: none; transition: opacity .15s; }
+  .sim-camino { stroke: var(--vec); stroke-width: 4; stroke-linecap: round; }
+  .sim-bajar { stroke: var(--aviso); stroke-width: 4; stroke-dasharray: 7 4; }
+  .sim-punta { fill: var(--vec); } .sim-punta-bajar { fill: var(--aviso); }
+  #simGrafo .ev { transition: opacity .4s; } #simGrafo .ev.oculto { opacity: 0; }
+  .sim-nodo { cursor: pointer; fill: var(--tarjeta); stroke: var(--suave); stroke-width: 1.5; }
+  .sim-nodo.visto { fill: var(--vec-fondo); stroke: var(--vec); }
+  .sim-nodo.aterriza { fill: var(--vec); stroke: var(--vec); }
+  .sim-nodo.topk { fill: var(--bien); stroke: var(--bien); }
+  .sim-anillo { fill: none; stroke: var(--mal); stroke-width: 2.5; stroke-dasharray: 3 2; }
+  #simGrafo text { fill: var(--texto); font: 11px var(--mono); }
+  #simGrafo .sim-etiqueta { font-weight: 700; cursor: pointer; text-decoration: underline; }
+  .sim-ayuda { padding: 10px var(--e3); border-bottom: 1px solid var(--borde); background: var(--fondo); }
+  .sim-ayuda summary { font-size: var(--t-med); font-weight: 600; }
+  .sim-ayuda .tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e1); margin-top: 8px; }
+  .sim-ayuda .param { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--r-ctl); padding: 8px 10px; font-size: var(--t-peq); line-height: 1.4; }
+  .sim-ayuda .param b.nombre { display: block; font: 600 var(--t-med) var(--mono); margin-bottom: 4px; }
+  .sim-ayuda .coste { color: var(--suave); margin-top: 4px; }
+  @media (max-width: 1000px) { .sim-ayuda .tres { grid-template-columns: 1fr; } .sim-ayuda { max-height: 40vh; overflow-y: auto; } }
+  @media (max-width: 1000px) { #hnswSim { overflow-y: auto; } #hnswSim > * { flex-shrink: 0; } #hnswSim .flujo-cuerpo { flex: none; grid-template-rows: auto auto; } #hnswSim .flujo-grafo { overflow-x: auto; } }
+  .sim-leyenda { padding: 6px var(--e2); }
+  #simGrafo text.cap { font: 600 14px var(--serif); } #simGrafo text.sub { font-size: var(--t-micro); fill: var(--suave); } #simGrafo text.baja { font-size: var(--t-micro); font-weight: 700; fill: var(--aviso); } #simGrafo text.nodo-txt { font-weight: 700; }
+  .sim-real { border-left: 3px solid var(--bien); padding-left: 10px; margin: var(--e1) 0; }
+  .sim-sim { border-left: 3px dashed var(--aviso); padding-left: 10px; margin: var(--e1) 0; }
+  .pre { white-space: pre-wrap; background: var(--hundido); border-radius: var(--r-ctl); padding: var(--e1) 10px; font: var(--t-peq)/1.5 var(--mono); max-height: 14em; overflow: auto; overflow-wrap: anywhere; }
+  p.pre { font-family: var(--serif); font-size: var(--t-base); }
+  .aporte { display: flex; height: 22px; border-radius: var(--r-sm); overflow: hidden; margin: 6px 0; font: 700 var(--t-micro) var(--mono); }
   .aporte span { display: flex; align-items: center; justify-content: center; min-width: 0; color: var(--sobre-solido); }
   .ap-ambas { background: var(--fus); } .ap-vec { background: var(--vec); } .ap-lex { background: var(--lex); }
-  button.cita-link { all: unset; cursor: pointer; background: var(--vec-fondo); color: var(--vec); font-weight: 700; border-radius: 4px; padding: 0 4px; font-size: var(--t-med); }
-  button.cita-link:focus-visible { outline: 3px solid var(--foco); }
-  .frag-flujo { border: 1px solid var(--borde); border-radius: var(--r-ctl); padding: 6px 8px; margin: 6px 0; font-size: var(--t-med); }
-  .frag-flujo.resaltado { border-color: var(--primario); box-shadow: 0 0 0 3px var(--vec-fondo); }
-  .frag-flujo p { margin: 4px 0 0; color: var(--suave); overflow-wrap: anywhere; }
-  .aviso-rlm button { margin-top: 8px; }
-  .iter { border: 1px solid var(--borde); border-radius: var(--r-ctl); margin-top: 6px; font-size: var(--t-peq); }
-  .iter summary { cursor: pointer; padding: 5px 8px; }
-  .iter .pre { margin: 0 8px 8px; }
-  .no-disponible { color: var(--suave); font-style: italic; font-size: var(--t-peq); }
+  .frag-flujo { border: 1px solid var(--borde); border-radius: var(--r-ctl); padding: 7px 9px; margin: 6px 0; font-size: var(--t-med); transition: border-color .2s, background-color .2s; }
+  .frag-flujo > b { font-family: var(--mono); }
+  .frag-flujo.resaltado { border-color: var(--primario); border-left-width: 3px; background: var(--sel-fondo); }
+  .frag-flujo p { margin: 4px 0 0; color: var(--suave); overflow-wrap: anywhere; font-family: var(--serif); font-size: 14px; }
+  .iter { border: 1px solid var(--borde); border-left: 3px solid var(--rlm); border-radius: var(--r-ctl); margin-top: 6px; font-size: var(--t-peq); }
+  .iter summary { padding: 6px 9px; }
+  .iter .pre { margin: 0 9px 9px; }
+  .no-disponible { color: var(--tenue); font-style: italic; font-size: var(--t-peq); }
   /* Demo 3: RAG + MCP */
-  .mcp-fila { display: flex; gap: var(--e1); flex-wrap: wrap; align-items: end; margin-top: var(--e1); }
-  .mcp-fila label { display: flex; flex-direction: column; gap: 2px; font-size: var(--t-med); color: var(--suave); }
-  .mcp-fila input { min-width: 0; }
+  .mcp-fila { display: flex; gap: var(--e2); flex-wrap: wrap; align-items: end; margin-top: var(--e2); }
+  .mcp-fila label { display: flex; flex-direction: column; gap: 4px; font: 600 10.5px/1.3 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--tenue); }
+  .mcp-fila input { min-width: 0; font: var(--t-med) var(--mono); letter-spacing: 0; text-transform: none; padding: 7px 9px; }
   #mcpUrl { width: min(420px, 80vw); } #mcpToken { width: 200px; }
-  #mcpEstado { font-size: var(--t-med); }
-  .mcp-tool { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; padding: 6px 8px; border: 1px solid var(--borde); border-radius: var(--r-ctl); margin: 6px 0; font-size: var(--t-med); }
-  .mcp-tool.escribe { border-left: 4px solid var(--lex); }
+  #mcpEstado { font-size: var(--t-med); align-self: center; }
+  .mcp-tool { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; padding: 7px 9px; border: 1px solid var(--borde); border-radius: var(--r-ctl); margin: 6px 0; font-size: var(--t-med); }
+  .mcp-tool label b { font-family: var(--mono); }
+  .mcp-tool.escribe { border-left: 3px solid var(--lex); }
   .mcp-tool .desc { grid-column: 2; color: var(--suave); overflow-wrap: anywhere; }
-  .mcp-tool input { margin-top: 3px; }
   #mcpInstr { width: 100%; min-height: 84px; resize: vertical; margin-top: 4px; }
+  #mcpToolsCaja .barra { align-items: center; margin-top: var(--e3); }
   .mcp-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--e2); margin-top: var(--e2); }
-  .mcp-col { border: 1px solid var(--borde); border-radius: var(--r-ctl); padding: 8px 10px; }
-  .mcp-col h3 { margin: 0 0 4px; font-size: var(--t-base); }
-  .cita-mcp { background: var(--lex-fondo); color: var(--lex); font-weight: 700; border-radius: 4px; padding: 0 4px; font-size: var(--t-med); }
-  .mcp-llamada { border: 1px solid var(--lex); border-radius: var(--r-ctl); margin: 6px 0; font-size: var(--t-med); }
-  .mcp-llamada summary { cursor: pointer; padding: 5px 8px; }
-  .mcp-llamada.fallo { border-color: var(--mal); }
-  .mcp-llamada .pre { margin: 0 8px 8px; }
-  #mcpRespuesta { margin-top: var(--e2); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .mcp-col { border: 1px solid var(--borde); border-radius: var(--r-ctl); padding: 10px 12px; }
+  .mcp-col h3 { margin: 0 0 4px; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+  .cita-mcp { font: 600 .78em/1 var(--mono); background: var(--lex-fondo); color: var(--lex); border-radius: var(--r-sm); padding: 2px 4px; vertical-align: .1em; white-space: nowrap; }
+  .mcp-llamada { border: 1px solid var(--borde); border-left: 3px solid var(--lex); border-radius: var(--r-ctl); margin: 6px 0; font-size: var(--t-med); }
+  .mcp-llamada summary { padding: 6px 9px; font-family: var(--mono); font-size: var(--t-peq); }
+  .mcp-llamada.fallo { border-left-color: var(--mal); }
+  .mcp-llamada .pre { margin: 0 9px 9px; }
+  #mcpRespuesta { margin-top: var(--e1); white-space: pre-wrap; overflow-wrap: anywhere; font: var(--t-lectura)/1.55 var(--serif); }
+  #panelMcp > .rlm-opt { margin-top: var(--e1); }
 
   /* ====== Modo guion (paso a paso). La exploracion libre no usa nada de esto: sin la clase body.guion no cambia nada ====== */
-  .cab-acciones { display: flex; gap: var(--e1); align-items: center; flex-wrap: wrap; }
-  .segmentado.modo button { border: 0; border-radius: 0; border-right: 1px solid var(--borde); background: transparent; padding: 6px 12px; font-size: 14px; }
-  .segmentado.modo button:last-child { border-right: 0; }
-  .segmentado.modo button[aria-pressed=true] { background: var(--sel-fondo); color: var(--primario); font-weight: 700; }
-  .cinta { margin-top: var(--e2); padding: 8px 12px; border: 1px solid var(--primario); border-radius: var(--r-ctl); background: var(--sel-fondo); display: flex; gap: var(--e1); align-items: center; flex-wrap: wrap; }
-  .cinta[hidden], #guionCab[hidden], #guionPie[hidden] { display: none; }
+  .cinta { margin-top: var(--e3); padding: 9px 14px; border: 1px solid var(--primario); border-left-width: 3px; border-radius: var(--r-ctl); background: var(--sel-fondo); display: flex; gap: var(--e2); align-items: center; flex-wrap: wrap; font-size: 14px; }
   .fuera-guion { display: none !important; }
   body.guion #columnas { grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); grid-auto-flow: row; grid-auto-columns: auto; overflow: visible; }
-  .g-progreso { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
-  .g-progreso progress { max-width: none; height: 8px; }
-  .g-kicker { font-size: var(--t-peq); font-weight: 700; color: var(--primario); text-transform: uppercase; letter-spacing: .04em; }
-  .g-paso h2 { font-size: 22px; margin: 2px 0 6px; }
+  body.guion .rotulo-cols { display: none; }
+  /* Stepper: rail horizontal con circulos numerados unidos por un filete (bermellon = recorrido) */
+  #stepper { list-style: none; margin: var(--e4) 0 0; padding: 0 0 6px; display: flex; gap: 0; overflow-x: auto; }
+  #stepper li { flex: 1 0 88px; position: relative; text-align: center; }
+  #stepper li::before { content: ""; position: absolute; top: 14px; left: -50%; right: 50%; height: 1px; background: var(--borde-fuerte); }
+  #stepper li:first-child::before { display: none; }
+  #stepper li:has(button.visto)::before, #stepper li:has(button[aria-current])::before { background: var(--primario); height: 2px; top: 13.5px; }
+  #stepper button { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 4px; border: 0; background: transparent; border-radius: 0; white-space: normal; font-size: var(--t-peq); color: var(--suave); line-height: 1.2; }
+  #stepper button:hover { color: var(--texto); }
+  #stepper .num { position: relative; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--fondo); border: 1px solid var(--borde-fuerte); font: 600 var(--t-peq) var(--mono); color: var(--suave); transition: background-color .2s, border-color .2s, box-shadow .2s; }
+  #stepper button:hover .num { border-color: var(--texto); color: var(--texto); }
+  #stepper button.visto:not([aria-current]) .num { border-color: var(--primario); color: var(--primario); }
+  #stepper button[aria-current=step] { color: var(--texto); font-weight: 600; }
+  #stepper button[aria-current=step] .num { background: var(--primario); border-color: var(--primario); color: var(--sobre-primario); box-shadow: 0 0 0 4px var(--sel-fondo); }
+  #stepper button:focus-visible { outline: none; } #stepper button:focus-visible .num { outline: 2px solid var(--foco); outline-offset: 3px; }
+  .g-progreso { display: none; }   /* el rail ya dice donde estas; la barra se mantiene para lectores de pantalla via aria del stepper */
+  /* Mapa del pipeline RAG: las 4 etapas de siempre; se encienden las que trata el paso */
+  .g-mapa { margin-top: var(--e4); }
+  .g-mapa ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--borde); border-radius: var(--r-card); background: var(--tarjeta); }
+  .g-mapa li { position: relative; padding: 9px 14px 10px 14px; border-left: 1px solid var(--borde); color: var(--tenue); transition: color .25s, background-color .25s; }
+  .g-mapa li:first-child { border-left: 0; }
+  .g-mapa li:not(:last-child)::after { content: ""; position: absolute; right: -6px; top: 50%; width: 9px; height: 9px; margin-top: -5px; background-color: var(--tarjeta);
+                                        border-top: 1px solid var(--borde); border-right: 1px solid var(--borde); transform: rotate(45deg); z-index: 1; }
+  .g-mapa li.on:not(:last-child)::after { background-color: var(--sel-fondo); }
+  .g-mapa li .n { font: 700 var(--t-micro) var(--mono); letter-spacing: .08em; }
+  .g-mapa li b { display: block; font: 600 15px/1.25 var(--serif); }
+  .g-mapa li span.d { display: block; font-size: var(--t-peq); line-height: 1.35; }
+  .g-mapa li.on { color: var(--texto); background: var(--sel-fondo); box-shadow: inset 0 3px 0 var(--primario); }
+  .g-mapa li.on .n { color: var(--primario); }
+  .g-mapa li.on span.d { color: var(--suave); }
+  .g-mapa-nota { margin: 8px 2px 0; font-size: 14px; color: var(--suave); }
+  .g-mapa-nota b { color: var(--texto); font-weight: 600; }
+  @media (max-width: 760px) { .g-mapa ol { grid-template-columns: repeat(2, minmax(0, 1fr)); } .g-mapa li:nth-child(3) { border-left: 0; } .g-mapa li:nth-child(n+3) { border-top: 1px solid var(--borde); } .g-mapa li::after { display: none; } .g-mapa li span.d { display: none; } }
+  /* La tarjeta del paso: columna de lectura + margen con "que mirar" */
+  .g-paso { padding: 28px 32px 24px; }
+  .g-paso.entra { animation: aparece .3s ease-out; }
+  .g-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 360px); gap: var(--e5); align-items: start; }
+  .g-cuerpo:has(#gMirar[hidden]) { grid-template-columns: minmax(0, 1fr); }
+  @media (max-width: 980px) { .g-cuerpo { grid-template-columns: minmax(0, 1fr); gap: var(--e3); } .g-paso { padding: 20px; } }
+  .g-paso h2 { font-size: clamp(26px, 2.6vw, 34px); line-height: 1.12; margin: 8px 0 14px; max-width: 30ch; }
   .g-paso h2:focus { outline: none; }
-  .g-paso p { margin: 0 0 var(--e1); max-width: 90ch; }
-  .g-subtabs { display: flex; gap: 6px; flex-wrap: wrap; margin: var(--e1) 0; }
-  .g-subtabs button[aria-pressed=true] { background: var(--sel-fondo); color: var(--primario); border-color: var(--primario); font-weight: 700; }
-  .g-tabla { width: 100%; border-collapse: collapse; font-size: var(--t-med); font-variant-numeric: tabular-nums; }
-  .g-tabla th { text-align: left; color: var(--suave); font-size: var(--t-peq); text-transform: uppercase; padding: 4px 8px 4px 0; border-bottom: 1px solid var(--borde); }
-  .g-tabla td { padding: 4px 8px 4px 0; border-bottom: 1px solid var(--borde); }
+  .g-paso p { margin: 0 0 var(--e2); max-width: 72ch; }
+  #gPorque { font-size: var(--t-lectura); line-height: 1.65; }
+  .g-fichar { position: relative; margin: var(--e4) 0 var(--e3); max-width: 64ch; padding: 2px 0 2px 20px; border-left: 3px solid var(--primario); font: 500 19px/1.45 var(--serif); }
+  .g-fichar small { display: block; margin-bottom: 6px; font: 700 10.5px/1.3 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--primario); }
+  .g-mirar { background: var(--hundido); border-radius: var(--r-card); padding: 16px 18px; }
+  .g-mirar b { display: block; font: 700 10.5px/1.3 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--texto); margin-bottom: 10px; }
+  .g-mirar ol { list-style: none; margin: 0; padding: 0; counter-reset: mirar; }
+  .g-mirar li { counter-increment: mirar; position: relative; padding: 0 0 0 30px; margin: 0 0 12px; font-size: 14px; line-height: 1.5; }
+  .g-mirar li:last-child { margin-bottom: 0; }
+  .g-mirar li::before { content: counter(mirar); position: absolute; left: 0; top: 0; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--texto); font: 700 var(--t-micro) var(--mono); }
+  /* Intro a RAG: las 4 etapas como una tira de tarjetas unidas por flechas (visible, no plegada) */
+  .g-intro { margin: var(--e4) 0 var(--e2); }
+  .g-intro .etq { display: block; margin-bottom: 10px; }
+  .g-intro ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; counter-reset: etapa; }
+  .g-intro li { counter-increment: etapa; position: relative; border-top: 2px solid var(--texto); padding-top: 10px; font-size: 14px; line-height: 1.5; color: var(--suave); }
+  .g-intro li::before { content: "0" counter(etapa); display: block; font: 700 var(--t-peq) var(--mono); color: var(--primario); margin-bottom: 4px; }
+  .g-intro li:not(:last-child)::after { content: "→"; position: absolute; right: -15px; top: -13px; color: var(--texto); font: 14px var(--mono); background: var(--tarjeta); padding: 0 2px; }
+  .g-intro li b { display: block; color: var(--texto); font: 600 16px/1.25 var(--serif); margin-bottom: 4px; }
+  @media (max-width: 900px) { .g-intro ol { grid-template-columns: repeat(2, minmax(0, 1fr)); } .g-intro li::after { display: none; } }
+  @media (max-width: 520px) { .g-intro ol { grid-template-columns: 1fr; } }
+  .g-subtabs { display: flex; gap: 6px; flex-wrap: wrap; margin: var(--e2) 0; }
+  .g-datos { margin-top: var(--e4); }
+  .g-tabla { width: 100%; border-collapse: collapse; font: var(--t-med) var(--mono); font-variant-numeric: tabular-nums; }
+  .g-tabla th { text-align: left; color: var(--tenue); font: 600 10px/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; padding: 6px 12px 6px 0; border-bottom: 1px solid var(--texto); white-space: nowrap; }
+  .g-tabla td { padding: 6px 12px 6px 0; border-bottom: 1px solid var(--borde); }
+  .g-tabla td:first-child { font-family: var(--serif); font-size: var(--t-base); }
+  .g-tabla tr:hover td { background: var(--hundido); }
   .g-tabla tr.sel td { background: var(--sel-fondo); }
+  .g-tabla tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--primario); padding-left: 8px; }
   .g-tabla-caja { overflow-x: auto; }
-  .g-nav { display: flex; gap: var(--e1); flex-wrap: wrap; justify-content: space-between; position: sticky; bottom: 0; margin-top: var(--e3); padding: var(--e1) 0; background: var(--fondo); border-top: 1px solid var(--borde); z-index: 5; }
+  #gComparaCaja > .suave:first-of-type { max-width: 92ch; }
+  .g-nav { display: flex; gap: var(--e1); flex-wrap: wrap; justify-content: space-between; align-items: center; position: sticky; bottom: 0; margin: var(--e4) -28px 0; padding: 10px 28px; background: var(--fondo); border-top: 1px solid var(--texto); z-index: 5; }
   .g-nav button { padding: 9px 18px; }
-  .g-pre { background: var(--nada-fondo); border-radius: var(--r-ctl); padding: 8px 10px; font: var(--t-med)/1.4 ui-monospace, Menlo, monospace; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .g-nav #gSig { min-width: 200px; }
+  .g-pre { background: var(--hundido); border-radius: var(--r-ctl); padding: 9px 12px; font: var(--t-med)/1.45 var(--mono); overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
   .g-flash { animation: g-flash 1.6s ease-out; }
-  @keyframes g-flash { 0% { box-shadow: 0 0 0 4px var(--foco); } 100% { box-shadow: 0 0 0 4px transparent; } }
-  @media (prefers-reduced-motion: reduce) { .g-flash { animation: none; outline: 3px solid var(--foco); } }
-  @media (max-width: 600px) { .g-nav { position: static; } .g-nav button { flex: 1 1 100%; } .g-paso h2 { font-size: 19px; } }
+  @keyframes g-flash { 0% { box-shadow: 0 0 0 4px var(--primario); } 100% { box-shadow: 0 0 0 4px transparent; } }
+  @media (prefers-reduced-motion: reduce) { .g-flash { animation: none; outline: 2px solid var(--foco); } }
+  @media (max-width: 600px) { .g-nav { position: static; margin: var(--e4) 0 0; padding: 10px 0; } .g-nav button { flex: 1 1 100%; } .g-paso h2 { font-size: 24px; } }
 
-  /* Guion: ficha de la idea, que mirar, intro a RAG, conversacion y vistas incrustadas */
-  .g-fichar { border-left: 3px solid var(--primario); padding: 4px 0 4px 12px; margin: var(--e1) 0; max-width: 90ch; font-weight: 600; }
-  .g-fichar small { display: block; font-size: var(--t-peq); font-weight: 700; color: var(--primario); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 2px; }
-  .g-mirar { margin: var(--e1) 0; max-width: 90ch; }
-  .g-mirar b { font-size: var(--t-peq); text-transform: uppercase; letter-spacing: .04em; color: var(--suave); }
-  .g-mirar ul { margin: 4px 0 0; padding-left: 20px; } .g-mirar li { margin: 2px 0; }
-  .g-intro { margin: var(--e1) 0; max-width: 90ch; border: 1px solid var(--borde); border-radius: var(--r-ctl); padding: 6px 12px; }
-  .g-intro summary { cursor: pointer; font-weight: 600; }
-  .g-intro ol { margin: 6px 0 2px; padding-left: 20px; } .g-intro li { margin: 4px 0; }
-  .g-chat { padding-bottom: var(--e2); }
+  /* Conversacion del guion: tu pregunta como un papel en tinta; las respuestas, una tarjeta por metodo con su color */
+  .g-chat { padding-bottom: var(--e3); }
   .g-chat-cab { display: flex; justify-content: space-between; align-items: center; gap: var(--e1); flex-wrap: wrap; }
-  .g-chat-cab h3 { margin: 0; font-size: var(--t-base); }
-  #gHilo { display: flex; flex-direction: column; gap: var(--e2); margin: var(--e1) 0; }
-  .g-vacio { border: 1px dashed var(--borde); border-radius: var(--r-ctl); padding: 10px 12px; color: var(--suave); }
-  .msg-u { align-self: flex-end; max-width: min(70ch, 92%); background: var(--primario); color: var(--sobre-primario); border-radius: var(--r-card) var(--r-card) 2px var(--r-card); padding: 8px 14px; overflow-wrap: anywhere; }
-  .g-resps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--e1); align-items: start; }
-  .msg-b { border: 1px solid var(--borde); border-radius: 2px var(--r-card) var(--r-card) var(--r-card); padding: 8px 12px; background: var(--fondo); min-width: 0; }
-  .msg-b.ok { border-color: var(--bien); }
-  .msg-b .cab { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; }
-  .msg-b .cab b { font-size: var(--t-med); }
-  .msg-b .datos { font-size: var(--t-peq); color: var(--suave); margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .g-chat-cab h3 { margin: 0; font-size: 20px; }
+  #gHilo { display: flex; flex-direction: column; gap: var(--e4); margin: var(--e2) 0 var(--e1); }
+  .turno { display: flex; flex-direction: column; gap: var(--e2); }
+  .g-vacio { border: 1px dashed var(--borde-fuerte); border-radius: var(--r-ctl); padding: 12px 14px; color: var(--suave); }
+  .msg-u { align-self: flex-end; max-width: min(70ch, 92%); background: var(--texto); color: var(--fondo); border-radius: var(--r-card) var(--r-card) 0 var(--r-card); padding: 10px 16px; overflow-wrap: anywhere; font: 17px/1.45 var(--serif); }
+  .g-resps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--e2); align-items: start; }
+  .msg-b { border: 1px solid var(--borde); border-top: 3px solid var(--m, var(--suave)); border-radius: 0 0 var(--r-card) var(--r-card); padding: 10px 14px 12px; background: var(--tarjeta); min-width: 0; }
+  .msg-b.ok { border-color: var(--bien); border-top-color: var(--m, var(--suave)); }
+  .msg-b .cab { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+  .msg-b .cab b { font: 600 15px var(--serif); margin-right: 2px; }
+  .msg-b .respuesta { margin: 2px 0 8px; }
+  .msg-b .datos { font: var(--t-peq) var(--mono); color: var(--suave); margin-top: 6px; font-variant-numeric: tabular-nums; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   .msg-b details { margin-top: 6px; font-size: var(--t-med); }
-  .msg-b details summary { cursor: pointer; color: var(--suave); }
-  .msg-b .ids { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
-  .g-slot { margin-top: var(--e3); }
-  .g-slot h3 { margin: 0 0 2px; font-size: var(--t-base); }
-  .g-slot[hidden] { display: none; }
-  #flujo.incrustado, #hnswSim.incrustado { position: static; inset: auto; z-index: auto; margin-top: var(--e1); border: 1px solid var(--borde); border-radius: var(--r-card); overflow: hidden; }
+  .msg-b details summary { color: var(--suave); }
+  .msg-b .ids { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+  #gEntrada .pregunta { margin-top: var(--e3); }
+  .g-slot { margin-top: var(--e5); }
+  .g-slot h3 { margin: 6px 0 4px; font-size: 22px; }
+  .g-slot > .suave { max-width: 92ch; font-size: 14px; }
+  #flujo.incrustado, #hnswSim.incrustado { position: static; inset: auto; z-index: auto; margin-top: var(--e2); border: 1px solid var(--texto); border-radius: var(--r-card); overflow: hidden; }
   .incrustado .flujo-cuerpo { flex: none; height: min(80vh, 760px); grid-template-rows: minmax(0, 1fr); }
   @media (max-width: 1000px) { .incrustado .flujo-cuerpo { height: min(92vh, 940px); grid-template-rows: 55% 45%; } }
   .incrustado #flujoVolver, .incrustado #simVolver { display: none; }
   .incrustado.vacio .flujo-cuerpo { height: auto; min-height: 0; }
-  /* ====== Identidad editorial: serif para titulos, monospace para numeros y etiquetas, filetes finos, sin sombras ====== */
-  h1, h2, h3, .g-paso h2, .flujo-panel h3 { font-family: var(--serif); font-weight: 600; letter-spacing: -.01em; }
-  h1 { font-size: 28px; line-height: 1.15; }
-  h1::before { content: ""; display: block; width: 36px; height: 3px; background: var(--primario); margin-bottom: 10px; }
-  .g-paso h2 { font-size: 30px; line-height: 1.15; }
-  .col h3 { font-size: 18px; }
-  .tile b, .badge, .pill, .seccion, .g-kicker, .g-fichar small, .g-mirar b, .g-tabla th, .g-tabla td, .barra-texto, .fila-barra.cab, .io b,
-  .lista h5, .msg-b .datos, .panel-tabla, .sim-tabla, .drawer-cuerpo h3, .cita, .cita-mcp, button.cita-link, #stepper .num, .g-pre, .pre { font-family: var(--mono); }
-  .badge, .pill { border-radius: 2px; letter-spacing: .06em; font-weight: 600; }
-  .seccion, .g-kicker, .g-fichar small, .g-mirar b, .drawer-cuerpo h3 { letter-spacing: .1em; }
-  .g-kicker, .g-fichar small { color: var(--primario); }
-  .g-tabla td:first-child { font-family: var(--serif); font-size: var(--t-base); }
-  hr, .tarjeta, .col { box-shadow: none; }
-  .col.gana { box-shadow: none; border-color: var(--bien); border-top: 3px solid var(--bien); }
-  .col { border-top: 3px solid var(--texto); }
-  .frag-flujo.resaltado { box-shadow: none; border-left: 3px solid var(--primario); }
-  #drawer { border-left: 1px solid var(--texto); }
-  .tile { border-width: 0 0 0 2px; border-radius: 0; border-left-color: var(--borde); padding: 2px 8px; }
-  .tile.mejor { border-left-color: var(--bien); background: transparent; }
-  .tile b { font-weight: 600; }
-  button { border-radius: var(--r-ctl); }
-  button:hover { border-color: var(--texto); }
-  button.principal:hover { background: var(--texto); border-color: var(--texto); color: var(--fondo); }
-  .pregunta input { border-width: 0 0 2px; border-radius: 0; background: transparent; font-family: var(--serif); font-size: 22px; padding: 12px 4px; }
-  .pregunta input:focus-visible { outline: none; border-bottom-color: var(--primario); }
-  .pregunta button { border-radius: var(--r-ctl); }
-  .msg-u { border-radius: var(--r-card) var(--r-card) 0 var(--r-card); }
-  .msg-b { border-radius: 0 var(--r-card) var(--r-card) var(--r-card); }
-  .g-fichar { border-left-width: 2px; font-family: var(--serif); font-size: 17px; font-weight: 500; }
-  .spinner { border-width: 2px; }
-  progress { accent-color: var(--primario); }
-  .barra-valor { opacity: 1; }
-  .cabecera { padding-bottom: var(--e2); border-bottom: 1px solid var(--texto); }
-  .g-nav { border-top-color: var(--texto); }
-
-  /* Stepper del guion: rail horizontal con circulos numerados unidos por un filete */
-  #stepper { list-style: none; margin: var(--e3) 0 0; padding: 0 0 6px; display: flex; gap: 0; overflow-x: auto; counter-reset: paso; }
-  #stepper li { flex: 1 0 84px; position: relative; text-align: center; }
-  #stepper li::before { content: ""; position: absolute; top: 14px; left: -50%; right: 50%; height: 1px; background: var(--borde); }
-  #stepper li:first-child::before { display: none; }
-  #stepper li:has(button.visto)::before, #stepper li:has(button[aria-current])::before { background: var(--primario); }
-  #stepper button { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 4px; border: 0; background: transparent; border-radius: 0; white-space: normal; font-size: var(--t-peq); color: var(--suave); line-height: 1.2; }
-  #stepper button:hover { color: var(--texto); }
-  #stepper .num { position: relative; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--fondo); border: 1px solid var(--borde); font-size: var(--t-peq); font-weight: 600; color: var(--suave); }
-  #stepper button.visto:not([aria-current]) .num { border-color: var(--primario); color: var(--primario); }
-  #stepper button[aria-current=step] { color: var(--texto); font-weight: 600; background: transparent; }
-  #stepper button[aria-current=step] .num { background: var(--primario); border-color: var(--primario); color: var(--sobre-primario); }
-  #stepper button:focus-visible .num { outline: 3px solid var(--foco); outline-offset: 2px; }
-  .g-progreso progress { height: 3px; }
 </style>
 </head>
 <body>
 <main>
-  <div class="cabecera">
-    <div>
-      <h1>RAGPRO v2: 6 formas de responder, una pregunta</h1>
-      <div class="suave" id="subtitulo">Escribe una pregunta: se lanzan 5 consultas a la vez (la sexta, RLM, es opt-in) y cada columna se rellena sola cuando termina.</div>
+  <!-- Barra superior: la misma en los dos modos. El logo son tres fragmentos de un documento y el que se recupera (bermellon) -->
+  <header class="cabecera">
+    <div class="marca">
+      <svg viewBox="0 0 28 28" aria-hidden="true"><rect class="l" x="3" y="5" width="22" height="3.2" rx="1"/><rect class="l-sel" x="3" y="12.4" width="16" height="3.2" rx="1"/><rect class="l" x="3" y="19.8" width="19" height="3.2" rx="1"/><circle class="p" cx="23.5" cy="14" r="2.6"/></svg>
+      <b>RAGPRO</b><span>v2 · laboratorio de RAG</span>
     </div>
     <div class="cab-acciones">
       <span class="segmentado modo" role="group" aria-label="Modo de la pantalla">
@@ -413,7 +536,14 @@
       </span>
       <button id="abrirAjustes">Ajustes <span id="puntoAjustes" class="badge b-vec" hidden>modificados</span></button>
     </div>
-  </div>
+  </header>
+
+  <!-- Portada de la exploracion libre (el guion la oculta: tiene su propia cabecera de paso) -->
+  <section class="hero" id="subtitulo">
+    <div class="kicker">Exploracion libre · una pregunta, seis metodos</div>
+    <h1>La misma pregunta, seis formas de responderla</h1>
+    <p class="lede">Escribe una pregunta: se lanzan 5 consultas a la vez (la sexta, RLM, es opt-in) y cada columna se rellena sola cuando termina. Compara que recupera cada metodo, cuanto cuesta y si cita el documento correcto.</p>
+  </section>
 
   <div id="cintaLibre" class="cinta" hidden><span id="cintaTexto"></span> <button type="button" id="cintaVolver" class="peq acento">Volver al guion</button></div>
 
@@ -421,16 +551,24 @@
   <section id="guionCab" hidden aria-label="Guion paso a paso">
     <nav aria-label="Pasos del guion"><ol id="stepper"></ol></nav>
     <div class="g-progreso"><progress id="gBarra" max="7" value="0" aria-label="Progreso del guion"></progress><span class="suave" id="gProgresoTxt"></span></div>
+    <!-- Mapa del pipeline RAG: las 4 etapas de siempre; se encienden las que trata este paso -->
+    <div class="g-mapa" id="gMapa"></div>
     <div class="tarjeta g-paso">
-      <div class="g-kicker" id="gKicker"></div>
-      <h2 id="gTitulo" tabindex="-1"></h2>
-      <p id="gPorque"></p>
-      <div id="gFichar" class="g-fichar" hidden></div>
-      <div id="gMirar" class="g-mirar" hidden></div>
-      <div id="gIntro"></div>
-      <div id="gExtra"></div>
-      <div class="seccion">Datos reales · index/ragpro.sqlite</div>
-      <div id="gDatos" aria-live="polite"></div>
+      <div class="g-cuerpo">
+        <div>
+          <div class="kicker" id="gKicker"></div>
+          <h2 id="gTitulo" tabindex="-1"></h2>
+          <p id="gPorque"></p>
+          <div id="gFichar" class="g-fichar" hidden></div>
+          <div id="gIntro"></div>
+          <div id="gExtra"></div>
+        </div>
+        <aside id="gMirar" class="g-mirar" hidden aria-label="Que mirar en este paso"></aside>
+      </div>
+      <div class="g-datos">
+        <div class="seccion primera">Datos reales · index/ragpro.sqlite</div>
+        <div id="gDatos" aria-live="polite"></div>
+      </div>
     </div>
   </section>
 
@@ -447,34 +585,34 @@
     <button class="principal" id="preguntar" type="submit">Preguntar</button>
   </form>
   <div class="chips" id="chips">
-    <span class="suave">Prueba con:</span>
-    <button type="button" class="chip" data-p="que levantamiento con barra sirve para desarrollar las nalgas?" data-esperado="e09" title="La respuesta dice 'gluteo', la pregunta 'nalgas': solo el significado lo une">Sinonimo: "nalgas"</button>
-    <button type="button" class="chip" data-p="que ejercicio trabaja el serrato?" data-esperado="e08" title="Palabra rara y exacta: las palabras la encuentran mejor que el significado">Termino exacto: "serrato"</button>
-    <button type="button" class="chip" data-p="por que el cielo es azul?" data-esperado="NOENC" title="No esta en el corpus: lo correcto es decir que no hay informacion">Fuera de corpus: "cielo azul"</button>
-    <button type="button" class="chip chip-demo2" data-p="como puedo estimar cuanto levantaria en una sola repeticion sin hacer el maximo real?" data-esperado="g01" title="La respuesta esta en el parrafo 5 de un documento largo: se nota si trocear lo deja entero o lo corta" hidden>Enterrada: estimar el maximo</button>
-    <button type="button" class="chip chip-demo2" data-p="cuantas personas caben a la vez en la sala de peso libre?" data-esperado="b01" title="Hay dos documentos que dicen cifras distintas (2021: 25, 2024: 18): el vigente es b01" hidden>Contradiccion: aforo de la sala</button>
+    <span class="etq">Casos de prueba</span>
+    <button type="button" class="chip" data-p="que levantamiento con barra sirve para desarrollar las nalgas?" data-esperado="e09" title="La respuesta dice 'gluteo', la pregunta 'nalgas': solo el significado lo une"><small>Sinonimo</small>«nalgas»</button>
+    <button type="button" class="chip" data-p="que ejercicio trabaja el serrato?" data-esperado="e08" title="Palabra rara y exacta: las palabras la encuentran mejor que el significado"><small>Termino exacto</small>«serrato»</button>
+    <button type="button" class="chip" data-p="por que el cielo es azul?" data-esperado="NOENC" title="No esta en el corpus: lo correcto es decir que no hay informacion"><small>Fuera de corpus</small>«cielo azul»</button>
+    <button type="button" class="chip chip-demo2" data-p="como puedo estimar cuanto levantaria en una sola repeticion sin hacer el maximo real?" data-esperado="g01" title="La respuesta esta en el parrafo 5 de un documento largo: se nota si trocear lo deja entero o lo corta" hidden><small>Enterrada</small>estimar el maximo</button>
+    <button type="button" class="chip chip-demo2" data-p="cuantas personas caben a la vez en la sala de peso libre?" data-esperado="b01" title="Hay dos documentos que dicen cifras distintas (2021: 25, 2024: 18): el vigente es b01" hidden><small>Contradiccion</small>aforo de la sala</button>
     <span class="suave" id="notaChips"></span>
     <label class="rlm-opt"><input type="checkbox" id="incluirRlm"> Incluir <b>3 · RLM</b> al preguntar <span class="suave">(lento y caro)</span></label>
   </div>
 
-  <div class="tarjeta" id="tarjetaCorpus">
+  <div class="tarjeta corpus" id="tarjetaCorpus">
     <div class="barra">
-      <div><span class="suave">Corpus </span>
-        <span class="segmentado" role="radiogroup" aria-label="Fuente">
+      <div class="grupo"><span class="etq" id="etqFuente">Corpus</span>
+        <span class="segmentado" role="radiogroup" aria-labelledby="etqFuente">
           <label><input class="sr-only" type="radio" name="fuente" value="demo" checked><span>Demo (24/500/5000)</span></label>
           <label><input class="sr-only" type="radio" name="fuente" value="demo2"><span>Demo 2 (realista)</span></label>
           <label><input class="sr-only" type="radio" name="fuente" value="mios"><span>Mis documentos</span></label>
           <label><input class="sr-only" type="radio" name="fuente" value="ambos"><span>Ambos</span></label>
         </span></div>
       <span class="suave" id="notaN" hidden>Demo 2 es un corpus fijo (37 documentos largos): no tiene variantes de N.</span>
-      <div id="grupoN"><span class="suave">Tamano demo (N) </span>
-        <span class="segmentado" role="radiogroup" aria-label="Tamano del corpus demo">
+      <div class="grupo" id="grupoN"><span class="etq" id="etqN">Tamano demo (N)</span>
+        <span class="segmentado" role="radiogroup" aria-labelledby="etqN">
           <label><input class="sr-only" type="radio" name="n" value="24" checked><span>24</span></label>
           <label><input class="sr-only" type="radio" name="n" value="500"><span>500</span></label>
           <label><input class="sr-only" type="radio" name="n" value="5000"><span>5000</span></label>
         </span></div>
-      <span id="indice"></span>
-      <button id="indexar" type="button" class="acento">Indexar</button>
+      <div class="grupo grupo-indice"><span id="indice"></span>
+        <button id="indexar" type="button" class="acento">Indexar</button></div>
     </div>
     <div class="progreso" id="progresoCaja" hidden>
       <progress id="barra" value="0" max="1"></progress><span id="progreso" aria-live="polite"></span>
@@ -482,17 +620,18 @@
     <div class="suave nota-indexar">Indexar (trocear + vectorizar con Ollama) es un coste que se paga <b>una vez por corpus</b>, no por pregunta. Las columnas 1A y 1B no lo necesitan.</div>
   </div>
 
+  <div class="seccion rotulo-cols">Respuestas por metodo · cada columna, un enfoque</div>
   <div id="columnas" aria-live="polite"></div>
 
   <section class="tarjeta resumen" id="resumen" hidden>
-    <h2>Comparativa</h2>
-    <div class="suave">Barras mas cortas = mejor. En verde, la mejor de cada medida si le saca mas de un 10% a la siguiente.</div>
+    <div class="sec-cab"><div class="kicker">Tu pregunta, medida</div><h2>Comparativa</h2>
+    <div class="suave">Barras mas cortas = mejor. Con filete verde, la mejor de cada medida si le saca mas de un 10% a la siguiente.</div></div>
     <div id="resumenFilas"></div>
   </section>
 
   <section class="tarjeta" id="panelMcp">
-    <h2>Demo 3 · RAG + MCP externo</h2>
-    <div class="suave">El RAG responde con documentos <b>fijos</b>; un MCP aporta contexto y acciones <b>dinamicas</b>. Pega la URL de cualquier MCP (Streamable HTTP), conecta, autoriza las tools que el modelo puede usar y pregunta: la respuesta mezcla ambas fuentes y marca de donde viene cada dato. El corpus es el que tengas elegido arriba.</div>
+    <div class="sec-cab"><div class="kicker">Demo 3 · contexto dinamico</div><h2>RAG + MCP externo</h2>
+    <div class="suave">El RAG responde con documentos <b>fijos</b>; un MCP aporta contexto y acciones <b>dinamicas</b>. Pega la URL de cualquier MCP (Streamable HTTP), conecta, autoriza las tools que el modelo puede usar y pregunta: la respuesta mezcla ambas fuentes y marca de donde viene cada dato. El corpus es el que tengas elegido arriba.</div></div>
     <div class="mcp-fila">
       <label>URL del MCP <input type="text" id="mcpUrl" placeholder="http://127.0.0.1:8001/mcp" autocomplete="off" spellcheck="false"></label>
       <label>Token (opcional) <input type="password" id="mcpToken" placeholder="solo si el MCP lo pide" autocomplete="off"></label>
@@ -524,8 +663,8 @@
   </section>
 
   <section class="tarjeta" id="panelDocs">
-    <h2>Mis documentos</h2>
-    <div class="suave">Sube archivos .txt o .md (max 2 MB cada uno). Cada archivo es un documento. Luego elige "Mis documentos" o "Ambos" como corpus y reindexa.</div>
+    <div class="sec-cab"><div class="kicker">Tu corpus</div><h2>Mis documentos</h2>
+    <div class="suave">Sube archivos .txt o .md (max 2 MB cada uno). Cada archivo es un documento. Luego elige "Mis documentos" o "Ambos" como corpus y reindexa.</div></div>
     <input class="sr-only" type="file" id="archivos" multiple accept=".txt,.md">
     <label class="zona" id="zona" for="archivos"><b>Arrastra aqui tus archivos</b> o haz clic para elegirlos<br><span class="suave">.txt y .md, varios a la vez</span></label>
     <div id="mensaje" role="status"></div>
@@ -537,14 +676,14 @@
   <!-- Modo guion: comparativa del paso y navegacion (siempre al final de la pagina) -->
   <section id="guionPie" hidden>
     <div id="gSlotFlujo" class="g-slot" hidden>
-      <h3>El recorrido del dato, paso a paso</h3>
+      <div class="kicker">Vista incrustada · flujo</div><h3>El recorrido del dato, paso a paso</h3>
       <div class="suave">Es el flujo real de TU pregunta: pulsa una caja para ver lo que entra y sale en ese punto (ids, tokens, prompt). Pasa de una fase a otra con las pestanas.</div>
     </div>
     <div id="gSlotSim" class="g-slot" hidden>
-      <h3>Como navega HNSW, capa a capa</h3>
+      <div class="kicker">Vista incrustada · simulacion</div><h3>Como navega HNSW, capa a capa</h3>
       <div class="suave">Una simulacion didactica sobre la misma pregunta: ves por que capas entra, a que vecino salta y donde aterriza. No es el recorrido interno del motor real.</div>
     </div>
-    <div class="tarjeta" id="gComparaCaja"><h2>Compara</h2><div id="gCompara"></div></div>
+    <div class="tarjeta" id="gComparaCaja"><div class="sec-cab"><div class="kicker">Medicion offline · comparar.py</div><h2>Compara</h2></div><div id="gCompara"></div></div>
     <div class="g-nav">
       <button type="button" id="gAnt">← Anterior</button>
       <button type="button" id="gTecnica" class="acento">Ver vista tecnica completa →</button>
@@ -619,19 +758,20 @@
 // ---------- Datos fijos de la pantalla ----------
 // Las 5 fases: titulo, que hace, y de que tipo de busqueda es (texto del badge + color)
 var ENFOQUES = [
-  { clave: "1a", titulo: "1A · Todo en el prompt", tipos: [["sin busqueda", "nada"]],
+  { clave: "1a", m: "nada", titulo: "1A · Todo en el prompt", tipos: [["sin busqueda", "nada"]],
     que: "Pega TODOS los documentos en el prompt. Sin busqueda: lo mas simple, pero crece con el corpus." },
-  { clave: "1b", titulo: "1B · Indice de palabras a mano", tipos: [["palabras exactas", "idx"]],
+  { clave: "1b", m: "idx", titulo: "1B · Indice de palabras a mano", tipos: [["palabras exactas", "idx"]],
     que: "Un dict palabra a documentos, escrito a mano. Solo el top-k llega al prompt. No entiende sinonimos." },
-  { clave: "vector", titulo: "2 · Vectores (sqlite-vec)", tipos: [["significado", "vec"]],
+  { clave: "vector", m: "vec", titulo: "2 · Vectores (sqlite-vec)", tipos: [["significado", "vec"]],
     que: "Compara el significado de la pregunta con el de cada fragmento. Entiende sinonimos, falla con terminos exactos." },
-  { clave: "lexico", titulo: "2 · Palabras (FTS5)", tipos: [["palabras (BM25)", "lex"]],
+  { clave: "lexico", m: "lex", titulo: "2 · Palabras (FTS5)", tipos: [["palabras (BM25)", "lex"]],
     que: "El indice de palabras de SQLite con ranking BM25. Acierta con terminos exactos, no con sinonimos." },
-  { clave: "hibrido", titulo: "2 · Hibrido (RRF)", tipos: [["significado", "vec"], ["palabras", "lex"]],
+  { clave: "hibrido", m: "fus", titulo: "2 · Hibrido (RRF)", tipos: [["significado", "vec"], ["palabras", "lex"]],
     que: "Vectores + palabras fusionados por posicion (RRF): suele acertar donde una sola falla." },
-  { clave: "rlm", titulo: "3 · RLM", tipos: [["el modelo explora el corpus con codigo", "rlm"]],
+  { clave: "rlm", m: "rlm", titulo: "3 · RLM", tipos: [["el modelo explora el corpus con codigo", "rlm"]],
     que: "El corpus NO va en el prompt: es una variable de un REPL. El modelo escribe codigo para explorarla y llama a sub-modelos. Lento y caro: varias llamadas encadenadas." }
 ];
+// m = el color propio de cada metodo (ver [data-m] en el CSS): el mismo en columnas, conversacion y comparativa
 // Color por buscador (para las listas y los fragmentos)
 var COLOR_LISTA = { "vector": "vec", "lexico": "lex", "indice local": "idx", "fusion RRF": "fus" };
 
@@ -688,8 +828,10 @@ function crearColumnas() {
     var badges = e.tipos.map(function (t) { return '<span class="badge b-' + t[1] + '">' + t[0] + "</span>"; }).join("");
     var caja = document.createElement("section");
     caja.className = "col";
-    caja.innerHTML = "<h3>" + e.titulo + '</h3><div class="badges">' + badges + '</div><div class="que suave">' + e.que +
-      '</div><button type="button" class="ver-flujo acento ancho peq" disabled>Ver flujo de esta fase</button><div class="marcas"></div><div class="cuerpo"></div>';
+    caja.dataset.m = e.m;
+    var partes = e.titulo.split(" · ");   // "1A · Todo en el prompt" -> codigo de fase (mono, en su color) + nombre (serif)
+    caja.innerHTML = '<div class="col-cab"><span class="cod">' + partes[0] + "</span><h3>" + partes.slice(1).join(" · ") + '</h3></div><div class="badges">' + badges + '</div><div class="que suave">' + e.que +
+      '</div><button type="button" class="ver-flujo ancho peq" disabled>Ver flujo de esta fase →</button><div class="marcas"></div><div class="cuerpo"></div>';
     $("columnas").appendChild(caja);
     columnas[e.clave] = { caja: caja, cuerpo: caja.querySelector(".cuerpo"), marcas: caja.querySelector(".marcas"), r: null,
                           boton: caja.querySelector(".ver-flujo"), ctx: null };
@@ -1100,12 +1242,15 @@ function preguntar(texto) {
 }
 
 $("formulario").onsubmit = function (e) { e.preventDefault(); preguntar($("pregunta").value); };
-$("pregunta").oninput = function () { esperado = null; };  // si editas la pregunta, ya no hay "respuesta correcta" conocida
+function marcarCaso(boton) { document.querySelectorAll("#chips .chip").forEach(function (b) { b.classList.toggle("activo", b === boton); }); }
+$("pregunta").oninput = function () { esperado = null; marcarCaso(null); };  // si editas la pregunta, ya no hay "respuesta correcta" conocida
 $("chips").onclick = function (e) {
-  if (!e.target.dataset.p) return;
-  $("pregunta").value = e.target.dataset.p;
-  preguntar(e.target.dataset.p);
-  esperado = valorDe("fuente") === "mios" ? null : e.target.dataset.esperado;  // los ejemplos hablan del corpus demo
+  var b = e.target.closest("[data-p]");
+  if (!b) return;
+  $("pregunta").value = b.dataset.p;
+  preguntar(b.dataset.p);
+  esperado = valorDe("fuente") === "mios" ? null : b.dataset.esperado;  // los ejemplos hablan del corpus demo
+  marcarCaso(esperado ? b : null);   // marcado = este caso tiene respuesta esperada y las columnas dicen si aciertan
 };
 $("columnas").onclick = function (e) {
   if (e.target.dataset.indexar !== undefined) indexar();
@@ -1844,7 +1989,7 @@ function mcpConectar() {
   }).then(function () { $("mcpConectar").disabled = false; });
 }
 
-function htmlRespuestaMcp(texto) {   // [e01] = documento fijo (RAG, azul); [mcp:tool] = llamada al MCP (naranja)
+function htmlRespuestaMcp(texto) {   // [e01] = documento fijo (RAG, bermellon); [mcp:tool] = llamada al MCP (ocre)
   return esc(texto).replace(/\[(mcp:[\w\-.]+)\]/g, '<span class="cita-mcp">[$1]</span>').replace(/\[([\w\-. ]+)\]/g, '<span class="cita">[$1]</span>');
 }
 
@@ -1867,8 +2012,8 @@ function mcpPintarResultado(r) {
     " · tools ofrecidas: " + (r.tools_ofrecidas.join(", ") || "ninguna") + "</div>" +
     '<details class="suave chico"><summary>Que se le envio al modelo: ' + r.enviado.fragmentos_rag + " fragmentos RAG · instrucciones del servidor: " + (r.enviado.instrucciones_servidor ? "si" : "no") +
     " · tus instrucciones: " + (r.enviado.instrucciones_usuario ? "si" : "no") + '</summary><div class="pre">' + esc(r.enviado.sistema) + "</div></details>" +
-    '<div class="mcp-cols"><div class="mcp-col"><h3><span class="badge b-vec">RAG</span> Documentos fijos</h3><div class="suave chico">Fragmentos del hibrido, citados como [id].</div>' + frags + "</div>" +
-    '<div class="mcp-col"><h3><span class="badge b-lex">MCP</span> Llamadas a tools</h3><div class="suave chico">Contexto dinamico, citado como [mcp:tool].</div>' + llamadas + "</div></div>";
+    '<div class="mcp-cols"><div class="mcp-col"><h3><span class="cita">[id]</span> Documentos fijos (RAG)</h3><div class="suave chico">Fragmentos del hibrido, citados como [id].</div>' + frags + "</div>" +
+    '<div class="mcp-col"><h3><span class="cita-mcp">[mcp:tool]</span> Llamadas a tools</h3><div class="suave chico">Contexto dinamico, citado como [mcp:tool].</div>' + llamadas + "</div></div>";
 }
 
 $("mcpForm").onsubmit = function (e) {
@@ -1906,10 +2051,33 @@ var BLOQUES = ["formulario", "chips", "tarjetaCorpus", "columnas", "resumen", "p
 // Cada paso: que pregunta responde, que bloques existentes se ven, que columnas, que datos y que comparativa de comparar.py
 //   datos: "ninguno" | "todos" | "hnsw" | "corpus" | "mios"      comp: lista de { corpus: "demo"|"demo2", enf: letras de comparar.py, titulo } y/o { hnsw: true }
 //   tecnica: el bloque del layout libre al que lleva "Ver vista tecnica completa"
+// La introduccion a RAG: las 4 etapas, visibles (no plegadas). Va en Inicio y en el paso 1; el mapa de arriba las resume en cada paso
+var INTRO_RAG = "<div class=\"g-intro\"><span class=\"etq\">Si es tu primera vez con RAG: el recorrido en 4 etapas</span><ol>" +
+      "<li><b>Indexar (una sola vez).</b> Trocear los documentos en fragmentos y guardarlos de forma que se puedan buscar (aqui, en <code>index/ragpro.sqlite</code>).</li>" +
+      "<li><b>Buscar.</b> Dada la pregunta, quedarse con los k fragmentos mas parecidos (k = 4). Es lo que cambia entre 1B, vectores, palabras e hibrido.</li>" +
+      "<li><b>Armar el prompt.</b> Instrucciones + los fragmentos con su id + la pregunta. Solo eso viaja al modelo.</li>" +
+      "<li><b>Generar.</b> El LLM contesta usando esos fragmentos y cita los ids (<span class=\"cita\">[e09]</span>), asi se puede comprobar de donde sale cada dato.</li></ol></div>";
+// Mapa del pipeline (arriba de cada paso): que etapas trata el paso y una frase de por que
+var ETAPAS = [
+  { id: "indexar", nombre: "Indexar", d: "trocear y guardar para poder buscar; una vez por corpus" },
+  { id: "buscar", nombre: "Buscar", d: "quedarse con los k fragmentos mas parecidos a la pregunta" },
+  { id: "prompt", nombre: "Armar el prompt", d: "instrucciones + fragmentos con su [id] + pregunta" },
+  { id: "generar", nombre: "Generar", d: "el LLM contesta usando solo eso y cita los ids" }];
+var MAPA = [
+  [["indexar"], "los datos de partida: que corpus hay indexados y cuanto costo indexarlos."],
+  [["prompt", "generar"], "1A se salta Buscar y mete TODO en el prompt; 1B y el hibrido buscan antes. Fijate en cuanto crece el prompt."],
+  [["buscar"], "como se mide el parecido (significado o palabras) y como se mezclan las dos listas (RRF)."],
+  [["indexar", "buscar"], "la estructura del indice (el grafo HNSW se construye al indexar) y lo que ahorra en cada busqueda."],
+  [["buscar", "generar"], "el modelo busca por su cuenta escribiendo codigo: Buscar y Generar se repiten en bucle."],
+  [["buscar", "prompt"], "un MCP anade al prompt contexto en vivo, ademas de los fragmentos recuperados."],
+  [["indexar"], "tus ficheros pasan por la misma etapa de indexado; el resto del pipeline no cambia."],
+  [["indexar", "buscar", "prompt", "generar"], "las seis formas comparadas de punta a punta: coste, velocidad y acierto."]];
+
 var PASOS = [
   { corto: "Inicio", titulo: "Que vamos a construir y con que datos",
     pq: "RAGPRO responde preguntas sobre un conjunto de documentos. Antes de comparar formas de buscar, mira sobre que datos trabaja: que corpus hay indexados, cuantos fragmentos tiene cada uno y cuando se generaron. " +
         "Indexar (trocear y vectorizar con Ollama) se paga una sola vez por corpus, no por pregunta.",
+    intro: INTRO_RAG,
     bloques: ["tarjetaCorpus"], cols: [], datos: "todos", comp: null, tecnica: { destino: "tarjetaCorpus", nombre: "el selector de corpus e indexado" } },
   { corto: "Todo en el prompt", titulo: "Por que no basta con meter todo en el prompt",
     pq: "Un LLM solo conoce lo que le pasas en cada llamada: no tiene tus documentos \"guardados\". La salida mas directa es pegarle TODOS los documentos junto a la pregunta (1A). Con un corpus pequeno funciona; al crecer, cada pregunta cuesta mas tokens y, pasado un punto, ya no cabe en la ventana de contexto del modelo. " +
@@ -1918,11 +2086,7 @@ var PASOS = [
     mirar: ["Con N = 24 pulsa el ejemplo \"nalgas\" y compara los tokens de entrada de 1A (todo el corpus) con los de 1B y el hibrido (solo unos fragmentos).",
             "Sube N a 500 y a 5000 y repite: mira que le pasa a 1A (la tabla Compara de abajo trae la medicion completa).",
             "1B busca por palabras exactas con un dict hecho a mano: comprueba si encuentra el documento cuando la pregunta usa otra palabra (\"nalgas\" frente a \"gluteo\")."],
-    intro: "<details class=\"g-intro\"><summary>Si es tu primera vez con RAG: el recorrido en 4 pasos</summary><ol>" +
-      "<li><b>Indexar (una sola vez).</b> Trocear los documentos en fragmentos y guardarlos de forma que se puedan buscar (aqui, en <code>index/ragpro.sqlite</code>).</li>" +
-      "<li><b>Buscar.</b> Dada la pregunta, quedarse con los k fragmentos mas parecidos (k = 4). Es lo que cambia entre 1B, vectores, palabras e hibrido.</li>" +
-      "<li><b>Armar el prompt.</b> Instrucciones + los fragmentos con su id + la pregunta. Solo eso viaja al modelo.</li>" +
-      "<li><b>Generar.</b> El LLM contesta usando esos fragmentos y cita los ids (<span class=\"cita\">[e09]</span>), asi se puede comprobar de donde sale cada dato.</li></ol></details>",
+    intro: INTRO_RAG,
     chat: true, flujo: true,
     bloques: ["formulario", "chips", "tarjetaCorpus", "columnas", "resumen"], cols: ["1a", "1b", "hibrido"], datos: "corpus",
     comp: [{ corpus: "demo", enf: "abe", titulo: "1A, 1B e hibrido (de referencia), para cada N medido" }], tecnica: { destino: "col-1a", nombre: "las columnas de la fase 1" } },
@@ -2112,8 +2276,13 @@ function gPintarPaso() {
   document.title = "RAGPRO v2: paso " + gPaso + " · " + p.corto;
   gVistos[gPaso] = true;
   $("stepper").innerHTML = PASOS.map(function (q, i) {
-    return '<li><button type="button" data-paso="' + i + '"' + (i === gPaso ? ' aria-current="step"' : "") + (gVistos[i] ? ' class="visto"' : "") + '><span class="num">' + (gVistos[i] && i !== gPaso ? "✓" : i) + "</span>" + esc(q.corto) + "</button></li>";
+    return '<li><button type="button" data-paso="' + i + '"' + (i === gPaso ? ' aria-current="step"' : "") + (gVistos[i] ? ' class="visto"' : "") + '><span class="num">' + (gVistos[i] && i !== gPaso ? "✓" : i) + "</span><span>" + esc(q.corto) + "</span></button></li>";
   }).join("");
+  var mapa = MAPA[gPaso];
+  $("gMapa").innerHTML = '<ol aria-label="Etapas de RAG">' + ETAPAS.map(function (et, i) {
+    var on = mapa[0].indexOf(et.id) >= 0;
+    return '<li' + (on ? ' class="on"' : "") + '><span class="n">0' + (i + 1) + (on ? " · en este paso" : "") + "</span><b>" + et.nombre + '</b><span class="d">' + et.d + "</span></li>";
+  }).join("") + '</ol><p class="g-mapa-nota"><b>En este paso:</b> ' + esc(mapa[1]) + "</p>";
   $("gBarra").value = gPaso;
   $("gBarra").max = PASOS.length - 1;
   $("gProgresoTxt").textContent = gPaso === 0 ? "Inicio · " + (PASOS.length - 1) + " pasos" : "Paso " + gPaso + " de " + (PASOS.length - 1);
@@ -2123,7 +2292,7 @@ function gPintarPaso() {
   $("gFichar").hidden = !p.fichar;
   $("gFichar").innerHTML = p.fichar ? "<small>Para fichar</small>" + esc(p.fichar) : "";
   $("gMirar").hidden = !p.mirar;
-  $("gMirar").innerHTML = p.mirar ? "<b>Que mirar</b><ul>" + p.mirar.map(function (m) { return "<li>" + esc(m) + "</li>"; }).join("") + "</ul>" : "";
+  $("gMirar").innerHTML = p.mirar ? "<b>Que mirar</b><ol>" + p.mirar.map(function (m) { return "<li>" + esc(m) + "</li>"; }).join("") + "</ol>" : "";
   $("gIntro").innerHTML = p.intro || "";
   gPintarExtra();
   gMostrar(p);
@@ -2131,6 +2300,8 @@ function gPintarPaso() {
   gPrepararIncrustados(p);
   $("gAnt").disabled = gPaso === 0;
   $("gSig").disabled = gPaso === PASOS.length - 1;
+  $("gAnt").textContent = gPaso === 0 ? "← Anterior" : "← " + PASOS[gPaso - 1].corto;   // la navegacion dice A DONDE vas, no solo "siguiente"
+  $("gSig").textContent = gPaso === PASOS.length - 1 ? "Fin del guion" : "Siguiente: " + PASOS[gPaso + 1].corto + " →";
   $("gTecnica").textContent = "Ver vista tecnica completa →";
   $("gTecnica").title = "Abre la exploracion libre en " + p.tecnica.nombre;
   if (gIndices !== null) { gPintarDatos(); gPintarCompara(); }
@@ -2151,7 +2322,10 @@ function gAplicar() {
     $("cintaLibre").hidden = true;
     gPintarPaso();
     gCargarDatos();
-    if (antes !== n) { window.scrollTo(0, 0); if (antes !== null) $("gTitulo").focus(); }
+    if (antes !== n) {
+      window.scrollTo(0, 0); if (antes !== null) $("gTitulo").focus();
+      var tarjeta = document.querySelector(".g-paso"); tarjeta.classList.remove("entra"); void tarjeta.offsetWidth; tarjeta.classList.add("entra");
+    }
   } else {
     // Exploracion libre: se quita TODO lo que puso el guion y queda el layout de siempre
     gRestaurar();
@@ -2268,19 +2442,19 @@ function gTarjetaRespuesta(e, dato, vivo) {
   var cab = '<div class="cab"><b>' + e.titulo + "</b>" + tipos + "</div>";
   if (!dato) {
     var c = columnas[e.clave];
-    if (vivo && e.clave === "rlm" && c.pendiente) return '<div class="msg-b">' + cab + '<div class="suave">RLM no se lanza solo: son varias llamadas encadenadas al modelo (decenas de segundos o minutos) y gastan tokens.</div><button type="button" class="principal peq" data-gl-rlm>Lanzar RLM con esta pregunta</button></div>';
-    return '<div class="msg-b">' + cab + '<div class="suave">' + (vivo ? '<span class="spinner" style="display:inline-block;vertical-align:middle;width:14px;height:14px;border-width:2px"></span> esperando respuesta...' : "sin respuesta (no se llego a lanzar)") + "</div></div>";
+    if (vivo && e.clave === "rlm" && c.pendiente) return '<div data-m="' + e.m + '" class="msg-b">' + cab + '<div class="suave">RLM no se lanza solo: son varias llamadas encadenadas al modelo (decenas de segundos o minutos) y gastan tokens.</div><button type="button" class="principal peq" data-gl-rlm>Lanzar RLM con esta pregunta</button></div>';
+    return '<div data-m="' + e.m + '" class="msg-b">' + cab + '<div class="suave">' + (vivo ? '<span class="spinner" style="display:inline-block;vertical-align:middle;width:14px;height:14px;border-width:2px"></span> esperando respuesta...' : "sin respuesta (no se llego a lanzar)") + "</div></div>";
   }
   var r = dato.r;
-  if (r.error === "sin_indice") return '<div class="msg-b">' + cab + '<div class="estado error">Falta el indice de este corpus.</div><button type="button" class="peq" data-gl-indexar>Indexar ahora</button></div>';
-  if (r.error) return '<div class="msg-b">' + cab + '<div class="estado error">' + esc(r.error) + "</div></div>";
-  if (r.no_cabe) return '<div class="msg-b">' + cab + '<div class="estado nocabe"><b>No cabe</b> en la ventana del modelo (~' + fmt(r.tokens_entrada) + " tokens): no se llamo al modelo.</div></div>";
+  if (r.error === "sin_indice") return '<div data-m="' + e.m + '" class="msg-b">' + cab + '<div class="estado error">Falta el indice de este corpus.</div><button type="button" class="peq" data-gl-indexar>Indexar ahora</button></div>';
+  if (r.error) return '<div data-m="' + e.m + '" class="msg-b">' + cab + '<div class="estado error">' + esc(r.error) + "</div></div>";
+  if (r.no_cabe) return '<div data-m="' + e.m + '" class="msg-b">' + cab + '<div class="estado nocabe"><b>No cabe</b> en la ventana del modelo (~' + fmt(r.tokens_entrada) + " tokens): no se llamo al modelo.</div></div>";
   var marca = dato.ok === true ? '<span class="badge b-bien">acierta</span>' : dato.ok === false ? '<span class="badge b-mal">no acierta</span>' : "";
   var que = "";
   if (r.traza) que = "<details><summary>Que hizo el modelo</summary><div>" + r.iteraciones + " iteraciones, " + r.subllamadas + " sub-llamadas; el modelo raiz nunca vio los " + fmt(r.contexto_chars) + " caracteres del corpus.</div></details>";
   else if (r.fragmentos) que = "<details><summary>Fragmentos que entraron al prompt (" + r.fragmentos.length + ')</summary><div class="ids">' + r.fragmentos.map(function (f) { return '<span class="badge b-nada">' + esc(f.id) + "</span>"; }).join("") + "</div></details>";
   else if (r.n_docs) que = '<div class="datos">Entraron al prompt los ' + r.n_docs + " documentos: todo el corpus.</div>";
-  return '<div class="msg-b' + (dato.ok === true ? " ok" : "") + '">' + cab + '<div class="respuesta">' + htmlRespuesta(r.texto) + "</div>" +
+  return '<div data-m="' + e.m + '" class="msg-b' + (dato.ok === true ? " ok" : "") + '">' + cab + '<div class="respuesta">' + htmlRespuesta(r.texto) + "</div>" +
     '<div class="datos">' + fmt(dato.ms) + " ms · " + fmt(r.tokens_entrada) + " tokens de entrada · $" + r.coste.toFixed(5) + " " + marca + "</div>" + que + "</div>";
 }
 
