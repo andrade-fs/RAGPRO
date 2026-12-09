@@ -24,12 +24,12 @@ pregunta ──► fase2 hibrido (vector + FTS5 + RRF) ──► top_k fragmento
      │  pide tool_calls                                   
      ▼
  servidor comprueba autorizada ──► call_tool al MCP ──► resultado (recortado) ──► vuelve al LLM
-     └── repite hasta `mcp_vueltas` (5) ──► respuesta final
+     └── repite hasta `mcp_vueltas` (8) ──► respuesta final
 ```
 - **Function-calling nativo**: el gateway del LLM (`opencode zen`, formato OpenAI) soporta `tools`/`tool_calls`, comprobado con una llamada real antes de construir nada. Por eso no hace falta el plan B (simularlo con JSON en el prompt, como hace `fase3/rlm.py`). `comun.chatear_con_herramientas` es la unica pieza nueva de bajo nivel.
 - **Una conexion por pregunta**: `cliente_mcp.abrir()` abre la sesion MCP, se usa durante todo el bucle y se cierra. No hay sesiones vivas ni estado en el servidor; el token solo existe durante esa peticion.
 - **Libreria**: el SDK oficial `mcp` (ya en `requirements.txt` por la fase 4): `streamable_http_client` + `ClientSession` (`initialize`, `list_tools`, `call_tool`). El token se mete como cabecera en un `httpx2.AsyncClient`. Un flujo OAuth 2.1 completo existe en el SDK (`mcp.client.auth.OAuthClientProvider`) pero exige redirect/callback de navegador: queda fuera de una demo local; para un MCP con OAuth se pega un token ya emitido.
-- Ajustes nuevos (`comun.AJUSTES`): `mcp_vueltas` (5), `mcp_timeout` (20 s por conexion o llamada), `mcp_salida` (4000 caracteres de resultado que vuelven al modelo).
+- Ajustes nuevos (`comun.AJUSTES`): `mcp_vueltas` (8), `mcp_timeout` (20 s por conexion o llamada), `mcp_salida` (4000 caracteres de resultado que vuelven al modelo).
 
 ## Como se ve de donde viene cada cosa
 - En la respuesta, cada dato lleva su cita: **`[b01]` azul = documento fijo (RAG)**, **`[mcp:tool]` naranja = resultado de una llamada al MCP**.

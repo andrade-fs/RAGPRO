@@ -56,7 +56,7 @@ AJUSTES = {
     "rlm_salida": 2000,    # fase 3: caracteres de salida impresa que vuelven al modelo raiz
     "rlm_modelo_raiz": LLM_MODELO,  # fase 3: el modelo que escribe el codigo (por defecto, el del .env)
     "rlm_modelo_sub": LLM_MODELO,   # fase 3: el que contesta las sub-llamadas llm_query
-    "mcp_vueltas": 5,      # fase 5 (demo 3): maximo de vueltas "el modelo pide una tool -> se ejecuta -> vuelve el resultado"
+    "mcp_vueltas": 8,      # fase 5 (demo 3): maximo de vueltas "el modelo pide una tool -> se ejecuta -> vuelve el resultado"
     "mcp_timeout": 20,     # fase 5: segundos maximos por llamada al MCP (y para conectar)
     "mcp_salida": 4000,    # fase 5: caracteres maximos del resultado de una tool que vuelven al modelo
     "sistema": ("Responde en espanol, en menos de 60 palabras, usando SOLO el contexto. "

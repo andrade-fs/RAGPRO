@@ -395,12 +395,38 @@ def prueba_mcp_caido_degrada_a_solo_rag():
         raise AssertionError("deberia rechazar " + repr(url))
 
 
+def prueba_mcp_prompt_y_encadenado():
+    from fase5 import cliente_mcp
+    tools = [{"name": "t"}]
+    sin_rag = cliente_mcp.preparar("hola", [], "", tools, "NUNCA pidas ids")[0]["content"]
+    assert "documentos" not in sin_rag and "NUNCA pidas ids" in sin_rag  # sin RAG no se habla de documentos; las instrucciones del servidor entran
+    assert "NO ENCONTRADO" not in sin_rag and "EXPLORA" in sin_rag
+    assert "instrucciones" not in cliente_mcp.preparar("hola", [], "", tools, "")[0]["content"].lower().split("explora")[0]
+    msgs = cliente_mcp.preparar("hola", [{"id": "b01", "texto": "x"}], "mis reglas", tools)
+    assert "[b01]" in msgs[1]["content"] and "mis reglas" in msgs[0]["content"]
+    assert "Contexto" not in cliente_mcp.preparar("hola", [], "", tools)[1]["content"]  # RAG desmarcado: el usuario solo lleva la pregunta
+
+    def prueba(url):
+        # El modelo encadena TRES vueltas de tools antes de contestar: el bucle no se corta en la primera
+        falso, visto = llm_falso_tools([llamada("listar_reservas", '{"sala": "yoga"}', "a"), llamada("ocupacion_actual", '{"sala": "yoga"}', "b"),
+                                        llamada("listar_reservas", '{"sala": "cardio"}', "c"), {"role": "assistant", "content": "listo"}])
+        original, comun.chatear_con_herramientas = comun.chatear_con_herramientas, falso
+        try:
+            res = cliente_mcp.responder("x", [], url, "", ["listar_reservas", "ocupacion_actual"], "", comun.AJUSTES, True)
+        finally:
+            comun.chatear_con_herramientas = original
+        assert [l["vuelta"] for l in res["llamadas_mcp"]] == [1, 2, 3] and res["texto"] == "listo"
+        assert res["enviado"]["instrucciones_servidor"] is True and "Estado en vivo del gimnasio" in res["enviado"]["sistema"]  # lo declarado por el MCP llega al prompt
+
+    con_mcp_de_pruebas(prueba)
+
+
 PRUEBAS = [prueba_corpus_demo, prueba_corpus_demo2, prueba_corpus_subido, prueba_trocear, prueba_indice_local, prueba_rrf_a_mano,
            prueba_fts5_en_memoria, prueba_claves_y_tablas, prueba_indices_conviven, prueba_sqlite_vec, prueba_ajustes_por_defecto,
            prueba_rlm_parseo_bloques, prueba_rlm_bucle_termina_con_final, prueba_rlm_sin_bloque_se_avisa_una_vez, prueba_rlm_tope_de_iteraciones,
            prueba_rlm_tope_de_subllamadas, prueba_rlm_hijo_bloquea_open_import_eval, prueba_rlm_hijo_no_ve_la_api_key,
            prueba_rlm_timeout_mata_bucle_infinito, prueba_mcp_tools_registrados,
-           prueba_mcp_cliente_lista_y_llama, prueba_mcp_no_ejecuta_tools_no_autorizadas, prueba_mcp_caido_degrada_a_solo_rag]
+           prueba_mcp_cliente_lista_y_llama, prueba_mcp_no_ejecuta_tools_no_autorizadas, prueba_mcp_caido_degrada_a_solo_rag, prueba_mcp_prompt_y_encadenado]
 
 fallos = 0
 for prueba in PRUEBAS:

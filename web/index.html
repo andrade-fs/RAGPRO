@@ -362,7 +362,10 @@
       <div id="mcpTools"></div>
       <label class="suave" for="mcpInstr">Instrucciones para el modelo sobre este MCP (que es, que hace, cuando usarlo y cuando no; avisa de las tools que escriben). Se aplican en caliente a la siguiente pregunta.</label>
       <textarea id="mcpInstr" placeholder="Ej.: Es el estado EN VIVO de un gimnasio. Usalo solo para datos de ahora mismo (ocupacion, reservas). reservar_sala ESCRIBE: usala solo si el usuario da sala, hora y nombre."></textarea>
-      <div class="barra"><button id="mcpUsarServidor" type="button" class="peq" hidden>Usar las instrucciones que declara el servidor</button></div>
+      <div id="mcpInstrServidorCaja" hidden>
+        <label class="rlm-opt"><input type="checkbox" id="mcpUsarInstrServidor" checked> Usar las instrucciones que declara el servidor <span class="suave">(se inyectan en el prompt del modelo)</span></label>
+        <details class="suave"><summary>Ver lo que declara el servidor</summary><div class="pre" id="mcpInstrServidorTexto"></div></details>
+      </div>
     </div>
     <form class="pregunta" id="mcpForm">
       <label class="sr-only" for="mcpPregunta">Pregunta para RAG + MCP</label>
@@ -1664,7 +1667,8 @@ function mcpConectar() {
     mcpGuardar("mcpUrl", url);
     $("mcpEstado").className = "ok-txt";
     $("mcpEstado").textContent = "Conectado: " + r.servidor.nombre + (r.servidor.version ? " v" + r.servidor.version : "") + " · " + r.tools.length + " tools";
-    $("mcpUsarServidor").hidden = !r.servidor.instrucciones;
+    $("mcpInstrServidorCaja").hidden = !r.servidor.instrucciones;
+    $("mcpInstrServidorTexto").textContent = r.servidor.instrucciones;
     mcpPintarTools();   // por defecto NINGUNA autorizada
   }).catch(function (e) {
     mcp.tools = []; mcp.conectado = false;
@@ -1694,6 +1698,8 @@ function mcpPintarResultado(r) {
     '<div class="seccion">Respuesta</div><div id="mcpRespuesta">' + htmlRespuestaMcp(r.texto) + "</div>" +
     '<div class="suave chico">' + fmtMiles(r.tokens_entrada) + " tokens entrada · " + fmtMiles(r.tokens_salida) + " salida · " + (r.ms / 1000).toFixed(1) + " s · $" + r.coste.toFixed(5) +
     " · tools ofrecidas: " + (r.tools_ofrecidas.join(", ") || "ninguna") + "</div>" +
+    '<details class="suave chico"><summary>Que se le envio al modelo: ' + r.enviado.fragmentos_rag + " fragmentos RAG · instrucciones del servidor: " + (r.enviado.instrucciones_servidor ? "si" : "no") +
+    " · tus instrucciones: " + (r.enviado.instrucciones_usuario ? "si" : "no") + '</summary><div class="pre">' + esc(r.enviado.sistema) + "</div></details>" +
     '<div class="mcp-cols"><div class="mcp-col"><h3><span class="badge b-vec">RAG</span> Documentos fijos</h3><div class="suave chico">Fragmentos del hibrido, citados como [id].</div>' + frags + "</div>" +
     '<div class="mcp-col"><h3><span class="badge b-lex">MCP</span> Llamadas a tools</h3><div class="suave chico">Contexto dinamico, citado como [mcp:tool].</div>' + llamadas + "</div></div>";
 }
@@ -1703,7 +1709,7 @@ $("mcpForm").onsubmit = function (e) {
   var texto = $("mcpPregunta").value.trim();
   if (!texto) return;
   var datos = Object.assign({ pregunta: texto, usar_rag: $("mcpUsarRag").checked, url: mcp.conectado ? $("mcpUrl").value.trim() : "",
-                              token: $("mcpToken").value, tools_autorizadas: mcpAutorizadas(), instrucciones: $("mcpInstr").value }, corpus());
+                              token: $("mcpToken").value, usar_instr_servidor: !$("mcpInstrServidorCaja").hidden && $("mcpUsarInstrServidor").checked, tools_autorizadas: mcpAutorizadas(), instrucciones: $("mcpInstr").value }, corpus());
   $("mcpPreguntar").disabled = true;
   $("mcpResultado").innerHTML = '<div class="estado cargando"><span class="spinner"></span><span>Preguntando (RAG + tools autorizadas)...</span></div>';
   api("/api/mcp/preguntar", datos).then(mcpPintarResultado).catch(function (err) {
@@ -1715,7 +1721,6 @@ $("mcpUrl").onkeydown = $("mcpToken").onkeydown = function (e) { if (e.key === "
 $("mcpTools").onchange = mcpContar;
 $("mcpSoloLectura").onclick = function () { mcp.tools.forEach(function (t, i) { $("mcpT" + i).checked = t.readOnly; }); mcpContar(); };
 $("mcpNinguna").onclick = function () { mcp.tools.forEach(function (t, i) { $("mcpT" + i).checked = false; }); mcpContar(); };
-$("mcpUsarServidor").onclick = function () { $("mcpInstr").value = mcp.instrServidor; mcpGuardar("mcpInstr", mcp.instrServidor); };
 $("mcpInstr").oninput = function () { mcpGuardar("mcpInstr", $("mcpInstr").value); };   // en caliente: se envia con cada pregunta, no hace falta "guardar"
 $("mcpUrl").value = mcpLeer("mcpUrl"); $("mcpInstr").value = mcpLeer("mcpInstr");
 </script>

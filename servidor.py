@@ -194,7 +194,7 @@ def preguntar_mcp(datos):
         if fragmentos is None:
             fragmentos, aviso_rag = [], "No hay indice para este corpus: se contesta sin documentos (indexa el corpus para usar el RAG)."
     r = cliente_mcp.responder(datos["pregunta"], fragmentos, datos.get("url", ""), datos.get("token", ""),
-                              datos.get("tools_autorizadas", []), datos.get("instrucciones", ""), aj)
+                              datos.get("tools_autorizadas", []), datos.get("instrucciones", ""), aj, bool(datos.get("usar_instr_servidor", False)))
     r["fragmentos"], r["aviso_rag"] = fragmentos, aviso_rag
     return r
 
