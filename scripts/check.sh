@@ -26,6 +26,9 @@ if [ -x .venv/bin/python ]; then ok "entorno virtual .venv"; else
 if "$PY" -c 'import sqlite_vec' 2>/dev/null; then ok "libreria sqlite-vec instalada"; else
   falta "libreria sqlite-vec" ".venv/bin/pip install -r requirements.txt"; fi
 
+if "$PY" -c 'import mcp' 2>/dev/null; then ok "libreria mcp instalada (fase 4)"; else
+  echo "AVISO  libreria mcp no instalada: solo hace falta para la fase 4 (.venv/bin/pip install -r requirements.txt)"; fi
+
 # 3) sqlite3 de Python con soporte de extensiones (el Python de Apple NO lo trae)
 if "$PY" -c 'import sqlite3; sqlite3.connect(":memory:").enable_load_extension' 2>/dev/null; then
   ok "sqlite3 de Python permite extensiones"; else

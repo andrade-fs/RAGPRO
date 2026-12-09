@@ -1,9 +1,9 @@
 # RAGPRO v2: RAG sin magia, para devs de JS
 
 **RAG** = en vez de pasarle al LLM todos tus documentos, buscas los pocos relevantes y le pasas solo esos.
-Este repo resuelve la misma pregunta con **5 formas de buscar**, de peor a mejor, mas una **fase 3 experimental (RLM)** donde el modelo explora el texto con codigo, y las **compara con numeros** (en terminal y en una pantalla web).
+Este repo resuelve la misma pregunta con **5 formas de buscar**, de peor a mejor, mas una **fase 3 experimental (RLM)** donde el modelo explora el texto con codigo y una **fase 4 (MCP)** que ofrece el buscador como herramienta de un agente, y las **compara con numeros** (en terminal y en una pantalla web).
 Python plano (funciones y dicts), SQLite y dos peticiones HTTP. Sin frameworks, sin clases (salvo una del servidor), sin build.
-**Una excepcion, solo para una comparacion:** `fase2/buscar_vector_hnsw.py` usa `vectorlite-py` (HNSW real, sobre hnswlib) y `apsw` (driver de SQLite: vectorlite necesita SQLite >= 3.38 y el `sqlite3` de Python suele ser mas viejo) para mostrar en vivo la diferencia entre fuerza bruta e indice aproximado. Se justifica porque *es* el tema que se compara; el resto del proyecto sigue sin dependencias nuevas ([docs/14](docs/14-hnsw.md)).
+**Una excepcion, solo para una comparacion:** `fase2/buscar_vector_hnsw.py` usa `vectorlite-py` (HNSW real, sobre hnswlib) y `apsw` (driver de SQLite: vectorlite necesita SQLite >= 3.38 y el `sqlite3` de Python suele ser mas viejo) para mostrar en vivo la diferencia entre fuerza bruta e indice aproximado. Se justifica porque *es* el tema que se compara; el resto del proyecto sigue sin dependencias nuevas ([docs/14](docs/14-hnsw.md)). **La otra:** `mcp` (el SDK oficial de MCP), solo para la fase 4 ([docs/15](docs/15-mcp.md)).
 Pensado para devs de JS que no conocen Python ni RAG: cada archivo se lee solo, y hay [guias en `docs/`](docs/README.md).
 
 ## La tesis
@@ -12,6 +12,8 @@ Pensado para devs de JS que no conocen Python ni RAG: cada archivo se lee solo, 
 > Mezclar las dos busquedas (hibrido, RRF) suele acertar donde una sola falla, con el mismo coste bajo.
 >
 > **Fase 3 (RLM, honesta):** en vez de buscar tu, dejas que el modelo explore el corpus (una variable de un REPL) escribiendo codigo. Escala a corpus enormes sin que el modelo raiz vea el texto, pero es la fase mas lenta y cara, y con corpus pequenos no compensa. Mira los numeros reales en [Resultado esperado](#resultado-esperado-de-compararpy) y en [docs/12](docs/12-rlm.md).
+
+> **Fase 4 (MCP):** el mismo buscador hibrido, pero expuesto como servidor MCP (3 tools: listar fuentes, buscar, ampliar contexto) para que un agente (Claude, el MCP Inspector...) decida cuando buscar y pida mas si no le basta, en vez de recibir el contexto pegado en el prompt. Solo local, por stdio. Ver [docs/15](docs/15-mcp.md).
 
 Cuatro palabras que saldran todo el rato (el resto, en el [glosario](docs/09-glosario.md)):
 **embedding** = un texto convertido en una lista de numeros que representa su significado; **top-k** = "los k mejores resultados" (k = 4);
@@ -87,7 +89,7 @@ Si algo falla, mira [Troubleshooting](#troubleshooting).
 ## Mapa del repo
 ```
 README.md                      esta puerta de entrada
-docs/                          13 guias cortas + ruta de aprendizaje y ejercicios (empieza por docs/README.md)
+docs/                          15 guias cortas + ruta de aprendizaje y ejercicios (empieza por docs/README.md)
 comun.py                       lo compartido: cargar corpus (+relleno sintetico), llamar al LLM, vectorizar, ajustes por defecto
 fase1/a_todo_en_el_prompt.py   1A: pegar TODO el corpus en el prompt (y detectar "no cabe")
 fase1/b_indice_local.py        1B: indice de palabras a mano (un dict palabra -> documentos)
@@ -97,18 +99,19 @@ fase2/buscar_vector_hnsw.py    la misma busqueda con indice HNSW (vectorlite): s
 fase2/buscar_lexico.py         busqueda por palabras (FTS5, BM25)
 fase2/buscar_hibrido.py        las dos fusionadas con RRF
 fase3/rlm.py                   fase 3 (RLM): el modelo explora el corpus con codigo en un REPL aislado (proceso hijo)
+fase4/servidor_mcp.py          fase 4 (MCP): servidor MCP por stdio con 3 tools sobre el hibrido (listar_fuentes, buscar_documentos, ampliar_contexto)
 comparar.py                    las 5 fases con 6 preguntas fijas y N = 24, 500 y 5000: tabla final
 servidor.py                    backend de la pantalla (http.server de la libreria estandar, solo 127.0.0.1)
 web/index.html                 la pantalla entera: HTML + CSS + JS a mano, sin librerias
 scripts/check.sh               comprueba el entorno y dice que falta (sin imprimir secretos)
-scripts/smoke.py               19 pruebas offline (sin LLM ni Ollama; RLM con un LLM falso)
+scripts/smoke.py               20 pruebas offline (sin LLM ni Ollama; RLM con un LLM falso)
 data/actividades.json          los 24 documentos de ejemplo (ejercicios, rutinas, nutricion)
 data/demo2/                    corpus realista: 37 documentos largos escritos a mano (ver Demo 2 abajo)
 data/subidos/                  tus .txt/.md subidos desde la pantalla (se crea solo; en .gitignore)
 index/ragpro.sqlite           UNA base con todos los indices (tablas <clave>_*, mas indices_meta); index/hnsw/ = grafos HNSW derivados (se crea solo; en .gitignore)
 ajustes.json                   ajustes del panel (se crea solo; en .gitignore)
 .env / .env.example            configuracion y claves (.env es tuyo y no se sube)
-requirements.txt               dependencias de Python con version fijada (sqlite-vec; y vectorlite-py + apsw solo para la comparacion HNSW)
+requirements.txt               dependencias de Python con version fijada (sqlite-vec; vectorlite-py + apsw solo para la comparacion HNSW; mcp solo para la fase 4)
 ```
 
 ## Orden de lectura
@@ -125,7 +128,8 @@ Cada script se lee de arriba abajo y se entiende solo; empieza por su docstring 
 | 7 | `fase2/buscar_hibrido.py` | Las dos juntas, fusionadas con RRF (~10 lineas), y luego el LLM |
 | 8 | `comparar.py` | Tabla con tokens, ms, coste y acierto con 24, 500 y 5000 documentos |
 | 9 | `fase3/rlm.py` | RLM: el corpus como variable de un REPL aislado, bucle codigo -> salida, sub-llamadas, topes y seguridad |
-| 10 | `servidor.py` y `web/index.html` | La pantalla: backend y frontend |
+| 10 | `fase4/servidor_mcp.py` | MCP: el mismo RAG como herramientas que un agente decide llamar; `ampliar_contexto` para pedir mas |
+| 11 | `servidor.py` y `web/index.html` | La pantalla: backend y frontend |
 
 Para las fases sueltas por terminal (cada una acepta una pregunta como argumento):
 ```sh
@@ -135,6 +139,7 @@ Para las fases sueltas por terminal (cada una acepta una pregunta como argumento
 .venv/bin/python -m fase2.buscar_lexico
 .venv/bin/python -m fase2.buscar_hibrido "que levantamiento con barra sirve para desarrollar las nalgas?"
 .venv/bin/python -m fase3.rlm "que ejercicio trabaja el serrato?" 24   # RLM: varias llamadas encadenadas; el 2o argumento es N
+.venv/bin/python fase4/servidor_mcp.py   # fase 4: servidor MCP (stdio); se prueba con el Inspector o un cliente MCP, ver docs/15
 .venv/bin/python comparar.py     # ~5 min la primera vez: indexa 24+500+5000 docs y hace ~80 llamadas al LLM
 ```
 Se usa `python -m fase1.x` (no `python fase1/x.py`) para que `import comun` funcione sin trucos de `sys.path` (ver [docs/10](docs/10-python-para-devs-js.md)).

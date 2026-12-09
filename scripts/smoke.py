@@ -4,6 +4,7 @@ smoke.py: prueba rapida OFFLINE de las piezas que no dependen de red.
 Entra: nada (no llama al LLM ni a Ollama; no toca index/ ni data/subidos/ (los indices de prueba van a una carpeta temporal)).
 Sale: una linea OK o FALLO por comprobacion; termina con codigo 1 si alguna falla.
 Incluye la fase 3 (RLM) con un LLM FALSO: el bucle, el hijo que ejecuta codigo y sus limites se prueban sin red.
+Y la fase 4 (MCP): que el servidor importa y registra sus 3 tools.
 Problema que resuelve: saber en 2 segundos si el codigo y el entorno estan sanos antes de
 gastar tokens o esperar a Ollama. Es como un `npm test` minimo, sin framework: cada prueba
 es una funcion que lanza AssertionError (assert) si algo no es lo esperado.
@@ -273,11 +274,28 @@ def prueba_rlm_timeout_mata_bucle_infinito():
         rlm.cerrar_hijo(hijo)
 
 
+# ---------- Fase 4 (servidor MCP): sin cliente ni Ollama, solo que el modulo importa y los tools estan registrados ----------
+def prueba_mcp_tools_registrados():
+    import asyncio
+    from mcp.server.mcpserver.exceptions import ToolError
+    from fase4 import servidor_mcp
+    nombres = [t.name for t in asyncio.run(servidor_mcp.mcp.list_tools())]
+    assert nombres == ["listar_fuentes", "buscar_documentos", "ampliar_contexto"], nombres
+    # Los errores esperados salen como ToolError (su mensaje le llega al modelo) y antes de tocar Ollama
+    for llamada in [lambda: servidor_mcp.ampliar_contexto("sin-dos-puntos"), lambda: servidor_mcp.ampliar_contexto("x; drop:1"),
+                    lambda: servidor_mcp.buscar_documentos("hola", "fuente-que-no-existe", 24)]:
+        try:
+            llamada()
+        except ToolError:
+            continue
+        raise AssertionError("deberia lanzar ToolError")
+
+
 PRUEBAS = [prueba_corpus_demo, prueba_corpus_demo2, prueba_corpus_subido, prueba_trocear, prueba_indice_local, prueba_rrf_a_mano,
            prueba_fts5_en_memoria, prueba_claves_y_tablas, prueba_indices_conviven, prueba_sqlite_vec, prueba_ajustes_por_defecto,
            prueba_rlm_parseo_bloques, prueba_rlm_bucle_termina_con_final, prueba_rlm_sin_bloque_se_avisa_una_vez, prueba_rlm_tope_de_iteraciones,
            prueba_rlm_tope_de_subllamadas, prueba_rlm_hijo_bloquea_open_import_eval, prueba_rlm_hijo_no_ve_la_api_key,
-           prueba_rlm_timeout_mata_bucle_infinito]
+           prueba_rlm_timeout_mata_bucle_infinito, prueba_mcp_tools_registrados]
 
 fallos = 0
 for prueba in PRUEBAS:

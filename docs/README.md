@@ -18,10 +18,11 @@ Guias cortas, con ejemplos reales de este mismo repo. Cada una dice al principio
 | 10 | [12 · RLM (fase 3)](12-rlm.md) | El texto como variable de un REPL: el bucle, cuando compensa y cuando no, y la seguridad de ejecutar codigo del modelo |
 | 11 | [13 · Demo 2: corpus realista](13-demo2.md) | El segundo corpus (37 documentos largos, con ruido, redundancia y contradicciones), de donde sale y que se nota distinto |
 | 12 | [14 · HNSW](14-hnsw.md) | Fuerza bruta frente a un indice HNSW real: que es, por que no hace falta en esta demo y cuando si |
+| 13 | [15 · MCP (fase 4)](15-mcp.md) | El RAG como herramienta de un agente: servidor MCP con 3 tools (listar, buscar hibrido, ampliar contexto), como probarlo con el Inspector o un cliente real |
 | - | [09 · Glosario](09-glosario.md) | Cualquier termino que no conozcas |
 | - | [10 · Python para devs de JS](10-python-para-devs-js.md) | Tabla JS <-> Python de lo que usa el repo (leela antes de abrir el codigo) |
 
-Lectura de codigo, en este orden: `comun.py` -> `fase1/a_todo_en_el_prompt.py` -> `fase1/b_indice_local.py` -> `fase2/indexar.py` -> `fase2/buscar_vector.py` -> `fase2/buscar_lexico.py` -> `fase2/buscar_hibrido.py` -> `comparar.py` -> `servidor.py` -> `web/index.html`.
+Lectura de codigo, en este orden: `comun.py` -> `fase1/a_todo_en_el_prompt.py` -> `fase1/b_indice_local.py` -> `fase2/indexar.py` -> `fase2/buscar_vector.py` -> `fase2/buscar_lexico.py` -> `fase2/buscar_hibrido.py` -> `fase4/servidor_mcp.py` -> `comparar.py` -> `servidor.py` -> `web/index.html`.
 Cada archivo empieza con un docstring (entra / sale / que problema resuelve).
 
 ## Ejercicios practicos
@@ -87,4 +88,4 @@ for rrf in (1, 60): print(rrf, fusionar_rrf(a, b, dict(comun.AJUSTES, rrf=rrf, t
 - Baja **Maximo de iteraciones** a 2 en Ajustes y repite: veras el aviso de topes agotados y la respuesta forzada.
 
 ### Comprobacion rapida de que todo sigue sano
-`sh scripts/check.sh` (entorno) y `.venv/bin/python scripts/smoke.py` (15 pruebas offline, incluido el bucle RLM con un LLM falso; no gasta tokens).
+`sh scripts/check.sh` (entorno) y `.venv/bin/python scripts/smoke.py` (20 pruebas offline, incluido el bucle RLM con un LLM falso y el registro de los tools MCP; no gasta tokens).
