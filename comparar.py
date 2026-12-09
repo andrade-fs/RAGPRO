@@ -4,8 +4,11 @@ Con `demo2` usa el corpus realista (data/demo2/, 37 docs fijos) y 2 preguntas ma
 
 Entra: nada (usa fase1/, fase2/ y fase3/; indexa solo la primera vez, queda en index/). Argumentos opcionales:
        `python comparar.py rlm` solo la fila RLM; `python comparar.py rlm 500` solo RLM con N = 500;
+       `python comparar.py hnsw` solo la comparacion de busqueda vectorial (fuerza bruta vs HNSW, sin LLM: solo vectoriza la pregunta);
        `python comparar.py demo2` el corpus realista (se puede combinar: `python comparar.py rlm demo2`).
 Sale: una tabla por enfoque y por N: tokens de entrada, ms, coste y acierto (y, para RLM, iteraciones y sub-llamadas).
+Al final, una segunda tabla: la busqueda vectorial con fuerza bruta (sqlite-vec) frente a HNSW (vectorlite): ms SOLO de la busqueda,
+acierto (el documento esperado esta en el top-k) y en cuantas preguntas coincide el top-k de las dos.
 RLM no es determinista y es la fase mas cara: cada pregunta se lanza 2 veces (el acierto de RLM es sobre 12, no sobre 6)
 y cada traza se guarda en runs/ (ignorado por git) para poder leerla despues.
 Problema que resuelve: decidir con numeros. Muestra que "todo en el prompt"
@@ -22,7 +25,7 @@ import time
 
 import comun
 from fase1 import a_todo_en_el_prompt, b_indice_local
-from fase2 import buscar_hibrido, buscar_lexico, buscar_vector
+from fase2 import buscar_hibrido, buscar_lexico, buscar_vector, buscar_vector_hnsw
 from fase2.indexar import abrir_db, indexar
 from fase3 import rlm
 
@@ -44,6 +47,7 @@ ENFOQUES = ["a) todo en el prompt", "b) indice local", "c) solo vectores", "d) s
 TAMANOS = [24, 500, 5000]
 REPETICIONES = {"f": 2}  # RLM no es determinista: cada pregunta, 2 veces. El resto, 1 (la busqueda si es determinista)
 SOLO_RLM = "rlm" in sys.argv[1:]
+SOLO_HNSW = "hnsw" in sys.argv[1:]
 DEMO2 = "demo2" in sys.argv[1:]
 for argumento in sys.argv[1:]:
     if argumento.isdigit():
@@ -53,6 +57,7 @@ if DEMO2:
     PREGUNTAS = PREGUNTAS + PREGUNTAS_DEMO2
 
 filas = []
+filas_hnsw = []
 for n in TAMANOS:
     etiqueta = "demo2" if DEMO2 else str(n)
     print("== N =", etiqueta)
@@ -68,7 +73,7 @@ for n in TAMANOS:
         db = abrir_db(ruta)
 
     for enfoque in ENFOQUES:
-        if SOLO_RLM and enfoque[0] != "f":
+        if (SOLO_RLM and enfoque[0] != "f") or SOLO_HNSW:
             continue
         print("2) probando", enfoque, "...")
         tokens = 0
@@ -114,15 +119,38 @@ for n in TAMANOS:
         filas.append([enfoque, etiqueta, tokens // intentos, ms // intentos, coste / intentos * len(PREGUNTAS), aciertos, no_cabe, intentos, iteraciones / intentos,
                       subllamadas / intentos, salida // intentos])
     if not SOLO_RLM:
+        # Busqueda vectorial: fuerza bruta vs HNSW, misma pregunta y mismo vector (sin LLM)
+        ms_bruta, ms_hnsw, ok_bruta, ok_hnsw, coinciden = 0, 0, 0, 0, 0
+        for pregunta, esperado in PREGUNTAS:
+            r = buscar_vector_hnsw.comparar(ruta, pregunta)
+            ms_bruta += r["fuerza_bruta"]["ms"]
+            ms_hnsw += r["hnsw"]["ms"]
+            coinciden += r["coincide"]
+            for clave in ["fuerza_bruta", "hnsw"]:
+                docs = [db.execute("SELECT doc_id FROM chunks WHERE id = ?", (i,)).fetchone()[0] for i in r[clave]["ids"]]
+                if clave == "fuerza_bruta":
+                    ok_bruta += esperado in docs
+                else:
+                    ok_hnsw += esperado in docs
+        filas_hnsw.append([etiqueta, r["vectores"], ms_bruta / len(PREGUNTAS), ms_hnsw / len(PREGUNTAS), ok_bruta, ok_hnsw, coinciden, len(PREGUNTAS)])
         db.close()
 
-print()
-print("%-22s %5s %12s %9s %8s %12s %8s %6s %6s" % ("enfoque", "N", "tok entrada", "tok salida", "ms/preg", "coste %d preg" % len(PREGUNTAS), "acierto", "iter", "subs"))
-print("-" * 100)
-for f in filas:
-    es_rlm = f[0][0] == "f"
-    if f[6]:
-        print("%-22s %5s %12s %9s %8s %12s %8s" % (f[0], f[1], "~%d" % f[2], "-", "-", "-", "no cabe"))
-    else:
-        print("%-22s %5s %12d %9d %8d %12s %8s %6s %6s" % (f[0], f[1], f[2], f[10], f[3], "$%.4f" % f[4], "%d/%d" % (f[5], f[7]),
-              "%.1f" % f[8] if es_rlm else "-", "%.1f" % f[9] if es_rlm else "-"))
+if not SOLO_HNSW:
+    print()
+    print("%-22s %5s %12s %9s %8s %12s %8s %6s %6s" % ("enfoque", "N", "tok entrada", "tok salida", "ms/preg", "coste %d preg" % len(PREGUNTAS), "acierto", "iter", "subs"))
+    print("-" * 100)
+    for f in filas:
+        es_rlm = f[0][0] == "f"
+        if f[6]:
+            print("%-22s %5s %12s %9s %8s %12s %8s" % (f[0], f[1], "~%d" % f[2], "-", "-", "-", "no cabe"))
+        else:
+            print("%-22s %5s %12d %9d %8d %12s %8s %6s %6s" % (f[0], f[1], f[2], f[10], f[3], "$%.4f" % f[4], "%d/%d" % (f[5], f[7]),
+                  "%.1f" % f[8] if es_rlm else "-", "%.1f" % f[9] if es_rlm else "-"))
+
+if filas_hnsw:
+    print()
+    print("Busqueda vectorial, solo el paso de busqueda (mediana de %d repeticiones por pregunta, media de las preguntas)" % buscar_vector_hnsw.REPETICIONES)
+    print("%-6s %9s %14s %10s %8s %13s %11s %12s" % ("N", "vectores", "ms fza.bruta", "ms HNSW", "x", "acierto bruta", "acierto HNSW", "top-k igual"))
+    print("-" * 90)
+    for f in filas_hnsw:
+        print("%-6s %9d %14.3f %10.3f %7.1fx %13s %11s %12s" % (f[0], f[1], f[2], f[3], f[2] / f[3], "%d/%d" % (f[4], f[7]), "%d/%d" % (f[5], f[7]), "%d/%d" % (f[6], f[7])))
