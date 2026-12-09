@@ -4,7 +4,8 @@ servidor.py: el backend del frontal. Un http.server de la libreria estandar (com
 Entra: peticiones HTTP del navegador (JSON). Sale: JSON, y la pagina web/index.html.
 Rutas:  GET /  /api/estado  /api/progreso  /api/indices  /api/comparativa   |   POST /api/preguntar  /api/rlm  /api/vector_hnsw  /api/ajustes
         /api/subir  /api/borrar  /api/indexar  /api/mcp/tools  /api/mcp/preguntar
-Solo escucha en 127.0.0.1 (nadie de fuera puede llamarlo). No reutiliza logica: importa
+Por defecto solo escucha en 127.0.0.1 (nadie de fuera puede llamarlo). Con RAGPRO_HOST=0.0.0.0 escucha en toda la red local (para abrirlo desde el movil):
+OJO, la API no tiene login y gasta tus tokens, asi que solo en una red de confianza. No reutiliza logica: importa
 responder() de cada script de fase1/ y fase2/. La API key vive en comun.py y nunca sale de aqui.
 Ejemplo (desde la raiz):  python servidor.py   y abre http://127.0.0.1:8765
 """
@@ -23,6 +24,7 @@ from fase2.indexar import abrir_db, ficha_indice, indexar, leer_fichas, trocear
 from fase3 import rlm
 from fase5 import cliente_mcp
 
+HOST = os.environ.get("RAGPRO_HOST", "127.0.0.1")  # "0.0.0.0" = visible desde otros dispositivos de la red (movil)
 PUERTO = int(os.environ.get("RAGPRO_PUERTO", "8765"))  # si el 8765 esta ocupado: RAGPRO_PUERTO=8766
 MAX_ARCHIVO = 2 * 1024 * 1024  # 2 MB por documento
 NOMBRE_VALIDO = r"[\w\- ]+\.(txt|md)"  # sin "/" ni "..": solo un nombre de archivo
@@ -257,6 +259,9 @@ class Manejador(BaseHTTPRequestHandler):
         # Sin esto, cualquier web que tengas abierta podria llamar a localhost desde tu navegador
         propios = ["127.0.0.1:%d" % PUERTO, "localhost:%d" % PUERTO]
         origen = self.headers.get("Origin", "http://127.0.0.1:%d" % PUERTO)
+        if HOST != "127.0.0.1":  # modo red local: tambien vale la IP de esta maquina (una IP literal no sirve para el ataque de DNS rebinding; un nombre ajeno, si)
+            es_ip = lambda h: re.fullmatch(r"\d{1,3}(\.\d{1,3}){3}:%d" % PUERTO, h or "") is not None
+            return (self.headers.get("Host") in propios or es_ip(self.headers.get("Host"))) and (origen.split("//")[1] in propios or es_ip(origen.split("//")[1]))
         return self.headers.get("Host") in propios and origen.split("//")[1] in propios
 
     def do_GET(self):
@@ -289,5 +294,5 @@ class Manejador(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print("1) servidor en http://127.0.0.1:%d (solo local). Ctrl+C para parar" % PUERTO)
-    ThreadingHTTPServer(("127.0.0.1", PUERTO), Manejador).serve_forever()
+    print("1) servidor en http://%s:%d (%s). Ctrl+C para parar" % (HOST, PUERTO, "solo local" if HOST == "127.0.0.1" else "visible en la red local: sin login"))
+    ThreadingHTTPServer((HOST, PUERTO), Manejador).serve_forever()
