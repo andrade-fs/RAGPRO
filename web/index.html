@@ -500,7 +500,9 @@ var $ = function (id) { return document.getElementById(id); };
 function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
 function api(ruta, datos) {  // fetch de ida y vuelta con JSON; si el servidor devuelve "error" lanza excepcion
   var opciones = datos === undefined ? {} : { method: "POST", body: JSON.stringify(datos) };
-  return fetch(ruta, opciones).then(function (r) { return r.json(); }).then(function (j) {
+  return fetch(ruta, opciones).catch(function () {   // fetch solo falla asi cuando no hay conexion con el servidor (caido, reiniciado, otro puerto)
+    throw new Error("No hay conexion con el servidor RAGPRO (" + location.host + "): ¿sigue en marcha? Relanzalo con python servidor.py y recarga la pagina.");
+  }).then(function (r) { return r.json(); }).then(function (j) {
     if (j.error) throw new Error(j.error);
     return j;
   });
@@ -1711,10 +1713,12 @@ $("mcpForm").onsubmit = function (e) {
   var datos = Object.assign({ pregunta: texto, usar_rag: $("mcpUsarRag").checked, url: mcp.conectado ? $("mcpUrl").value.trim() : "",
                               token: $("mcpToken").value, usar_instr_servidor: !$("mcpInstrServidorCaja").hidden && $("mcpUsarInstrServidor").checked, tools_autorizadas: mcpAutorizadas(), instrucciones: $("mcpInstr").value }, corpus());
   $("mcpPreguntar").disabled = true;
-  $("mcpResultado").innerHTML = '<div class="estado cargando"><span class="spinner"></span><span>Preguntando (RAG + tools autorizadas)...</span></div>';
+  var inicio = Date.now();
+  $("mcpResultado").innerHTML = '<div class="estado cargando"><span class="spinner"></span><span>Preguntando (RAG + tools autorizadas; con varias vueltas puede tardar 20-60 s)... <b id="mcpSeg">0</b> s</span></div>';
+  var reloj = setInterval(function () { var e = $("mcpSeg"); if (e) e.textContent = Math.round((Date.now() - inicio) / 1000); }, 500);
   api("/api/mcp/preguntar", datos).then(mcpPintarResultado).catch(function (err) {
     $("mcpResultado").innerHTML = '<div class="aviso-caja">' + esc(err.message) + "</div>";
-  }).then(function () { $("mcpPreguntar").disabled = false; });
+  }).then(function () { clearInterval(reloj); $("mcpPreguntar").disabled = false; });
 };
 $("mcpConectar").onclick = mcpConectar;
 $("mcpUrl").onkeydown = $("mcpToken").onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); mcpConectar(); } };
