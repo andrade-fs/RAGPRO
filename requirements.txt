@@ -2,5 +2,5 @@ sqlite-vec==0.1.9
 # Solo para la comparacion fuerza bruta vs HNSW (fase2/buscar_vector_hnsw.py, docs/14)
 vectorlite-py==0.2.0
 apsw==3.54.1.0
-# Solo para la fase 4 (fase4/servidor_mcp.py, docs/15): el SDK oficial de MCP
+# Para la fase 4 (fase4/servidor_mcp.py, docs/15) y la demo 3 como cliente (fase5/cliente_mcp.py, docs/16): el SDK oficial de MCP
 mcp==2.3.0

@@ -3,7 +3,7 @@
 **RAG** = en vez de pasarle al LLM todos tus documentos, buscas los pocos relevantes y le pasas solo esos.
 Este repo resuelve la misma pregunta con **5 formas de buscar**, de peor a mejor, mas una **fase 3 experimental (RLM)** donde el modelo explora el texto con codigo y una **fase 4 (MCP)** que ofrece el buscador como herramienta de un agente, y las **compara con numeros** (en terminal y en una pantalla web).
 Python plano (funciones y dicts), SQLite y dos peticiones HTTP. Sin frameworks, sin clases (salvo una del servidor), sin build.
-**Una excepcion, solo para una comparacion:** `fase2/buscar_vector_hnsw.py` usa `vectorlite-py` (HNSW real, sobre hnswlib) y `apsw` (driver de SQLite: vectorlite necesita SQLite >= 3.38 y el `sqlite3` de Python suele ser mas viejo) para mostrar en vivo la diferencia entre fuerza bruta e indice aproximado. Se justifica porque *es* el tema que se compara; el resto del proyecto sigue sin dependencias nuevas ([docs/14](docs/14-hnsw.md)). **La otra:** `mcp` (el SDK oficial de MCP), solo para la fase 4 ([docs/15](docs/15-mcp.md)).
+**Una excepcion, solo para una comparacion:** `fase2/buscar_vector_hnsw.py` usa `vectorlite-py` (HNSW real, sobre hnswlib) y `apsw` (driver de SQLite: vectorlite necesita SQLite >= 3.38 y el `sqlite3` de Python suele ser mas viejo) para mostrar en vivo la diferencia entre fuerza bruta e indice aproximado. Se justifica porque *es* el tema que se compara; el resto del proyecto sigue sin dependencias nuevas ([docs/14](docs/14-hnsw.md)). **La otra:** `mcp` (el SDK oficial de MCP), para la fase 4 ([docs/15](docs/15-mcp.md)) y la demo 3 como cliente ([docs/16](docs/16-demo3-mcp.md)).
 Pensado para devs de JS que no conocen Python ni RAG: cada archivo se lee solo, y hay [guias en `docs/`](docs/README.md).
 
 ## La tesis
@@ -14,6 +14,8 @@ Pensado para devs de JS que no conocen Python ni RAG: cada archivo se lee solo, 
 > **Fase 3 (RLM, honesta):** en vez de buscar tu, dejas que el modelo explore el corpus (una variable de un REPL) escribiendo codigo. Escala a corpus enormes sin que el modelo raiz vea el texto, pero es la fase mas lenta y cara, y con corpus pequenos no compensa. Mira los numeros reales en [Resultado esperado](#resultado-esperado-de-compararpy) y en [docs/12](docs/12-rlm.md).
 
 > **Fase 4 (MCP):** el mismo buscador hibrido, pero expuesto como servidor MCP (3 tools: listar fuentes, buscar, ampliar contexto) para que un agente (Claude, el MCP Inspector...) decida cuando buscar y pida mas si no le basta, en vez de recibir el contexto pegado en el prompt. Solo local, por stdio. Ver [docs/15](docs/15-mcp.md).
+
+> **Demo 3 (MCP cliente):** lo contrario de la fase 4: la web conecta con la URL de un MCP externo cualquiera, listas sus tools, autorizas cuales puede usar el modelo, escribes instrucciones sobre ese MCP en caliente, y la respuesta mezcla el RAG hibrido (documentos fijos, citas `[id]`) con llamadas a ese MCP (contexto dinamico, citas `[mcp:tool]`). Ver [docs/16](docs/16-demo3-mcp.md).
 
 Cuatro palabras que saldran todo el rato (el resto, en el [glosario](docs/09-glosario.md)):
 **embedding** = un texto convertido en una lista de numeros que representa su significado; **top-k** = "los k mejores resultados" (k = 4);
@@ -99,6 +101,8 @@ fase2/buscar_vector_hnsw.py    la misma busqueda con indice HNSW (vectorlite): s
 fase2/buscar_lexico.py         busqueda por palabras (FTS5, BM25)
 fase2/buscar_hibrido.py        las dos fusionadas con RRF
 fase3/rlm.py                   fase 3 (RLM): el modelo explora el corpus con codigo en un REPL aislado (proceso hijo)
+fase5/cliente_mcp.py           fase 5 / demo 3: cliente MCP (conecta a un MCP externo, tools autorizadas, bucle con function-calling)
+scripts/mcp_pruebas.py         MCP de juguete por HTTP, sin auth, para probar la demo 3
 fase4/servidor_mcp.py          fase 4 (MCP): servidor MCP por stdio con 3 tools sobre el hibrido (listar_fuentes, buscar_documentos, ampliar_contexto)
 comparar.py                    las 5 fases con 6 preguntas fijas y N = 24, 500 y 5000: tabla final
 servidor.py                    backend de la pantalla (http.server de la libreria estandar, solo 127.0.0.1)

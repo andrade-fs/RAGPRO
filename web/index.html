@@ -47,13 +47,13 @@
   .suave.chico { font-size: var(--t-peq); }
   .ok-txt { color: var(--bien); } .mal-txt { color: var(--mal); }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  button, select, input[type=text], input[type=number], textarea { font: inherit; color: inherit; }
+  button, select, input[type=text], input[type=password], input[type=number], textarea { font: inherit; color: inherit; }
   button { padding: 7px 14px; cursor: pointer; border: 1px solid var(--borde); border-radius: var(--r-ctl); background: var(--tarjeta); }
   /* Un solo juego de botones: base (secundario), .principal (relleno), .acento (contorno de color), .peq (compacto) */
   button.peq { padding: 4px 10px; font-size: var(--t-med); }
   button.acento:not(:disabled) { border-color: var(--primario); color: var(--primario); font-weight: 600; }
   button.ancho { width: 100%; }
-  input[type=text], input[type=number], textarea { background: var(--tarjeta); color: var(--texto); border: 1px solid var(--borde); border-radius: var(--r-sm); padding: 4px 8px; }
+  input[type=text], input[type=password], input[type=number], textarea { background: var(--tarjeta); color: var(--texto); border: 1px solid var(--borde); border-radius: var(--r-sm); padding: 4px 8px; }
   input[type=number].corto { width: 64px; }
   button:hover { border-color: var(--primario); }
   button:disabled { opacity: .5; cursor: not-allowed; }
@@ -262,6 +262,26 @@
   .iter summary { cursor: pointer; padding: 5px 8px; }
   .iter .pre { margin: 0 8px 8px; }
   .no-disponible { color: var(--suave); font-style: italic; font-size: var(--t-peq); }
+  /* Demo 3: RAG + MCP */
+  .mcp-fila { display: flex; gap: var(--e1); flex-wrap: wrap; align-items: end; margin-top: var(--e1); }
+  .mcp-fila label { display: flex; flex-direction: column; gap: 2px; font-size: var(--t-med); color: var(--suave); }
+  .mcp-fila input { min-width: 0; }
+  #mcpUrl { width: min(420px, 80vw); } #mcpToken { width: 200px; }
+  #mcpEstado { font-size: var(--t-med); }
+  .mcp-tool { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; padding: 6px 8px; border: 1px solid var(--borde); border-radius: var(--r-ctl); margin: 6px 0; font-size: var(--t-med); }
+  .mcp-tool.escribe { border-left: 4px solid var(--lex); }
+  .mcp-tool .desc { grid-column: 2; color: var(--suave); overflow-wrap: anywhere; }
+  .mcp-tool input { margin-top: 3px; }
+  #mcpInstr { width: 100%; min-height: 84px; resize: vertical; margin-top: 4px; }
+  .mcp-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--e2); margin-top: var(--e2); }
+  .mcp-col { border: 1px solid var(--borde); border-radius: var(--r-ctl); padding: 8px 10px; }
+  .mcp-col h3 { margin: 0 0 4px; font-size: var(--t-base); }
+  .cita-mcp { background: var(--lex-fondo); color: var(--lex); font-weight: 700; border-radius: 4px; padding: 0 4px; font-size: var(--t-med); }
+  .mcp-llamada { border: 1px solid var(--lex); border-radius: var(--r-ctl); margin: 6px 0; font-size: var(--t-med); }
+  .mcp-llamada summary { cursor: pointer; padding: 5px 8px; }
+  .mcp-llamada.fallo { border-color: var(--mal); }
+  .mcp-llamada .pre { margin: 0 8px 8px; }
+  #mcpRespuesta { margin-top: var(--e2); white-space: pre-wrap; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
@@ -321,6 +341,36 @@
     <h2>Comparativa</h2>
     <div class="suave">Barras mas cortas = mejor. En verde, la mejor de cada medida si le saca mas de un 10% a la siguiente.</div>
     <div id="resumenFilas"></div>
+  </section>
+
+  <section class="tarjeta" id="panelMcp">
+    <h2>Demo 3 · RAG + MCP externo</h2>
+    <div class="suave">El RAG responde con documentos <b>fijos</b>; un MCP aporta contexto y acciones <b>dinamicas</b>. Pega la URL de cualquier MCP (Streamable HTTP), conecta, autoriza las tools que el modelo puede usar y pregunta: la respuesta mezcla ambas fuentes y marca de donde viene cada dato. El corpus es el que tengas elegido arriba.</div>
+    <div class="mcp-fila">
+      <label>URL del MCP <input type="text" id="mcpUrl" placeholder="http://127.0.0.1:8001/mcp" autocomplete="off" spellcheck="false"></label>
+      <label>Token (opcional) <input type="password" id="mcpToken" placeholder="solo si el MCP lo pide" autocomplete="off"></label>
+      <button id="mcpConectar" type="button" class="acento">Conectar</button>
+      <span id="mcpEstado" role="status" class="suave"></span>
+    </div>
+    <div class="suave chico">El token solo vive en esta pestana (no se guarda) y viaja como <code>Authorization: Bearer</code>. Sin token, la conexion va sin credenciales.</div>
+    <div id="mcpInfo"></div>
+    <div id="mcpToolsCaja" hidden>
+      <div class="barra"><b>Tools que el modelo puede ejecutar</b>
+        <button id="mcpSoloLectura" type="button" class="peq">Marcar solo las de lectura</button>
+        <button id="mcpNinguna" type="button" class="peq">Desmarcar todas</button>
+        <span class="suave" id="mcpCuenta"></span></div>
+      <div id="mcpTools"></div>
+      <label class="suave" for="mcpInstr">Instrucciones para el modelo sobre este MCP (que es, que hace, cuando usarlo y cuando no; avisa de las tools que escriben). Se aplican en caliente a la siguiente pregunta.</label>
+      <textarea id="mcpInstr" placeholder="Ej.: Es el estado EN VIVO de un gimnasio. Usalo solo para datos de ahora mismo (ocupacion, reservas). reservar_sala ESCRIBE: usala solo si el usuario da sala, hora y nombre."></textarea>
+      <div class="barra"><button id="mcpUsarServidor" type="button" class="peq" hidden>Usar las instrucciones que declara el servidor</button></div>
+    </div>
+    <form class="pregunta" id="mcpForm">
+      <label class="sr-only" for="mcpPregunta">Pregunta para RAG + MCP</label>
+      <input type="text" id="mcpPregunta" placeholder="Ej.: cuantas personas hay ahora en la sala de peso libre y cuantas caben como maximo?" autocomplete="off">
+      <button class="principal" id="mcpPreguntar" type="submit">Preguntar con RAG + MCP</button>
+    </form>
+    <label class="rlm-opt"><input type="checkbox" id="mcpUsarRag" checked> Incluir el contexto del RAG hibrido <span class="suave">(si lo desmarcas, solo responde con las tools del MCP)</span></label>
+    <div id="mcpResultado" aria-live="polite"></div>
   </section>
 
   <section class="tarjeta" id="panelDocs">
@@ -1580,6 +1630,94 @@ $("flujoGrafo").onkeydown = function (e) {
   if (e.key === "ArrowUp" || e.key === "ArrowLeft") { e.preventDefault(); $("n_" + ids[Math.max(i - 1, 0)]).focus(); }
 };
 document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("flujo").hidden) cerrarFlujo(); });
+
+// ---------- Demo 3: RAG + MCP externo ----------
+var mcp = { tools: [], conectado: false, instrServidor: "" };   // las casillas marcadas son la lista autorizada; el token solo vive en el input
+function mcpGuardar(clave, valor) { try { localStorage.setItem(clave, valor); } catch (e) {} }
+function mcpLeer(clave) { try { return localStorage.getItem(clave) || ""; } catch (e) { return ""; } }
+
+function mcpAutorizadas() {
+  return [].map.call(document.querySelectorAll("#mcpTools input:checked"), function (c) { return c.value; });
+}
+function mcpContar() {
+  var n = mcpAutorizadas().length;
+  $("mcpCuenta").textContent = n + " de " + mcp.tools.length + " autorizadas" + (n === 0 ? " (el modelo no puede llamar a nada)" : "");
+}
+
+function mcpPintarTools() {
+  $("mcpTools").innerHTML = mcp.tools.map(function (t, i) {
+    var badge = t.readOnly ? '<span class="badge b-bien">solo lectura</span>' : '<span class="badge b-lex">puede escribir</span>';
+    return '<div class="mcp-tool' + (t.readOnly ? "" : " escribe") + '"><input type="checkbox" id="mcpT' + i + '" value="' + esc(t.name) + '">' +
+      '<label for="mcpT' + i + '"><b>' + esc(t.name) + "</b> " + badge + "</label>" +
+      '<div class="desc">' + esc(t.description || "(sin descripcion)") + "</div></div>";
+  }).join("") || '<div class="suave">Este MCP no ofrece ninguna tool.</div>';
+  $("mcpToolsCaja").hidden = false;
+  mcpContar();
+}
+
+function mcpConectar() {
+  var url = $("mcpUrl").value.trim();
+  $("mcpEstado").className = "suave"; $("mcpEstado").textContent = "Conectando...";
+  $("mcpConectar").disabled = true;
+  api("/api/mcp/tools", { url: url, token: $("mcpToken").value }).then(function (r) {
+    mcp.tools = r.tools; mcp.conectado = true; mcp.instrServidor = r.servidor.instrucciones;
+    mcpGuardar("mcpUrl", url);
+    $("mcpEstado").className = "ok-txt";
+    $("mcpEstado").textContent = "Conectado: " + r.servidor.nombre + (r.servidor.version ? " v" + r.servidor.version : "") + " · " + r.tools.length + " tools";
+    $("mcpUsarServidor").hidden = !r.servidor.instrucciones;
+    mcpPintarTools();   // por defecto NINGUNA autorizada
+  }).catch(function (e) {
+    mcp.tools = []; mcp.conectado = false;
+    $("mcpToolsCaja").hidden = true;
+    $("mcpEstado").className = "mal-txt"; $("mcpEstado").textContent = e.message;
+  }).then(function () { $("mcpConectar").disabled = false; });
+}
+
+function htmlRespuestaMcp(texto) {   // [e01] = documento fijo (RAG, azul); [mcp:tool] = llamada al MCP (naranja)
+  return esc(texto).replace(/\[(mcp:[\w\-.]+)\]/g, '<span class="cita-mcp">[$1]</span>').replace(/\[([\w\-. ]+)\]/g, '<span class="cita">[$1]</span>');
+}
+
+function mcpPintarResultado(r) {
+  var avisos = "";
+  if (r.mcp_error) avisos += '<div class="aviso-caja">El MCP no respondio (' + esc(r.mcp_error) + "). Se contesto <b>solo con el RAG</b>.</div>";
+  if (r.aviso_rag) avisos += '<div class="aviso-caja">' + esc(r.aviso_rag) + "</div>";
+  if (r.aviso_vueltas) avisos += '<div class="aviso-caja">Se alcanzo el maximo de vueltas con tools (ajuste mcp_vueltas): el modelo cerro con lo que tenia.</div>';
+  var frags = r.fragmentos.map(function (f) {
+    return '<div class="frag-flujo"><span class="cita">[' + esc(f.id) + "]</span><p>" + esc(f.texto) + "</p></div>";
+  }).join("") || '<div class="suave">Sin documentos en esta respuesta.</div>';
+  var llamadas = r.llamadas_mcp.map(function (l, i) {
+    return '<details class="mcp-llamada' + (l.error ? " fallo" : "") + '"' + (i === 0 ? " open" : "") + "><summary><span class=\"cita-mcp\">[mcp:" + esc(l.tool) + "]</span> " +
+      (l.error ? '<span class="mal-txt">error</span> · ' : "") + l.ms + " ms · vuelta " + l.vuelta + '</summary><div class="pre">' +
+      "<b>Argumentos</b>\n" + esc(JSON.stringify(l.args)) + "\n<b>Resultado</b>\n" + esc(l.resultado) + "</div></details>";
+  }).join("") || '<div class="suave">El modelo no llamo a ninguna tool' + (r.tools_ofrecidas.length ? "" : " (no habia ninguna autorizada o el MCP no respondio)") + ".</div>";
+  $("mcpResultado").innerHTML = avisos +
+    '<div class="seccion">Respuesta</div><div id="mcpRespuesta">' + htmlRespuestaMcp(r.texto) + "</div>" +
+    '<div class="suave chico">' + fmtMiles(r.tokens_entrada) + " tokens entrada · " + fmtMiles(r.tokens_salida) + " salida · " + (r.ms / 1000).toFixed(1) + " s · $" + r.coste.toFixed(5) +
+    " · tools ofrecidas: " + (r.tools_ofrecidas.join(", ") || "ninguna") + "</div>" +
+    '<div class="mcp-cols"><div class="mcp-col"><h3><span class="badge b-vec">RAG</span> Documentos fijos</h3><div class="suave chico">Fragmentos del hibrido, citados como [id].</div>' + frags + "</div>" +
+    '<div class="mcp-col"><h3><span class="badge b-lex">MCP</span> Llamadas a tools</h3><div class="suave chico">Contexto dinamico, citado como [mcp:tool].</div>' + llamadas + "</div></div>";
+}
+
+$("mcpForm").onsubmit = function (e) {
+  e.preventDefault();
+  var texto = $("mcpPregunta").value.trim();
+  if (!texto) return;
+  var datos = Object.assign({ pregunta: texto, usar_rag: $("mcpUsarRag").checked, url: mcp.conectado ? $("mcpUrl").value.trim() : "",
+                              token: $("mcpToken").value, tools_autorizadas: mcpAutorizadas(), instrucciones: $("mcpInstr").value }, corpus());
+  $("mcpPreguntar").disabled = true;
+  $("mcpResultado").innerHTML = '<div class="estado cargando"><span class="spinner"></span><span>Preguntando (RAG + tools autorizadas)...</span></div>';
+  api("/api/mcp/preguntar", datos).then(mcpPintarResultado).catch(function (err) {
+    $("mcpResultado").innerHTML = '<div class="aviso-caja">' + esc(err.message) + "</div>";
+  }).then(function () { $("mcpPreguntar").disabled = false; });
+};
+$("mcpConectar").onclick = mcpConectar;
+$("mcpUrl").onkeydown = $("mcpToken").onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); mcpConectar(); } };
+$("mcpTools").onchange = mcpContar;
+$("mcpSoloLectura").onclick = function () { mcp.tools.forEach(function (t, i) { $("mcpT" + i).checked = t.readOnly; }); mcpContar(); };
+$("mcpNinguna").onclick = function () { mcp.tools.forEach(function (t, i) { $("mcpT" + i).checked = false; }); mcpContar(); };
+$("mcpUsarServidor").onclick = function () { $("mcpInstr").value = mcp.instrServidor; mcpGuardar("mcpInstr", mcp.instrServidor); };
+$("mcpInstr").oninput = function () { mcpGuardar("mcpInstr", $("mcpInstr").value); };   // en caliente: se envia con cada pregunta, no hace falta "guardar"
+$("mcpUrl").value = mcpLeer("mcpUrl"); $("mcpInstr").value = mcpLeer("mcpInstr");
 </script>
 </body>
 </html>

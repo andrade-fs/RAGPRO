@@ -3,7 +3,7 @@ servidor.py: el backend del frontal. Un http.server de la libreria estandar (com
 
 Entra: peticiones HTTP del navegador (JSON). Sale: JSON, y la pagina web/index.html.
 Rutas:  GET /  /api/estado  /api/progreso   |   POST /api/preguntar  /api/rlm  /api/vector_hnsw  /api/ajustes
-        /api/subir  /api/borrar  /api/indexar
+        /api/subir  /api/borrar  /api/indexar  /api/mcp/tools  /api/mcp/preguntar
 Solo escucha en 127.0.0.1 (nadie de fuera puede llamarlo). No reutiliza logica: importa
 responder() de cada script de fase1/ y fase2/. La API key vive en comun.py y nunca sale de aqui.
 Ejemplo (desde la raiz):  python servidor.py   y abre http://127.0.0.1:8765
@@ -21,6 +21,7 @@ from fase1 import a_todo_en_el_prompt, b_indice_local
 from fase2 import buscar_hibrido, buscar_lexico, buscar_vector, buscar_vector_hnsw, simulacion_hnsw
 from fase2.indexar import abrir_db, ficha_indice, indexar, trocear
 from fase3 import rlm
+from fase5 import cliente_mcp
 
 PUERTO = int(os.environ.get("RAGPRO_PUERTO", "8765"))  # si el 8765 esta ocupado: RAGPRO_PUERTO=8766
 MAX_ARCHIVO = 2 * 1024 * 1024  # 2 MB por documento
@@ -165,6 +166,39 @@ def preguntar_rlm(datos):
     return rlm.responder(datos["pregunta"], corpus, leer_ajustes())
 
 
+def mcp_tools(datos):
+    # Demo 3: "Conectar". Abre una sesion MCP efimera, pide tools/list y la cierra. El token (opcional) no se guarda en ningun sitio.
+    return cliente_mcp.listar_tools(datos["url"], datos.get("token", ""), leer_ajustes())
+
+
+def fragmentos_hibrido(fuente, n, pregunta, aj):
+    # El contexto "fijo" de la demo 3: los fragmentos que recupera el hibrido de la fase 2 (sin llamar al LLM)
+    clave = comun.clave_indice(fuente, n)
+    if ficha_indice(clave) is None:
+        return None
+    db = abrir_db()
+    try:
+        ids = buscar_hibrido.buscar(db, clave, pregunta, aj)
+        return [{"id": f[0], "rowid": i, "texto": f[1]} for i in ids
+                for f in [db.execute("SELECT doc_id, texto FROM %s WHERE id = ?" % comun.tablas(clave)["chunks"], (i,)).fetchone()]]
+    finally:
+        db.close()
+
+
+def preguntar_mcp(datos):
+    # Demo 3: RAG hibrido (documentos fijos) + tools del MCP que el usuario autorizo (contexto dinamico), en una sola respuesta
+    aj = leer_ajustes()
+    fragmentos, aviso_rag = [], ""
+    if datos.get("usar_rag", True):
+        fragmentos = fragmentos_hibrido(datos["fuente"], int(datos["n"]), datos["pregunta"], aj)
+        if fragmentos is None:
+            fragmentos, aviso_rag = [], "No hay indice para este corpus: se contesta sin documentos (indexa el corpus para usar el RAG)."
+    r = cliente_mcp.responder(datos["pregunta"], fragmentos, datos.get("url", ""), datos.get("token", ""),
+                              datos.get("tools_autorizadas", []), datos.get("instrucciones", ""), aj)
+    r["fragmentos"], r["aviso_rag"] = fragmentos, aviso_rag
+    return r
+
+
 def estado(consulta):
     aj = leer_ajustes()
     fuente, n = consulta.get("fuente", ["demo"])[0], int(consulta.get("n", ["24"])[0])
@@ -201,7 +235,8 @@ def indexar_ahora(datos):
 
 
 RUTAS_POST = {"/api/preguntar": preguntar, "/api/rlm": preguntar_rlm, "/api/vector_hnsw": vector_hnsw, "/api/hnsw_simulacion": hnsw_simulacion, "/api/ajustes": guardar_ajustes, "/api/subir": subir,
-              "/api/borrar": borrar, "/api/indexar": indexar_ahora}
+              "/api/borrar": borrar, "/api/indexar": indexar_ahora,
+              "/api/mcp/tools": mcp_tools, "/api/mcp/preguntar": preguntar_mcp}
 
 
 class Manejador(BaseHTTPRequestHandler):

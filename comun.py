@@ -1,12 +1,13 @@
 """
 comun.py: lo unico que comparten los scripts (como un utils.js).
 
-Entra: nada (se importa).  Sale: ocho funciones, las rutas del almacenamiento y los AJUSTES por defecto.
+Entra: nada (se importa).  Sale: nueve funciones, las rutas del almacenamiento y los AJUSTES por defecto.
     cargar_corpus(n)               -> lista de documentos (dicts, como objetos JS)
     cargar_demo2()                 -> lo mismo, con los .md de data/demo2/ (corpus realista, fijo: sin N)
     cargar_subidos()               -> lo mismo, con los .txt/.md de data/subidos/
     preguntar_al_llm(preg, ctx)    -> dict con texto, tokens, ms y coste
     chatear_con_llm(mensajes, mod) -> lo mismo, pero con una conversacion de varios mensajes (la usa RLM)
+    chatear_con_herramientas(mensajes, mod, tools) -> lo mismo, pero el modelo puede pedir llamar a funciones (la usa la fase 5, demo 3)
     vectorizar(texto)              -> lista de numeros (el "embedding")
     clave_indice(fuente, n)        -> el nombre corto de un indice dentro de la base unica ("demo24", "demo2", "mios", "ambos24")
     tablas(clave)                  -> los nombres de las tres tablas de ese indice (chunks, vec, fts)
@@ -55,6 +56,9 @@ AJUSTES = {
     "rlm_salida": 2000,    # fase 3: caracteres de salida impresa que vuelven al modelo raiz
     "rlm_modelo_raiz": LLM_MODELO,  # fase 3: el modelo que escribe el codigo (por defecto, el del .env)
     "rlm_modelo_sub": LLM_MODELO,   # fase 3: el que contesta las sub-llamadas llm_query
+    "mcp_vueltas": 5,      # fase 5 (demo 3): maximo de vueltas "el modelo pide una tool -> se ejecuta -> vuelve el resultado"
+    "mcp_timeout": 20,     # fase 5: segundos maximos por llamada al MCP (y para conectar)
+    "mcp_salida": 4000,    # fase 5: caracteres maximos del resultado de una tool que vuelven al modelo
     "sistema": ("Responde en espanol, en menos de 60 palabras, usando SOLO el contexto. "
                 "Cita el id del documento que uses entre corchetes, por ejemplo [e01]. "
                 "Si el contexto no alcanza, di NO ENCONTRADO."),
@@ -169,6 +173,24 @@ def chatear_con_llm(mensajes, modelo, aj=AJUSTES):
     return {"texto": respuesta["choices"][0]["message"]["content"] or "",
             "tokens_entrada": uso["prompt_tokens"], "tokens_salida": uso["completion_tokens"],
             "ms": ms, "coste": coste}
+
+
+def chatear_con_herramientas(mensajes, modelo, herramientas, aj=AJUSTES):
+    # Como chatear_con_llm, pero el modelo puede pedir llamar a funciones (function-calling nativo, formato OpenAI).
+    # Devuelve el mensaje "assistant" entero (con sus tool_calls si los hay) para poder meterlo de vuelta en la conversacion.
+    cuerpo = {"model": modelo, "temperature": aj["temperatura"], "max_tokens": 1500, "messages": mensajes}
+    if herramientas:
+        cuerpo["tools"] = herramientas
+    cabeceras = {"Content-Type": "application/json", "User-Agent": "ragpro-demo/2.0",
+                 "Authorization": "Bearer " + LLM_KEY, "x-opencode-session": "ragpro-v2"}
+    pedido = urllib.request.Request(LLM_URL + "/chat/completions", json.dumps(cuerpo).encode(), cabeceras)
+    inicio = time.time()
+    respuesta = json.loads(urllib.request.urlopen(pedido, timeout=300).read())
+    ms = round((time.time() - inicio) * 1000)
+    uso = respuesta["usage"]
+    coste = (uso["prompt_tokens"] * PRECIO_ENTRADA + uso["completion_tokens"] * PRECIO_SALIDA) / 1e6
+    return {"mensaje": respuesta["choices"][0]["message"], "tokens_entrada": uso["prompt_tokens"],
+            "tokens_salida": uso["completion_tokens"], "ms": ms, "coste": coste}
 
 
 def vectorizar(texto, aj=AJUSTES):

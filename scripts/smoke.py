@@ -10,6 +10,7 @@ gastar tokens o esperar a Ollama. Es como un `npm test` minimo, sin framework: c
 es una funcion que lanza AssertionError (assert) si algo no es lo esperado.
 Ejemplo (desde la raiz):  .venv/bin/python scripts/smoke.py   (unos 5 s por los procesos hijo)
 """
+import json
 import os
 import sqlite3
 import sys
@@ -291,11 +292,115 @@ def prueba_mcp_tools_registrados():
         raise AssertionError("deberia lanzar ToolError")
 
 
+def con_mcp_de_pruebas(prueba):
+    # Levanta scripts/mcp_pruebas.py (HTTP, sin auth) en un puerto libre, ejecuta prueba(url) y lo apaga. Sin red externa ni LLM.
+    import socket
+    import subprocess
+    with socket.socket() as sk:
+        sk.bind(("127.0.0.1", 0))
+        puerto = sk.getsockname()[1]
+    hijo = subprocess.Popen([sys.executable, "scripts/mcp_pruebas.py", str(puerto)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        url = "http://127.0.0.1:%d/mcp" % puerto
+        for _ in range(50):  # espera a que escuche (hasta ~10 s)
+            try:
+                socket.create_connection(("127.0.0.1", puerto), 0.2).close()
+                break
+            except OSError:
+                time.sleep(0.2)
+        prueba(url)
+    finally:
+        hijo.terminate()
+        hijo.wait(5)
+
+
+def llm_falso_tools(guion):
+    # Sustituye a comun.chatear_con_herramientas: devuelve los mensajes del guion uno a uno y apunta lo que recibio
+    visto = []
+
+    def falso(mensajes, modelo, herramientas, aj=comun.AJUSTES):
+        visto.append({"mensajes": [dict(m) for m in mensajes], "herramientas": herramientas})
+        return {"mensaje": guion.pop(0), "tokens_entrada": 10, "tokens_salida": 5, "ms": 1, "coste": 0.0}
+    return falso, visto
+
+
+def llamada(nombre, args, i="c1"):
+    return {"role": "assistant", "content": None, "tool_calls": [{"id": i, "type": "function", "function": {"name": nombre, "arguments": args}}]}
+
+
+def prueba_mcp_cliente_lista_y_llama():
+    from fase5 import cliente_mcp
+
+    def prueba(url):
+        r = cliente_mcp.listar_tools(url)  # sin token: el MCP de pruebas no tiene auth
+        tools = {t["name"]: t for t in r["tools"]}
+        assert set(tools) == {"ocupacion_actual", "listar_reservas", "reservar_sala"}, tools.keys()
+        assert tools["ocupacion_actual"]["readOnly"] and not tools["reservar_sala"]["readOnly"]  # la que escribe se marca como tal
+        falso, visto = llm_falso_tools([llamada("ocupacion_actual", '{"sala": "yoga"}'), {"role": "assistant", "content": "Hay 6 [mcp:ocupacion_actual]"}])
+        original, comun.chatear_con_herramientas = comun.chatear_con_herramientas, falso
+        try:
+            res = cliente_mcp.responder("cuanta gente hay en yoga?", [{"id": "b01", "texto": "aforo 18"}], url, "", ["ocupacion_actual"], "Es un gimnasio", comun.AJUSTES)
+        finally:
+            comun.chatear_con_herramientas = original
+        assert res["texto"] == "Hay 6 [mcp:ocupacion_actual]" and res["mcp_error"] == ""
+        assert res["llamadas_mcp"][0]["tool"] == "ocupacion_actual" and '"personas": 6' in res["llamadas_mcp"][0]["resultado"]
+        assert [h["function"]["name"] for h in visto[0]["herramientas"]] == ["ocupacion_actual"]  # solo la autorizada se ofrece al modelo
+        sistema = visto[0]["mensajes"][0]["content"]
+        assert "Es un gimnasio" in sistema and "[b01]" in visto[0]["mensajes"][1]["content"]  # instrucciones del usuario + contexto RAG
+        assert res["tokens_entrada"] == 20  # se suman las dos vueltas
+
+    con_mcp_de_pruebas(prueba)
+
+
+def prueba_mcp_no_ejecuta_tools_no_autorizadas():
+    from fase5 import cliente_mcp
+
+    def prueba(url):
+        # El modelo "alucina" una tool que existe en el MCP pero NO esta autorizada: debe rechazarse sin llegar a ejecutarse
+        falso, _ = llm_falso_tools([llamada("reservar_sala", '{"sala": "yoga", "hora": "18:00", "nombre": "x"}'), {"role": "assistant", "content": "no pude"}])
+        original, comun.chatear_con_herramientas = comun.chatear_con_herramientas, falso
+        try:
+            res = cliente_mcp.responder("reserva yoga", [], url, "", ["ocupacion_actual"], "", comun.AJUSTES)
+        finally:
+            comun.chatear_con_herramientas = original
+        assert "no autorizada" in res["llamadas_mcp"][0]["error"], res["llamadas_mcp"]
+        assert asyncio_reservas(url) == []  # y el MCP no registro ninguna reserva
+
+    def asyncio_reservas(url):
+        import asyncio
+
+        async def pedir():
+            async with cliente_mcp.abrir(url, "", 10) as (sesion, _):
+                return (await sesion.call_tool("listar_reservas", {"sala": "yoga"})).content
+        return asyncio.run(pedir())
+
+    con_mcp_de_pruebas(prueba)
+
+
+def prueba_mcp_caido_degrada_a_solo_rag():
+    from fase5 import cliente_mcp
+    falso, visto = llm_falso_tools([{"role": "assistant", "content": "segun el documento [b01]"}])
+    original, comun.chatear_con_herramientas = comun.chatear_con_herramientas, falso
+    try:
+        res = cliente_mcp.responder("aforo?", [{"id": "b01", "texto": "18"}], "http://127.0.0.1:9/mcp", "", ["x"], "", comun.AJUSTES)  # puerto 9: nadie escucha
+    finally:
+        comun.chatear_con_herramientas = original
+    assert res["mcp_error"] != "" and res["llamadas_mcp"] == [] and "[b01]" in res["texto"]
+    assert visto[0]["herramientas"] is None  # sin MCP: el modelo no ve ninguna tool
+    for url in ["file:///etc/passwd", "ftp://x/mcp", "", "http://"]:
+        try:
+            cliente_mcp.validar_url(url)
+        except ValueError:
+            continue
+        raise AssertionError("deberia rechazar " + repr(url))
+
+
 PRUEBAS = [prueba_corpus_demo, prueba_corpus_demo2, prueba_corpus_subido, prueba_trocear, prueba_indice_local, prueba_rrf_a_mano,
            prueba_fts5_en_memoria, prueba_claves_y_tablas, prueba_indices_conviven, prueba_sqlite_vec, prueba_ajustes_por_defecto,
            prueba_rlm_parseo_bloques, prueba_rlm_bucle_termina_con_final, prueba_rlm_sin_bloque_se_avisa_una_vez, prueba_rlm_tope_de_iteraciones,
            prueba_rlm_tope_de_subllamadas, prueba_rlm_hijo_bloquea_open_import_eval, prueba_rlm_hijo_no_ve_la_api_key,
-           prueba_rlm_timeout_mata_bucle_infinito, prueba_mcp_tools_registrados]
+           prueba_rlm_timeout_mata_bucle_infinito, prueba_mcp_tools_registrados,
+           prueba_mcp_cliente_lista_y_llama, prueba_mcp_no_ejecuta_tools_no_autorizadas, prueba_mcp_caido_degrada_a_solo_rag]
 
 fallos = 0
 for prueba in PRUEBAS:
