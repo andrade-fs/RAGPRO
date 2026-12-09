@@ -3,6 +3,7 @@
 **RAG** = en vez de pasarle al LLM todos tus documentos, buscas los pocos relevantes y le pasas solo esos.
 Este repo resuelve la misma pregunta con **5 formas de buscar**, de peor a mejor, mas una **fase 3 experimental (RLM)** donde el modelo explora el texto con codigo, y las **compara con numeros** (en terminal y en una pantalla web).
 Python plano (funciones y dicts), SQLite y dos peticiones HTTP. Sin frameworks, sin clases (salvo una del servidor), sin build.
+**Una excepcion, solo para una comparacion:** `fase2/buscar_vector_hnsw.py` usa `vectorlite-py` (HNSW real, sobre hnswlib) y `apsw` (driver de SQLite: vectorlite necesita SQLite >= 3.38 y el `sqlite3` de Python suele ser mas viejo) para mostrar en vivo la diferencia entre fuerza bruta e indice aproximado. Se justifica porque *es* el tema que se compara; el resto del proyecto sigue sin dependencias nuevas ([docs/14](docs/14-hnsw.md)).
 Pensado para devs de JS que no conocen Python ni RAG: cada archivo se lee solo, y hay [guias en `docs/`](docs/README.md).
 
 ## La tesis
@@ -55,7 +56,7 @@ data/actividades.json --> trocear() --> fragmentos de ~350 car. --> Ollama/bge-m
 
 ## Puesta en marcha (copia y pega, desde la raiz del repo)
 ```sh
-# 1) Entorno Python aislado (como node_modules, pero para Python) y su unica dependencia
+# 1) Entorno Python aislado (como node_modules, pero para Python) y sus dependencias
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 
@@ -91,7 +92,8 @@ comun.py                       lo compartido: cargar corpus (+relleno sintetico)
 fase1/a_todo_en_el_prompt.py   1A: pegar TODO el corpus en el prompt (y detectar "no cabe")
 fase1/b_indice_local.py        1B: indice de palabras a mano (un dict palabra -> documentos)
 fase2/indexar.py               trocear + vectorizar + guardar todo en UN .sqlite (tres tablas)
-fase2/buscar_vector.py         busqueda por significado (sqlite-vec)
+fase2/buscar_vector.py         busqueda por significado (sqlite-vec, fuerza bruta)
+fase2/buscar_vector_hnsw.py    la misma busqueda con indice HNSW (vectorlite): solo para compararlas, ver docs/14
 fase2/buscar_lexico.py         busqueda por palabras (FTS5, BM25)
 fase2/buscar_hibrido.py        las dos fusionadas con RRF
 fase3/rlm.py                   fase 3 (RLM): el modelo explora el corpus con codigo en un REPL aislado (proceso hijo)
@@ -106,7 +108,7 @@ data/subidos/                  tus .txt/.md subidos desde la pantalla (se crea s
 index/                         los .sqlite generados (se crea solo; en .gitignore)
 ajustes.json                   ajustes del panel (se crea solo; en .gitignore)
 .env / .env.example            configuracion y claves (.env es tuyo y no se sube)
-requirements.txt               dependencias de Python con version fijada (solo sqlite-vec)
+requirements.txt               dependencias de Python con version fijada (sqlite-vec; y vectorlite-py + apsw solo para la comparacion HNSW)
 ```
 
 ## Orden de lectura

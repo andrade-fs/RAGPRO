@@ -17,6 +17,7 @@ Guias cortas, con ejemplos reales de este mismo repo. Cada una dice al principio
 | 9 | [11 · La vista de flujo](11-vista-de-flujo.md) | Ver por dentro cada fase con el dato real de tu pregunta; como anadir un nodo |
 | 10 | [12 · RLM (fase 3)](12-rlm.md) | El texto como variable de un REPL: el bucle, cuando compensa y cuando no, y la seguridad de ejecutar codigo del modelo |
 | 11 | [13 · Demo 2: corpus realista](13-demo2.md) | El segundo corpus (37 documentos largos, con ruido, redundancia y contradicciones), de donde sale y que se nota distinto |
+| 12 | [14 · HNSW](14-hnsw.md) | Fuerza bruta frente a un indice HNSW real: que es, por que no hace falta en esta demo y cuando si |
 | - | [09 · Glosario](09-glosario.md) | Cualquier termino que no conozcas |
 | - | [10 · Python para devs de JS](10-python-para-devs-js.md) | Tabla JS <-> Python de lo que usa el repo (leela antes de abrir el codigo) |
 

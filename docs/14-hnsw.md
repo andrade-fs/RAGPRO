@@ -1,0 +1,48 @@
+# 14 · HNSW: fuerza bruta frente a un indice aproximado
+
+> Antes de leer: [02](02-embeddings.md) y [06](06-el-sqlite-por-dentro.md). Esta guia explica `fase2/buscar_vector_hnsw.py`, la unica parte del repo con una dependencia extra (`vectorlite-py` + `apsw`), y por que a N <= 5000 **no hace falta**.
+
+## Que es HNSW
+**Fuerza bruta** (lo que hace `sqlite-vec`): compara la pregunta con *todos* los vectores y se queda con los k mas cercanos. Siempre acierta, pero el coste crece lineal con N.
+
+**HNSW** (Hierarchical Navigable Small World) construye un **grafo por capas**: la capa de arriba tiene pocos nodos y saltos largos; cada capa de abajo tiene mas nodos y saltos mas cortos; la de abajo del todo los tiene todos. Buscar es **bajar**: empiezas arriba, saltas al vecino mas cercano a la pregunta, y al no poder mejorar bajas una capa y sigues, hasta la ultima. Solo visitas una fraccion de los vectores (coste casi logaritmico), pero es **aproximado**: puedes quedarte en un minimo local y perder algun vecino real.
+
+## Que medimos (mismos vectores bge-m3, 1024 dim, mismas 6 preguntas)
+Solo el paso de busqueda (la pregunta ya vectorizada), mediana de 20 repeticiones, media de las 6 preguntas; `python comparar.py hnsw`. Parametros: M = 16, ef_construction = 200, ef_search = 50.
+
+| N | vectores | fuerza bruta | HNSW | top-k igual | acierto bruta / HNSW |
+|---|---|---|---|---|---|
+| 24 | 37 | 0,44 ms | 0,010 ms | 6/6 | 6/6 / 6/6 |
+| 500 | 518 | 0,48 ms | 0,031 ms | 6/6 | 5/6 / 5/6 |
+| 5000 | 5.064 | 2,80 ms | 0,070 ms | 4/6 | 4/6 / 2/6 |
+
+(Medido en un MacBook Apple Silicon; los numeros cambian con la maquina, la proporcion no tanto.)
+
+## Por que NO hace falta en esta demo
+HNSW es 15-40 veces mas rapido, pero la diferencia absoluta a N = 5000 es **~2,7 ms**. Una pregunta entera tarda segundos, casi todo en la llamada al LLM y en vectorizar la pregunta en Ollama. Ganar 2,7 ms en un flujo de segundos no se nota, y a cambio HNSW trae: una dependencia mas, un indice extra en disco que hay que reconstruir al reindexar, y **perder vecinos** (arriba, a N = 5000 con ef_search = 50 se pierde el mejor resultado en 2 de 6 preguntas).
+
+## Cuando SI compensa
+Con **millones de vectores** la fuerza bruta se cuenta en cientos de ms o segundos por pregunta (y en memoria: 1M x 1024 x 4 bytes = 4 GB). Ahi HNSW mantiene la busqueda en ms y vale la pena el pequeno error. Regla practica: decenas de miles, empieza a plantearse; cientos de miles o mas, casi seguro; hasta unos pocos miles, fuerza bruta.
+
+## Los parametros que tocamos
+| Parametro | Valor | Que cambia |
+|---|---|---|
+| `M` | 16 | Vecinos por nodo del grafo: mas M = mas precision y mas memoria/disco. |
+| `ef_construction` | 200 | Cuantos candidatos explora al **insertar** cada vector: mas = grafo mejor, construccion mas lenta. |
+| `ef_search` | 50 | Cuantos candidatos explora al **buscar**: mas = mas acierto, mas lento. Es el mando que se puede cambiar sin reconstruir. |
+
+Efecto real de `ef_search` aqui (6 preguntas, k = 4; "igual" = top-k identico a fuerza bruta):
+
+| ef_search | N = 500: igual / ms | N = 5000: igual / ms |
+|---|---|---|
+| 10 | 3/6 / 0,017 | 2/6 / 0,029 |
+| 50 | 6/6 / 0,041 | 4/6 / 0,059 |
+| 200 | 6/6 / 0,060 | 6/6 / 0,147 |
+| 500 | 6/6 / 0,063 | 6/6 / 0,252 |
+
+Con ef_search = 200 recupera todo a N = 5000 y sigue ~17 veces mas rapido que la fuerza bruta: el acierto se compra con ms.
+
+## Donde esta en el codigo
+- `fase2/buscar_vector_hnsw.py`: construye `index/ragpro_N.hnsw` leyendo los vectores que ya estan en `vec_chunks` (no se toca esa tabla ni el flujo de fuerza bruta) y lo reconstruye si el `.sqlite` es mas nuevo.
+- Frontal: la columna de vectores muestra "Fuerza bruta vs HNSW" con los ms de cada una y si el top-k coincide.
+- `python comparar.py hnsw`: la tabla de arriba, sin llamar al LLM.
