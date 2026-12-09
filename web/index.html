@@ -88,7 +88,7 @@
   /* Las 5 columnas: rejilla que se adapta; en pantallas estrechas hay scroll horizontal */
   #columnas { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-top: var(--e3); align-items: start; }
   @media (max-width: 1500px) { #columnas { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(300px, 80%); overflow-x: auto; padding-bottom: 8px; } }
-  @media (min-width: 700px) and (max-width: 1500px) { #columnas { grid-auto-columns: 340px; } }
+  @media (min-width: 700px) and (max-width: 1500px) { #columnas { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); grid-auto-flow: row; grid-auto-columns: auto; overflow: visible; padding-bottom: 0; } }  /* tablet/portatil: las columnas bajan de fila en vez de cortarse con scroll */
   .col { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--r-card); padding: var(--e2); box-shadow: var(--sombra); min-width: 0; }
   .col h3 { margin: 0; font-size: 15px; }
   .col .que { margin: 4px 0 var(--e1); min-height: 5.4em; }
