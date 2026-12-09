@@ -71,12 +71,12 @@ def abrir(ruta_sqlite):
     return abrir_hnsw(ruta_sqlite, dimension, total), segundos
 
 
-def buscar(hnsw, vector, aj=comun.AJUSTES, limite=None):
+def buscar(hnsw, vector, aj=comun.AJUSTES, limite=None, ef_search=EF_SEARCH):
     # Igual que buscar_vector.buscar, pero recibe el vector ya calculado (asi se mide solo la busqueda)
     if limite is None:
         limite = aj["top_k"]
     filas = hnsw.execute("SELECT rowid, distance FROM hnsw_chunks WHERE knn_search(embedding, knn_param(?, ?, ?)) ORDER BY distance",
-                         (vector_a_bytes(vector), limite, max(EF_SEARCH, limite))).fetchall()
+                         (vector_a_bytes(vector), limite, max(ef_search, limite))).fetchall()
     # distancia coseno = 1 - similitud
     return [rowid for rowid, distancia in filas if aj["umbral"] == 0 or 1 - distancia >= aj["umbral"]]
 
@@ -100,21 +100,22 @@ def mediana_ms(funcion):
     return ids, sorted(tiempos[1:])[REPETICIONES // 2]
 
 
-def comparar(ruta_sqlite, pregunta, aj=comun.AJUSTES):
-    # Misma pregunta, mismo vector, las dos busquedas: ids, ms de cada una y si el top-k coincide
+def comparar(ruta_sqlite, pregunta, aj=comun.AJUSTES, ef_search=EF_SEARCH):
+    # Misma pregunta, mismo vector, las dos busquedas: ids, ms de cada una y si el top-k coincide.
+    # ef_search se puede cambiar en cada llamada (no hace falta reconstruir el indice)
     vector = comun.vectorizar(pregunta, aj)
     hnsw, construccion = abrir(ruta_sqlite)
     db = abrir_db(ruta_sqlite)
     try:
         bruta, ms_bruta = mediana_ms(lambda: buscar_fuerza_bruta(db, vector, aj))
-        aprox, ms_hnsw = mediana_ms(lambda: buscar(hnsw, vector, aj))
+        aprox, ms_hnsw = mediana_ms(lambda: buscar(hnsw, vector, aj, None, ef_search))
         total, = db.execute("SELECT count(*) FROM vec_chunks").fetchone()
     finally:
         db.close()
         hnsw.close()
     return {"fuerza_bruta": {"ids": bruta, "ms": ms_bruta}, "hnsw": {"ids": aprox, "ms": ms_hnsw},
             "coincide": bruta == aprox, "mismo_conjunto": set(bruta) == set(aprox),
-            "vectores": total, "construccion_s": round(construccion, 2)}
+            "vectores": total, "ef_search": ef_search, "construccion_s": round(construccion, 2)}
 
 
 if __name__ == "__main__":

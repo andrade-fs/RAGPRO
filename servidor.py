@@ -142,7 +142,10 @@ def vector_hnsw(datos):
     fuente, n = datos["fuente"], int(datos["n"])
     if not os.path.exists(ruta_indice(fuente, n)):
         return {"error": "sin_indice"}
-    r = buscar_vector_hnsw.comparar(ruta_indice(fuente, n), datos["pregunta"], leer_ajustes())
+    ef = int(datos.get("ef_search", buscar_vector_hnsw.EF_SEARCH))  # viaja en la peticion; no se guarda en ajustes.json
+    if not 1 <= ef <= 2000:
+        raise ValueError("ef_search debe estar entre 1 y 2000")
+    r = buscar_vector_hnsw.comparar(ruta_indice(fuente, n), datos["pregunta"], leer_ajustes(), ef)
     db = abrir_db(ruta_indice(fuente, n))
     try:
         for clave in ["fuerza_bruta", "hnsw"]:  # rowid de fragmento -> id de documento, para mostrarlo

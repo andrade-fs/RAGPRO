@@ -194,6 +194,9 @@
   .hnsw .dos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 6px 0; }
   .hnsw .tile b { font-size: clamp(14px, 1.2vw, 18px); }
   .hnsw .ids { font-size: 11px; color: var(--suave); overflow-wrap: anywhere; margin-top: 2px; }
+  .hnsw .control { display: flex; align-items: center; gap: 6px; font-size: 12px; margin-top: 6px; }
+  .hnsw .control input[type=range] { flex: 1; min-width: 0; }
+  .hnsw .control input[type=number] { width: 64px; padding: 2px 4px; background: var(--tarjeta); color: var(--texto); border: 1px solid var(--borde); border-radius: 6px; }
   .hnsw .veredicto { font-size: 13px; font-weight: 600; }
   .hnsw .veredicto.igual { color: var(--bien); } .hnsw .veredicto.dif { color: var(--mal); }
   .caja-nota { background: var(--aviso-fondo); color: var(--aviso); border-radius: 8px; padding: 6px 10px; font-size: 13px; margin: 8px 0; }
@@ -567,25 +570,36 @@ function lanzar(e, c, texto, foto, esta) {
 function pintarHnsw(c, texto, esta) {
   var caja = document.createElement("div");
   caja.className = "hnsw";
-  caja.innerHTML = '<div class="seccion" style="margin-top:0">Fuerza bruta vs HNSW</div><div class="suave">calculando...</div>';
+  // ef_search: 50 al cargar (para que se vea el fallo); al subirlo se relanza solo la busqueda HNSW con ese valor
+  caja.innerHTML = '<div class="seccion" style="margin-top:0">Fuerza bruta vs HNSW · solo la busqueda</div><div class="resultado suave">calculando...</div>' +
+    '<label class="control">ef_search <input type="range" class="ef-rango" min="10" max="500" step="10" value="50">' +
+    '<input type="number" class="ef-num" min="1" max="2000" value="50"></label>';
   c.cuerpo.insertBefore(caja, c.cuerpo.firstChild);
-  api("/api/vector_hnsw", Object.assign({ pregunta: texto }, corpus()))
-    .catch(function (err) { return { error: err.message }; })
-    .then(function (r) {
-      if (esta !== corrida) return;
-      if (r.error) { caja.innerHTML = '<div class="estado error"><b>HNSW</b><br>' + esc(r.error) + "</div>"; return; }
-      var rapida = r.hnsw.ms < r.fuerza_bruta.ms ? "hnsw" : "fuerza_bruta";
-      function lado(clave, nombre) {
-        return '<div class="tile' + (rapida === clave ? " mejor" : "") + '"><b>' + r[clave].ms.toFixed(3) + " ms</b><span>" + nombre + "</span>" +
-          '<div class="ids">' + r[clave].docs.map(esc).join(", ") + "</div></div>";
-      }
-      var veredicto = r.coincide ? '<span class="veredicto igual">Mismo top-k</span>' :
-        '<span class="veredicto dif">El top-k DIFIERE' + (r.mismo_conjunto ? " (mismos ids, otro orden)" : "") + " · HNSW es aproximado</span>";
-      caja.innerHTML = '<div class="seccion" style="margin-top:0">Fuerza bruta vs HNSW · solo la busqueda</div><div class="dos">' +
-        lado("fuerza_bruta", "Fuerza bruta (sqlite-vec)") + lado("hnsw", "HNSW (vectorlite)") + "</div>" + veredicto +
-        '<div class="suave" style="font-size:12px">' + fmtMiles(r.vectores) + " vectores · mediana de 20 busquedas" +
-        (r.construccion_s ? " · indice HNSW construido ahora en " + r.construccion_s + " s" : "") + "</div>";
-    });
+  var rango = caja.querySelector(".ef-rango"), num = caja.querySelector(".ef-num"), cuerpo = caja.querySelector(".resultado");
+  var pedido = 0;
+  function lanzarHnsw() {
+    var ef = Math.max(1, Math.min(2000, parseInt(num.value, 10) || 50)), este = ++pedido;
+    api("/api/vector_hnsw", Object.assign({ pregunta: texto, ef_search: ef }, corpus()))
+      .catch(function (err) { return { error: err.message }; })
+      .then(function (r) {
+        if (esta !== corrida || este !== pedido) return;   // otra pregunta, u otro valor de ef_search mas reciente
+        if (r.error) { cuerpo.innerHTML = '<div class="estado error"><b>HNSW</b><br>' + esc(r.error) + "</div>"; return; }
+        var rapida = r.hnsw.ms < r.fuerza_bruta.ms ? "hnsw" : "fuerza_bruta";
+        function lado(clave, nombre) {
+          return '<div class="tile' + (rapida === clave ? " mejor" : "") + '"><b>' + r[clave].ms.toFixed(3) + " ms</b><span>" + nombre + "</span>" +
+            '<div class="ids">' + r[clave].docs.map(esc).join(", ") + "</div></div>";
+        }
+        var veredicto = r.coincide ? '<span class="veredicto igual">Mismo top-k</span>' :
+          '<span class="veredicto dif">El top-k DIFIERE' + (r.mismo_conjunto ? " (mismos ids, otro orden)" : "") + " · HNSW es aproximado</span>";
+        cuerpo.innerHTML = '<div class="dos">' + lado("fuerza_bruta", "Fuerza bruta (sqlite-vec)") + lado("hnsw", "HNSW (ef_search " + r.ef_search + ")") + "</div>" + veredicto +
+          '<div class="suave" style="font-size:12px">' + fmtMiles(r.vectores) + " vectores · mediana de 20 busquedas" +
+          (r.construccion_s ? " · indice HNSW construido ahora en " + r.construccion_s + " s" : "") + "</div>";
+      });
+  }
+  rango.oninput = function () { num.value = rango.value; };
+  rango.onchange = lanzarHnsw;
+  num.onchange = function () { rango.value = num.value; lanzarHnsw(); };
+  lanzarHnsw();
 }
 
 function preguntar(texto) {

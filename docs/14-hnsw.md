@@ -42,6 +42,9 @@ Efecto real de `ef_search` aqui (6 preguntas, k = 4; "igual" = top-k identico a 
 
 Con ef_search = 200 recupera todo a N = 5000 y sigue ~17 veces mas rapido que la fuerza bruta: el acierto se compra con ms.
 
+## El control de ef_search en el frontal
+El panel "Fuerza bruta vs HNSW" lleva un slider (y una casilla numerica) de `ef_search`. Arranca en **50**, para que al cargar se vea el fallo a N = 5000. Al subirlo (por ejemplo a 200) se relanza **solo la busqueda** con ese valor: cambian los ms de HNSW y el veredicto pasa de "El top-k DIFIERE" a "Mismo top-k". El valor viaja en la peticion a `/api/vector_hnsw` (`ef_search`, entre 1 y 2000); no se guarda en `ajustes.json` y no reconstruye el indice, porque `ef_search` solo afecta a la busqueda. Prueba con N = 5000 y la pregunta de "nalgas": con 50 se pierde `e09` (el top-1 real); con 200 vuelve.
+
 ## Donde esta en el codigo
 - `fase2/buscar_vector_hnsw.py`: construye `index/ragpro_N.hnsw` leyendo los vectores que ya estan en `vec_chunks` (no se toca esa tabla ni el flujo de fuerza bruta) y lo reconstruye si el `.sqlite` es mas nuevo.
 - Frontal: la columna de vectores muestra "Fuerza bruta vs HNSW" con los ms de cada una y si el top-k coincide.
