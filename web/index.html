@@ -197,6 +197,29 @@
   .hnsw .control { display: flex; align-items: center; gap: 6px; font-size: 12px; margin-top: 6px; }
   .hnsw .control input[type=range] { flex: 1; min-width: 0; }
   .hnsw .control input[type=number] { width: 64px; padding: 2px 4px; background: var(--tarjeta); color: var(--texto); border: 1px solid var(--borde); border-radius: 6px; }
+  /* Simulacion HNSW (pantalla completa, aparte de la vista de flujo) */
+  #hnswSim { position: fixed; inset: 0; background: var(--fondo); z-index: 21; display: flex; flex-direction: column; }
+  #hnswSim[hidden] { display: none; }
+  .sim-aviso { background: var(--aviso-fondo); color: var(--aviso); border: 2px dashed var(--aviso); border-radius: 8px; padding: 4px 10px; font-weight: 700; font-size: 13px; }
+  .sim-params { display: flex; gap: 14px; flex-wrap: wrap; padding: 8px 16px; border-bottom: 1px solid var(--borde); background: var(--tarjeta); font-size: 13px; }
+  .sim-params label { display: flex; align-items: center; gap: 6px; }
+  .sim-params input[type=number] { width: 60px; padding: 2px 4px; background: var(--tarjeta); color: var(--texto); border: 1px solid var(--borde); border-radius: 6px; }
+  #simGrafo svg { width: 100%; min-width: 700px; height: auto; display: block; max-width: 1000px; margin: 0 auto; }
+  .sim-capa-fondo { fill: var(--tarjeta); stroke: var(--borde); }
+  .sim-arista { stroke: var(--borde); stroke-width: 1; fill: none; opacity: .7; }
+  .sim-camino { stroke: var(--primario); stroke-width: 3; fill: none; }
+  .sim-bajar { stroke: var(--primario); stroke-width: 2; stroke-dasharray: 4 3; }
+  .sim-nodo { fill: var(--tarjeta); stroke: var(--suave); stroke-width: 1.5; }
+  .sim-nodo.visto { fill: var(--vec-fondo); stroke: var(--primario); }
+  .sim-nodo.aterriza { fill: var(--primario); stroke: var(--primario); }
+  .sim-nodo.topk { fill: var(--bien); stroke: var(--bien); }
+  .sim-anillo { fill: none; stroke: var(--mal); stroke-width: 2.5; stroke-dasharray: 3 2; }
+  #simGrafo text { fill: var(--texto); font-size: 11px; }
+  #simGrafo .sim-etiqueta { font-weight: 700; cursor: pointer; }
+  .sim-tabla { width: 100%; border-collapse: collapse; font-size: 13px; margin: 6px 0; }
+  .sim-tabla td, .sim-tabla th { border: 1px solid var(--borde); padding: 3px 6px; text-align: left; }
+  .sim-real { border-left: 4px solid var(--bien); padding-left: 8px; margin: 8px 0; }
+  .sim-sim { border-left: 4px dashed var(--aviso); padding-left: 8px; margin: 8px 0; }
   .hnsw .veredicto { font-size: 13px; font-weight: 600; }
   .hnsw .veredicto.igual { color: var(--bien); } .hnsw .veredicto.dif { color: var(--mal); }
   .caja-nota { background: var(--aviso-fondo); color: var(--aviso); border-radius: 8px; padding: 6px 10px; font-size: 13px; margin: 8px 0; }
@@ -313,6 +336,25 @@
   <div class="flujo-cuerpo">
     <div class="flujo-grafo" id="flujoGrafo"></div>
     <div class="flujo-panel" id="flujoPanel" aria-live="polite"></div>
+  </div>
+</section>
+
+<section id="hnswSim" role="dialog" aria-modal="true" aria-labelledby="simTitulo" hidden>
+  <div class="flujo-cab">
+    <button id="simVolver" type="button">← Volver</button>
+    <h2 id="simTitulo">Como navega HNSW</h2>
+    <span class="sim-aviso">SIMULACION DIDACTICA · no es el motor real (vectorlite no expone su camino)</span>
+    <button id="simCamino" type="button" class="principal">Resaltar camino completo</button>
+  </div>
+  <div class="sim-params" id="simParams">
+    <label>M <input type="range" id="simM" min="2" max="32" value="16"><input type="number" id="simMn" min="2" max="64" value="16"></label>
+    <label>ef_construction <input type="range" id="simEfc" min="1" max="400" value="200"><input type="number" id="simEfcn" min="1" max="500" value="200"></label>
+    <label>ef_search <input type="range" id="simEfs" min="1" max="200" value="50"><input type="number" id="simEfsn" min="1" max="500" value="50"></label>
+    <span class="suave" id="simPregunta"></span>
+  </div>
+  <div class="flujo-cuerpo">
+    <div class="flujo-grafo" id="simGrafo"></div>
+    <div class="flujo-panel" id="simPanel" aria-live="polite"></div>
   </div>
 </section>
 
@@ -573,7 +615,8 @@ function pintarHnsw(c, texto, esta) {
   // ef_search: 50 al cargar (para que se vea el fallo); al subirlo se relanza solo la busqueda HNSW con ese valor
   caja.innerHTML = '<div class="seccion" style="margin-top:0">Fuerza bruta vs HNSW · solo la busqueda</div><div class="resultado suave">calculando...</div>' +
     '<label class="control">ef_search <input type="range" class="ef-rango" min="10" max="500" step="10" value="50">' +
-    '<input type="number" class="ef-num" min="1" max="2000" value="50"></label>';
+    '<input type="number" class="ef-num" min="1" max="2000" value="50"></label>' +
+    '<button type="button" class="ver-sim" style="margin-top:6px;width:100%;font-size:12px">Ver como navega HNSW (simulacion didactica)</button>';
   c.cuerpo.insertBefore(caja, c.cuerpo.firstChild);
   var rango = caja.querySelector(".ef-rango"), num = caja.querySelector(".ef-num"), cuerpo = caja.querySelector(".resultado");
   var pedido = 0;
@@ -596,11 +639,122 @@ function pintarHnsw(c, texto, esta) {
           (r.construccion_s ? " · indice HNSW construido ahora en " + r.construccion_s + " s" : "") + "</div>";
       });
   }
+  caja.querySelector(".ver-sim").onclick = function () { abrirSimulacion(texto); };
   rango.oninput = function () { num.value = rango.value; };
   rango.onchange = lanzarHnsw;
   num.onchange = function () { rango.value = num.value; lanzarHnsw(); };
   lanzarHnsw();
 }
+
+// ---------- Simulacion didactica de HNSW ----------
+// Dibuja las capas y el camino de UNA consulta. Los datos vienen de fase2/simulacion_hnsw.py (algoritmo escrito a mano):
+// NO son el recorrido real de vectorlite, que no lo expone. Lo unico real de esta pantalla es el recuadro "Motor real".
+var sim = { r: null, pregunta: "", capaSel: null, pedido: 0 };
+var NOMBRE_CAPA = function (capa, total) { return capa === 0 ? "callejon (todos los nodos)" : capa === total - 1 ? "autopista" : "calle"; };
+
+function abrirSimulacion(texto) {
+  sim.pregunta = texto; sim.capaSel = null;
+  $("simPregunta").textContent = "Pregunta: «" + texto + "» · corpus Demo N=24 (37 fragmentos)";
+  $("hnswSim").hidden = false;
+  lanzarSimulacion();
+}
+function lanzarSimulacion() {
+  var este = ++sim.pedido;
+  $("simPanel").innerHTML = '<div class="suave">simulando...</div>';
+  api("/api/hnsw_simulacion", { pregunta: sim.pregunta, M: +$("simMn").value, ef_construction: +$("simEfcn").value, ef_search: +$("simEfsn").value })
+    .catch(function (err) { return { error: err.message }; })
+    .then(function (r) {
+      if (este !== sim.pedido) return;
+      if (r.error) { $("simGrafo").innerHTML = ""; $("simPanel").innerHTML = '<div class="estado error"><b>Simulacion</b><br>' + esc(r.error) + "</div>"; return; }
+      sim.r = r;
+      pintarSimulacion();
+    });
+}
+function pintarSimulacion() {
+  var r = sim.r, total = r.capas_total, ancho = 960, alto = 120, margen = 150, y0 = 20;
+  var nodos = r.nodos, x = {};
+  nodos.forEach(function (n, i) { x[n.id] = margen + 20 + i * (ancho - margen - 40) / (nodos.length - 1); });
+  var yCapa = function (capa) { return y0 + (total - 1 - capa) * alto + 70; };
+  var enCamino = {};   // aristas recorridas "capa:a-b" y nodos visitados/aterrizaje por capa
+  var topk = {}; r.topk_sim.forEach(function (i) { topk[i] = 1; });
+  var svg = '<svg viewBox="0 0 ' + ancho + " " + (total * alto + 50) + '" role="img" aria-label="Capas de HNSW y camino de la consulta">';
+  r.capas.slice().reverse().forEach(function (c) {   // de la capa 0 a la mas alta, solo para dibujar
+    var y = yCapa(c.capa), sel = sim.capaSel === null || sim.capaSel === c.capa;
+    svg += '<rect class="sim-capa-fondo" x="4" y="' + (y - 50) + '" width="' + (ancho - 8) + '" height="' + (alto - 8) + '" rx="8" opacity="' + (sel ? 1 : .45) + '"/>';
+    svg += '<text class="sim-etiqueta" data-capa="' + c.capa + '" x="14" y="' + (y - 28) + '">Capa ' + c.capa + "</text>";
+    svg += '<text x="14" y="' + (y - 14) + '" style="font-size:10px">' + NOMBRE_CAPA(c.capa, total) + "</text>";
+    var enCapa = nodos.filter(function (n) { return n.nivel >= c.capa; });
+    svg += '<text x="14" y="' + (y + 40) + '" style="font-size:10px">' + enCapa.length + " nodos</text>";
+    var aristas = r.aristas.filter(function (a) { return a.capa === c.capa; });
+    if (aristas.length <= 70) aristas.forEach(function (a) {
+      svg += '<path class="sim-arista" d="M' + x[a.a] + " " + y + " Q" + (x[a.a] + x[a.b]) / 2 + " " + (y - Math.min(40, Math.abs(x[a.a] - x[a.b]) / 4)) + " " + x[a.b] + " " + y + '"/>';
+    });
+    // el camino de esta capa: de cada nodo explorado a sus vecinos nuevos (en la capa 0, todos los nodos explorados)
+    c.pasos.forEach(function (p) {
+      p.vecinos.forEach(function (v) {
+        svg += '<path class="sim-camino" opacity="' + (sel ? 1 : .2) + '" d="M' + x[p.actual] + " " + y + " Q" + (x[p.actual] + x[v.id]) / 2 + " " + (y - Math.min(40, Math.abs(x[p.actual] - x[v.id]) / 4)) + " " + x[v.id] + " " + y + '"/>';
+      });
+    });
+    var vistos = {}; c.visitados.forEach(function (i) { vistos[i] = 1; });
+    enCapa.forEach(function (n) {
+      var clases = "sim-nodo" + (vistos[n.id] ? " visto" : "") + (c.capa === 0 && topk[n.id] ? " topk" : "") + (n.id === c.aterriza && c.capa > 0 ? " aterriza" : "");
+      svg += '<circle class="' + clases + '" cx="' + x[n.id] + '" cy="' + y + '" r="' + (n.id === c.aterriza ? 8 : 5.5) + '"><title>' + n.id + " · " + n.doc + "</title></circle>";
+      if (n.id === c.aterriza || (c.capa === 0 && topk[n.id])) svg += '<text x="' + x[n.id] + '" y="' + (y + 22) + '" text-anchor="middle">' + n.id + "</text>";
+    });
+    if (c.capa === 0) r.topk_exacto.forEach(function (i) { svg += '<circle class="sim-anillo" cx="' + x[i] + '" cy="' + y + '" r="10"/>'; });
+  });
+  // al bajar de capa, se entra en el mismo nodo de la capa de abajo
+  r.capas.forEach(function (c, i) {
+    if (i === r.capas.length - 1) return;
+    svg += '<line class="sim-bajar" x1="' + x[c.aterriza] + '" y1="' + (yCapa(c.capa) + 8) + '" x2="' + x[c.aterriza] + '" y2="' + (yCapa(c.capa - 1) - 8) + '"/>';
+  });
+  svg += "</svg>";
+  svg += '<div class="suave" style="font-size:12px;padding:4px 12px">Azul claro = nodo visitado · azul macizo = donde aterriza la busqueda en esa capa · verde = top-k de la simulacion · anillo rojo discontinuo = top-k exacto (fuerza bruta). Pulsa «Capa N» para ver sus saltos.</div>';
+  $("simGrafo").innerHTML = svg;
+  pintarPanelSim();
+}
+function pintarPanelSim() {
+  var r = sim.r, p = r.parametros, html = "";
+  var coincide = function (b) { return b ? '<b style="color:var(--bien)">coincide con el exacto</b>' : '<b style="color:var(--mal)">DIFIERE del exacto</b>'; };
+  html += '<div class="sim-sim"><b>Simulacion (didactica)</b> · M=' + p.M + ", ef_construction=" + p.ef_construction + ", ef_search=" + p.ef_search +
+    "<br>" + r.capas_total + " capas · calculo <b>" + r.distancias + "</b> distancias (fuerza bruta: " + r.total + ")<br>top-k: " + r.topk_sim.join(", ") + " → " + coincide(r.coincide) +
+    "</div>";
+  html += '<div class="sim-real"><b>Motor real (vectorlite)</b> · misma pregunta, mismos vectores<br>HNSW real: <b>' + r.real.ms.toFixed(3) + " ms</b> (fuerza bruta " + r.real.ms_bruta.toFixed(3) + " ms) · top-k " +
+    r.real.topk.join(", ") + " → " + coincide(r.real.coincide) + '<br><span class="suave">El motor real usa M=' + r.real.M + " y ef_construction=" + r.real.ef_construction + " fijos (el indice ya esta construido); de los tres parametros solo ef_search cambia aqui el resultado real.</span></div>";
+  if (r.total <= 40) html += '<div class="caja-nota">Con solo ' + r.total + " vectores HNSW no ahorra casi nada (ve las distancias calculadas): su ventaja aparece con miles o millones. Baja M a 2-4 para ver mas capas, y ef_search a 1-4 para provocar un fallo.</div>";
+  var sel = sim.capaSel === null ? r.capas : r.capas.filter(function (c) { return c.capa === sim.capaSel; });
+  html += '<div class="seccion">' + (sim.capaSel === null ? "Camino completo, capa por capa" : "Capa " + sim.capaSel) + "</div>";
+  sel.forEach(function (c) {
+    html += "<p><b>Capa " + c.capa + " · " + NOMBRE_CAPA(c.capa, r.capas_total) + "</b><br>Entra en el nodo " + c.entrada + ".</p>";
+    var pasos = c.pasos.filter(function (q) { return q.vecinos.length > 0; });
+    if (c.capa > 0) {
+      pasos.forEach(function (q) {
+        var mejor = q.vecinos.slice().sort(function (a, b) { return a.dist - b.dist; })[0];
+        html += '<div class="suave" style="font-size:13px">Desde ' + q.actual + " mira " + q.vecinos.length + " vecinos; el mas cercano a la pregunta es " + mejor.id + " (distancia " + mejor.dist + ").</div>";
+      });
+      html += "<div>Aterriza en <b>" + c.aterriza + "</b> (distancia " + c.dist + "): ningun vecino suyo en esta capa esta mas cerca. Baja a la capa " + (c.capa - 1) + " por ese nodo.</div>";
+    } else {
+      html += '<div class="suave" style="font-size:13px">Explora ' + pasos.length + " nodos con candidatos nuevos (hasta ef_search=" + Math.max(p.ef_search, r.topk_sim.length) + " resultados) y visita " + c.visitados.length + " nodos en total.</div>";
+      html += '<table class="sim-tabla"><tr><th>#</th><th>nodo</th><th>fragmento</th></tr>' + c.resultados.map(function (i, k) {
+        var n = r.nodos.filter(function (z) { return z.id === i; })[0]; return "<tr><td>" + (k + 1) + "</td><td>" + i + "</td><td>" + esc(n.doc) + "</td></tr>"; }).join("") + "</table>";
+    }
+  });
+  $("simPanel").innerHTML = html;
+}
+$("simGrafo").onclick = function (e) {
+  var capa = e.target.dataset ? e.target.dataset.capa : undefined;
+  if (capa === undefined) return;
+  sim.capaSel = sim.capaSel === +capa ? null : +capa;
+  pintarSimulacion();
+};
+$("simCamino").onclick = function () { sim.capaSel = null; pintarSimulacion(); };
+$("simVolver").onclick = function () { $("hnswSim").hidden = true; };
+document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("hnswSim").hidden) $("hnswSim").hidden = true; });
+[["simM", "simMn"], ["simEfc", "simEfcn"], ["simEfs", "simEfsn"]].forEach(function (par) {
+  $(par[0]).oninput = function () { $(par[1]).value = $(par[0]).value; };
+  $(par[0]).onchange = lanzarSimulacion;
+  $(par[1]).onchange = function () { $(par[0]).value = $(par[1]).value; lanzarSimulacion(); };
+});
 
 function preguntar(texto) {
   if (texto.trim() === "") return;

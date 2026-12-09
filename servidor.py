@@ -18,7 +18,7 @@ from urllib.parse import parse_qs, urlparse
 
 import comun
 from fase1 import a_todo_en_el_prompt, b_indice_local
-from fase2 import buscar_hibrido, buscar_lexico, buscar_vector, buscar_vector_hnsw
+from fase2 import buscar_hibrido, buscar_lexico, buscar_vector, buscar_vector_hnsw, simulacion_hnsw
 from fase2.indexar import abrir_db, indexar, trocear
 from fase3 import rlm
 
@@ -155,6 +155,17 @@ def vector_hnsw(datos):
     return r
 
 
+def hnsw_simulacion(datos):
+    # La SIMULACION didactica (fase2/simulacion_hnsw.py): siempre sobre el corpus Demo N=24, para que sea instantanea
+    ruta = ruta_indice("demo", 24)
+    if not os.path.exists(ruta):
+        return {"error": "Falta el indice del corpus Demo N=24: indexalo para ver la simulacion."}
+    M, efc, efs = int(datos["M"]), int(datos["ef_construction"]), int(datos["ef_search"])
+    if not (2 <= M <= 64 and 1 <= efc <= 500 and 1 <= efs <= 500):
+        raise ValueError("M entre 2 y 64; ef_construction y ef_search entre 1 y 500")
+    return simulacion_hnsw.simular(ruta, datos["pregunta"], M, efc, efs, leer_ajustes())
+
+
 def preguntar_rlm(datos):
     # Fase 3 (RLM): ruta aparte porque es lenta (varias llamadas encadenadas al LLM) y la pantalla la lanza solo si se pide
     corpus = corpus_de(datos["fuente"], int(datos["n"]))
@@ -198,7 +209,7 @@ def indexar_ahora(datos):
     return {"ok": True}
 
 
-RUTAS_POST = {"/api/preguntar": preguntar, "/api/rlm": preguntar_rlm, "/api/vector_hnsw": vector_hnsw, "/api/ajustes": guardar_ajustes, "/api/subir": subir,
+RUTAS_POST = {"/api/preguntar": preguntar, "/api/rlm": preguntar_rlm, "/api/vector_hnsw": vector_hnsw, "/api/hnsw_simulacion": hnsw_simulacion, "/api/ajustes": guardar_ajustes, "/api/subir": subir,
               "/api/borrar": borrar, "/api/indexar": indexar_ahora}
 
 
