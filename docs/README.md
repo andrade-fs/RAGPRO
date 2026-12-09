@@ -2,6 +2,20 @@
 
 Guias cortas, con ejemplos reales de este mismo repo. Cada una dice al principio que debes haber leido antes. Si solo tienes 20 minutos: lee 01, haz el ejercicio 1 y lee 05.
 
+## Mapa de fases: que es cada una y por que existe
+Cada fase nace de que la anterior se rompe en algo concreto. Leelas como una historia, no como un catalogo:
+| Fase (carpeta) | La pregunta que responde | Por que hace falta la siguiente | Guia |
+|---|---|---|---|
+| **1A** `fase1/a_todo_en_el_prompt.py` | "Y si le paso todo y ya?" | Funciona con 24 documentos; con 500 el coste se multiplica por ~14 y con 5000 no cabe en la ventana del modelo | [01](01-que-es-rag.md) |
+| **1B** `fase1/b_indice_local.py` | "Y si solo le paso lo relevante, buscando por palabras?" | Entiende palabras exactas, no sinonimos ("nalgas" no encuentra "gluteo"); un dict en memoria tampoco persiste ni escala | [01](01-que-es-rag.md), [04](04-busqueda-lexica-bm25-fts5.md) |
+| **2** `fase2/` | "Y si busco por significado (vectores) y por palabras (FTS5), con el indice guardado en un solo `.sqlite`?" | Los vectores fallan con terminos raros ("serrato"), las palabras con sinonimos: por eso el **hibrido** (RRF) mezcla ambos. Con muchisimos vectores la fuerza bruta se hace lenta: [HNSW](14-hnsw.md) | [02](02-embeddings.md), [03](03-chunking.md), [05](05-hibrido-rrf-candidatos.md), [06](06-el-sqlite-por-dentro.md), [14](14-hnsw.md) |
+| **3** `fase3/rlm.py` (RLM) | "Y si no busco yo, sino que dejo al modelo explorar el texto con codigo?" | No necesita indice y escala a corpus enormes, pero es lento y caro: con corpus pequenos no compensa (los numeros, en el README) | [12](12-rlm.md) |
+| **4** `fase4/servidor_mcp.py` | "Y si el buscador es una herramienta que un agente decide usar (y puede pedir mas contexto)?" | Cambia quien lleva el volante: el modelo, no tu programa. Pero solo cubre documentos fijos | [15](15-mcp.md) |
+| **5 / demo 3** `fase5/cliente_mcp.py` | "Y si ademas necesito datos vivos de otro sistema?" | Lo contrario de la 4: RAGPRO conecta con un MCP externo y mezcla su contexto dinamico (`[mcp:tool]`) con el RAG fijo (`[id]`) | [16](16-demo3-mcp.md) |
+| **Guion / playbook** `web/index.html` (`#guion`) | "Como se lo cuento a alguien en 15 minutos?" | Recorre todo lo anterior en 8 pasos con tus datos reales y tus mediciones | [17](17-guion.md) |
+
+La numeracion de las carpetas (`fase1`...`fase5`) es historica; en la pantalla y en estas guias la fase 5 se llama "demo 3". Si solo quieres entender RAG, para en la fase 2; 3, 4 y 5 son extensiones.
+
 ## Orden recomendado
 | # | Guia | Responde a |
 |---|---|---|

@@ -86,14 +86,23 @@ sh scripts/check.sh
 ```
 Comandos con `.venv/bin/python` en vez de `python`: asi usas el Python del entorno sin "activarlo". Si prefieres activarlo (`source .venv/bin/activate`), despues basta con `python` y `pip`.
 **Siempre desde la raiz del repo**: `comun.py` busca `.env` y `data/` con rutas relativas.
+**Windows:** los comandos de arriba son para macOS/Linux. En Windows usa WSL, o cambia `.venv/bin/python` por `.venv\\Scripts\\python` y ejecuta a mano lo que hace `scripts/check.sh` (es un script `sh`).
 
-En la pantalla: escribe una pregunta o pulsa un ejemplo, y las 5 columnas se rellenan solas (ver [Frontal](#frontal)).
+**Variables de entorno opcionales** (ademas de las del `.env`; se pasan por delante del comando, p. ej. `RAGPRO_PUERTO=8766 .venv/bin/python servidor.py`):
+| Variable | Para que | Por defecto |
+|---|---|---|
+| `RAGPRO_PUERTO` | Puerto del servidor de la pantalla | `8765` |
+| `RAGPRO_HOST` | Interfaz en la que escucha. `0.0.0.0` = abrirlo desde el movil u otro equipo de tu red (ojo: sin autenticacion, solo en redes de confianza) | `127.0.0.1` (solo tu maquina) |
+| `RAGPRO_MCP_HOSTS` | Lista (separada por comas) de hosts a los que la demo 3 puede conectarse; defensa contra SSRF ([docs/16](docs/16-demo3-mcp.md)) | vacia = cualquier host `http(s)` |
+
+**Primera visita (5 minutos):** (1) escribe una pregunta o pulsa un ejemplo (*Sinonimo: "nalgas"*): las columnas se rellenan solas (ver [Frontal](#frontal)); (2) pulsa **Guion paso a paso** (arriba a la derecha) para el recorrido guiado de las fases, con el "por que" de cada una ([docs/17](docs/17-guion.md)); (3) para probar la demo 3 (MCP) levanta en otra terminal `.venv/bin/python scripts/mcp_pruebas.py` y pega `http://127.0.0.1:8001/mcp` en su panel ([docs/16](docs/16-demo3-mcp.md)).
+Las tablas *Compara* del guion salen de `runs/`, que se crea al ejecutar `comparar.py` (paso opcional, ~5 min y gasta tokens del LLM; ver mas abajo). Hasta entonces el guion funciona y avisa de que aun no hay medicion; la tabla de una corrida real esta en [Resultado esperado](#resultado-esperado-de-compararpy).
 Si algo falla, mira [Troubleshooting](#troubleshooting).
 
 ## Mapa del repo
 ```
 README.md                      esta puerta de entrada
-docs/                          15 guias cortas + ruta de aprendizaje y ejercicios (empieza por docs/README.md)
+docs/                          17 guias cortas + ruta de aprendizaje y ejercicios (empieza por docs/README.md)
 comun.py                       lo compartido: cargar corpus (+relleno sintetico), llamar al LLM, vectorizar, ajustes por defecto
 fase1/a_todo_en_el_prompt.py   1A: pegar TODO el corpus en el prompt (y detectar "no cabe")
 fase1/b_indice_local.py        1B: indice de palabras a mano (un dict palabra -> documentos)
@@ -103,14 +112,14 @@ fase2/buscar_vector_hnsw.py    la misma busqueda con indice HNSW (vectorlite): s
 fase2/buscar_lexico.py         busqueda por palabras (FTS5, BM25)
 fase2/buscar_hibrido.py        las dos fusionadas con RRF
 fase3/rlm.py                   fase 3 (RLM): el modelo explora el corpus con codigo en un REPL aislado (proceso hijo)
-fase5/cliente_mcp.py           fase 5 / demo 3: cliente MCP (conecta a un MCP externo, tools autorizadas, bucle con function-calling)
+fase5/cliente_mcp.py           fase 5 = "demo 3" en la pantalla: cliente MCP (conecta a un MCP externo, tools autorizadas, bucle con function-calling)
 scripts/mcp_pruebas.py         MCP de juguete por HTTP, sin auth, para probar la demo 3
 fase4/servidor_mcp.py          fase 4 (MCP): servidor MCP por stdio con 3 tools sobre el hibrido (listar_fuentes, buscar_documentos, ampliar_contexto)
 comparar.py                    las 5 fases con 6 preguntas fijas y N = 24, 500 y 5000: tabla final
 servidor.py                    backend de la pantalla (http.server de la libreria estandar, solo 127.0.0.1)
 web/index.html                 la pantalla entera: HTML + CSS + JS a mano, sin librerias
 scripts/check.sh               comprueba el entorno y dice que falta (sin imprimir secretos)
-scripts/smoke.py               20 pruebas offline (sin LLM ni Ollama; RLM con un LLM falso)
+scripts/smoke.py               25 pruebas offline (sin LLM ni Ollama; RLM con un LLM falso)
 data/actividades.json          los 24 documentos de ejemplo (ejercicios, rutinas, nutricion)
 data/demo2/                    corpus realista: 37 documentos largos escritos a mano (ver Demo 2 abajo)
 data/subidos/                  tus .txt/.md subidos desde la pantalla (se crea solo; en .gitignore)

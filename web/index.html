@@ -2030,7 +2030,7 @@ function gPintarCompara() {
     var comando = c.hnsw ? "comparar.py hnsw" : c.corpus === "demo2" ? "comparar.py demo2" : "comparar.py" + (c.enf === "fe" ? " rlm" : "");
     if (c.hnsw && c.corpus === "demo2") comando = "comparar.py hnsw demo2";
     hay = hay || !!cuerpo;
-    html += '<div class="seccion">' + esc(c.titulo) + "</div>" + (cuerpo || '<div class="estado vacio">Aun no hay medicion guardada. Ejecuta <code>.venv/bin/python ' + comando + "</code> y recarga.</div>");
+    html += '<div class="seccion">' + esc(c.titulo) + "</div>" + (cuerpo || '<div class="estado vacio">Aun no hay medicion guardada en esta maquina (las mediciones se generan en <code>runs/</code> y no se suben a git). Ejecuta <code>.venv/bin/python ' + comando + "</code> (gasta tokens del LLM) y recarga. Mientras tanto, la tabla de una corrida real esta en el README (\"Resultado esperado\").</div>");
   });
   el.innerHTML = html;
 }
