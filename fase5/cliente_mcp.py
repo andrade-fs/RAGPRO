@@ -72,6 +72,9 @@ def explicar_error(error):
         return "El MCP rechazo la conexion (%s): necesita token/credencial o no tienes permiso." % texto
     if isinstance(hoja, (asyncio.TimeoutError, TimeoutError)):
         return "El MCP no respondio a tiempo."
+    if "not found" in texto.lower() or "404" in texto:  # el servidor contesta pero no hay endpoint MCP en esa URL
+        return ("El servidor respondio 404: esa URL no es un endpoint MCP. Revisa el path completo; algunos MCP llevan un parametro "
+                "en la ruta (por ejemplo /mcp/<subdominio>, no /mcp). Detalle: " + texto[:120])
     if "error response" in texto:  # el SDK no dice el codigo HTTP en este caso (401/403 caen aqui)
         return "El MCP devolvio un error HTTP (si pide credenciales, rellena el campo Token). Detalle: " + texto[:200]
     return "No se pudo hablar con el MCP: " + texto[:300]

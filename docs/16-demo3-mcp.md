@@ -62,3 +62,4 @@ Sin LLM ni red: `.venv/bin/python scripts/smoke.py` incluye 3 pruebas de esta fa
 - Solo transporte Streamable HTTP (no stdio ni SSE antiguo). Solo *tools* (no resources ni prompts del MCP).
 - Un MCP que pide OAuth interactivo no se puede conectar sin un token ya emitido.
 - Las `annotations` (`readOnlyHint`) las declara el propio MCP: son una pista, no una garantia.
+- La URL tiene que ser el endpoint MCP **completo**. Si el MCP cuelga de una ruta con parametro (por ejemplo `/mcp/<subdominio>`), `/mcp` a secas da 404 ("Not Found") y el cliente lo explica asi en la web.
