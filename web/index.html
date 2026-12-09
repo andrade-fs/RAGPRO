@@ -190,6 +190,12 @@
   .panel-tabla tr.fuera { opacity: .5; }
   .panel-tabla tr.fuera td:first-child { text-decoration: line-through; }
   .motivo { font-size: 12px; color: var(--suave); }
+  .hnsw { border: 1px solid var(--borde); border-radius: 8px; padding: 8px; margin-bottom: 8px; }
+  .hnsw .dos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 6px 0; }
+  .hnsw .tile b { font-size: clamp(14px, 1.2vw, 18px); }
+  .hnsw .ids { font-size: 11px; color: var(--suave); overflow-wrap: anywhere; margin-top: 2px; }
+  .hnsw .veredicto { font-size: 13px; font-weight: 600; }
+  .hnsw .veredicto.igual { color: var(--bien); } .hnsw .veredicto.dif { color: var(--mal); }
   .caja-nota { background: var(--aviso-fondo); color: var(--aviso); border-radius: 8px; padding: 6px 10px; font-size: 13px; margin: 8px 0; }
   .pre { white-space: pre-wrap; background: var(--nada-fondo); border-radius: 8px; padding: 8px; font-size: 12px; max-height: 14em; overflow: auto; overflow-wrap: anywhere; }
   .aporte { display: flex; height: 22px; border-radius: 6px; overflow: hidden; margin: 6px 0; font-size: 11px; font-weight: 700; }
@@ -548,10 +554,37 @@ function lanzar(e, c, texto, foto, esta) {
     .then(function (r) {
       if (esta !== corrida) return;  // ya se hizo otra pregunta
       pintarResultado(c, r, Date.now() - inicio);
+      if (e.clave === "vector" && !r.error) pintarHnsw(c, texto, esta);
       c.ctx = Object.assign({ clave: e.clave, r: r, ms: Date.now() - inicio }, foto);
       c.boton.disabled = !!r.error;
       if (!$("flujo").hidden) pintarTabsFlujo();   // la vista de flujo esta abierta: activa su pestana
       marcarMejores();
+    });
+}
+
+// Columna de vectores: la misma busqueda con fuerza bruta (sqlite-vec) y con HNSW (vectorlite), lado a lado.
+// Mide solo el paso de busqueda (el servidor vectoriza la pregunta una vez y repite cada busqueda para dar la mediana)
+function pintarHnsw(c, texto, esta) {
+  var caja = document.createElement("div");
+  caja.className = "hnsw";
+  caja.innerHTML = '<div class="seccion" style="margin-top:0">Fuerza bruta vs HNSW</div><div class="suave">calculando...</div>';
+  c.cuerpo.insertBefore(caja, c.cuerpo.firstChild);
+  api("/api/vector_hnsw", Object.assign({ pregunta: texto }, corpus()))
+    .catch(function (err) { return { error: err.message }; })
+    .then(function (r) {
+      if (esta !== corrida) return;
+      if (r.error) { caja.innerHTML = '<div class="estado error"><b>HNSW</b><br>' + esc(r.error) + "</div>"; return; }
+      var rapida = r.hnsw.ms < r.fuerza_bruta.ms ? "hnsw" : "fuerza_bruta";
+      function lado(clave, nombre) {
+        return '<div class="tile' + (rapida === clave ? " mejor" : "") + '"><b>' + r[clave].ms.toFixed(3) + " ms</b><span>" + nombre + "</span>" +
+          '<div class="ids">' + r[clave].docs.map(esc).join(", ") + "</div></div>";
+      }
+      var veredicto = r.coincide ? '<span class="veredicto igual">Mismo top-k</span>' :
+        '<span class="veredicto dif">El top-k DIFIERE' + (r.mismo_conjunto ? " (mismos ids, otro orden)" : "") + " · HNSW es aproximado</span>";
+      caja.innerHTML = '<div class="seccion" style="margin-top:0">Fuerza bruta vs HNSW · solo la busqueda</div><div class="dos">' +
+        lado("fuerza_bruta", "Fuerza bruta (sqlite-vec)") + lado("hnsw", "HNSW (vectorlite)") + "</div>" + veredicto +
+        '<div class="suave" style="font-size:12px">' + fmtMiles(r.vectores) + " vectores · mediana de 20 busquedas" +
+        (r.construccion_s ? " · indice HNSW construido ahora en " + r.construccion_s + " s" : "") + "</div>";
     });
 }
 
