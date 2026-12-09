@@ -5,6 +5,7 @@ __pycache__/
 
 # Lo que se genera al correr: indices, estado, ajustes del panel y documentos subidos
 *.sqlite
+*.hnsw
 index/estado.json
 ajustes.json
 data/subidos/
