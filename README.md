@@ -44,8 +44,8 @@ Y como llega un documento al indice (una sola vez, antes de preguntar), en `fase
 ```
 data/actividades.json --> trocear() --> fragmentos de ~350 car. --> Ollama/bge-m3 --> vectores (1024 numeros)
  (o tus .txt/.md)                              |                                          |
-                                               +--> tabla chunks (texto) <-- mismo rowid --> vec_chunks (vectores)
-                                               +--> tabla fts_chunks (indice de palabras)   (mismo rowid tambien)
+                                               +--> tabla <clave>_chunks (texto) <-- mismo rowid --> <clave>_vec (vectores)
+                                               +--> tabla <clave>_fts (indice de palabras)   (mismo rowid tambien)
 ```
 
 ## Requisitos
@@ -91,7 +91,7 @@ docs/                          13 guias cortas + ruta de aprendizaje y ejercicio
 comun.py                       lo compartido: cargar corpus (+relleno sintetico), llamar al LLM, vectorizar, ajustes por defecto
 fase1/a_todo_en_el_prompt.py   1A: pegar TODO el corpus en el prompt (y detectar "no cabe")
 fase1/b_indice_local.py        1B: indice de palabras a mano (un dict palabra -> documentos)
-fase2/indexar.py               trocear + vectorizar + guardar todo en UN .sqlite (tres tablas)
+fase2/indexar.py               trocear + vectorizar + guardar todo en index/ragpro.sqlite (tres tablas por indice: <clave>_chunks, _vec, _fts)
 fase2/buscar_vector.py         busqueda por significado (sqlite-vec, fuerza bruta)
 fase2/buscar_vector_hnsw.py    la misma busqueda con indice HNSW (vectorlite): solo para compararlas, ver docs/14
 fase2/buscar_lexico.py         busqueda por palabras (FTS5, BM25)
@@ -101,11 +101,11 @@ comparar.py                    las 5 fases con 6 preguntas fijas y N = 24, 500 y
 servidor.py                    backend de la pantalla (http.server de la libreria estandar, solo 127.0.0.1)
 web/index.html                 la pantalla entera: HTML + CSS + JS a mano, sin librerias
 scripts/check.sh               comprueba el entorno y dice que falta (sin imprimir secretos)
-scripts/smoke.py               17 pruebas offline (sin LLM ni Ollama; RLM con un LLM falso)
+scripts/smoke.py               19 pruebas offline (sin LLM ni Ollama; RLM con un LLM falso)
 data/actividades.json          los 24 documentos de ejemplo (ejercicios, rutinas, nutricion)
 data/demo2/                    corpus realista: 37 documentos largos escritos a mano (ver Demo 2 abajo)
 data/subidos/                  tus .txt/.md subidos desde la pantalla (se crea solo; en .gitignore)
-index/                         los .sqlite generados (se crea solo; en .gitignore)
+index/ragpro.sqlite           UNA base con todos los indices (tablas <clave>_*, mas indices_meta); index/hnsw/ = grafos HNSW derivados (se crea solo; en .gitignore)
 ajustes.json                   ajustes del panel (se crea solo; en .gitignore)
 .env / .env.example            configuracion y claves (.env es tuyo y no se sube)
 requirements.txt               dependencias de Python con version fijada (sqlite-vec; y vectorlite-py + apsw solo para la comparacion HNSW)
@@ -182,7 +182,7 @@ exactos, y el hibrido suele acertar donde una sola busqueda falla, con el mismo 
 
 ## Demo 2: corpus realista
 `data/demo2/` es un **segundo corpus** del mismo dominio (ejercicio y fitness), para ver como se comporta el RAG con **texto de verdad** y no con el sintetico: **37 documentos escritos a mano**, de 1.200 a 3.000 caracteres (varios parrafos), ~190 fragmentos y ~13.000 tokens. Lleva a proposito lo que tiene un documento real: secciones irrelevantes (parking, cookies), **redundancia** entre dos documentos y **datos que se contradicen o estan desactualizados** (proteina 2019 frente a 2024, aforo de la sala 25 frente a 18). Conserva los ids de las preguntas de siempre y anade dos que solo tienen sentido con documentos densos: una respuesta **enterrada en el parrafo 5** de un documento largo y otra con **dos fuentes que se contradicen**.
-- **Como se usa:** frontal -> *Corpus* -> **Demo 2 (realista)** -> **Indexar** (~3 s, indice propio `index/ragpro_demo2.sqlite`); o `.venv/bin/python comparar.py demo2`. No tiene variantes de N.
+- **Como se usa:** frontal -> *Corpus* -> **Demo 2 (realista)** -> **Indexar** (~3 s, indice propio, clave `demo2`, tablas `demo2_*` en `index/ragpro.sqlite`); o `.venv/bin/python comparar.py demo2`. No tiene variantes de N.
 - **Medido** (1 corrida, 8 preguntas): 1A 8/8 con **14.691 tokens** (con 24 docs sinteticos, 2.693); 1B 6/8; vectores 8/8; **lexico 5/8** (pierde los sinonimos, como a N = 500 pero con 37 documentos); hibrido 8/8 con 466 tokens; RLM 15/16 con 5.766 tokens. En la pregunta con contradiccion, vector/lexico/hibrido citaron **los dos documentos** y señalaron la discrepancia.
 - **Que se espera que se note:** el texto pesa mas que el numero de documentos (1A se dispara con solo 37), mas ruido y fragmentos repetidos del mismo documento en el top-k, y la contradiccion que la busqueda no resuelve.
 - **Origen:** texto escrito a mano (no generado por plantilla, no copiado de la web): sin depender de red ni de licencias. Cada documento lo dice en su ultima linea. Detalle, tabla de lo que lleva cada documento y lectura honesta en [docs/13](docs/13-demo2.md).

@@ -1,7 +1,7 @@
 """
 medir_hnsw.py: mide el coste real de M, ef_construction y ef_search en vectorlite (los numeros de docs/14-hnsw.md).
 
-Entra: index/ragpro_5000.sqlite (sus vectores; Ollama arrancado para vectorizar las 6 preguntas de comparar.py).
+Entra: el indice demo5000 de index/ragpro.sqlite (sus vectores; Ollama arrancado para vectorizar las 6 preguntas de comparar.py).
 Sale: por consola, tiempo de construccion y tamano del .hnsw segun M y ef_construction, y ms de busqueda segun ef_search.
 No toca index/: construye los indices de prueba en una carpeta temporal.
 Ejemplo (desde la raiz):  python scripts/medir_hnsw.py
@@ -17,8 +17,9 @@ from fase2 import buscar_vector_hnsw as h
 from fase2.indexar import abrir_db
 
 CARPETA = tempfile.mkdtemp()
-db = abrir_db("index/ragpro_5000.sqlite")
-filas = db.execute("SELECT rowid, embedding FROM vec_chunks").fetchall()
+RUTA_HNSW = CARPETA + "/t.hnsw"  # fichero de prueba: no se toca index/hnsw/
+db = abrir_db()
+filas = db.execute("SELECT rowid, embedding FROM %s" % comun.tablas("demo5000")["vec"]).fetchall()
 db.close()
 dimension = len(filas[0][1]) // 4
 print("vectores", len(filas), "| datos crudos: %.1f MB" % (len(filas) * dimension * 4 / 1e6))
@@ -26,15 +27,14 @@ print("vectores", len(filas), "| datos crudos: %.1f MB" % (len(filas) * dimensio
 
 def construir(M, ef_construction):
     h.M, h.EF_CONSTRUCTION = M, ef_construction
-    ruta = CARPETA + "/t.sqlite"  # solo para que el .hnsw se llame t.hnsw
-    if os.path.exists(CARPETA + "/t.hnsw"):
-        os.remove(CARPETA + "/t.hnsw")
+    if os.path.exists(RUTA_HNSW):
+        os.remove(RUTA_HNSW)
     t0 = time.time()
-    conexion = h.abrir_hnsw(ruta, dimension, len(filas))
+    conexion = h.abrir_hnsw(RUTA_HNSW, dimension, len(filas))
     for rowid, vector in filas:
         conexion.execute("INSERT INTO hnsw_chunks(rowid, embedding) VALUES (?, ?)", (rowid, vector))
     conexion.close()
-    return time.time() - t0, os.path.getsize(CARPETA + "/t.hnsw") / 1e6
+    return time.time() - t0, os.path.getsize(RUTA_HNSW) / 1e6
 
 
 for M in [4, 8, 16, 32, 64]:
@@ -44,7 +44,7 @@ for ef_construction in [20, 100, 200, 400]:
     print("M=16 ef_construction=%d: construccion %.2f s" % (ef_construction, min(construir(16, ef_construction)[0] for _ in range(2))))
 
 construir(16, 200)
-conexion = h.abrir_hnsw(CARPETA + "/t.sqlite", dimension, len(filas))
+conexion = h.abrir_hnsw(RUTA_HNSW, dimension, len(filas))
 preguntas = ["que levantamiento con barra sirve para desarrollar las nalgas?", "cada cuanto conviene aflojar el ritmo de entrenamiento para recuperarme?",
              "me duelen los musculos dos dias despues de entrenar, es normal?", "que bloque combina swings con kettlebell y burpees?",
              "que ejercicio trabaja el serrato?", "que rutina usa sentadilla goblet?"]

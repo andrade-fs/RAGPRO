@@ -46,7 +46,7 @@ Orden alfabetico. Cada termino dice donde aparece en el repo.
 
 **Recall (recuperacion)**: de los documentos que *debian* encontrarse, que fraccion se encontro. En esta demo: "el documento correcto, esta entre los top-k?" (tabla de [07](07-medir-y-evaluar.md)). Si el recall falla, el modelo no tiene de donde contestar bien.
 
-**rowid**: el numero de fila que SQLite asigna a cada fila; aqui es el "id de fragmento" que une `chunks`, `vec_chunks` y `fts_chunks`. [06](06-el-sqlite-por-dentro.md).
+**rowid**: el numero de fila que SQLite asigna a cada fila; aqui es el "id de fragmento" que une `<clave>_chunks`, `<clave>_vec` y `<clave>_fts`. [06](06-el-sqlite-por-dentro.md).
 
 **RLM**: *Recursive Language Model* (Zhang, Kraska y Khattab, arXiv 2512.24601): el texto largo vive como variable de un REPL y el modelo lo explora escribiendo codigo y llamando a sub-modelos, en vez de recibirlo en el prompt. Es la fase 3 de este repo. [12](12-rlm.md).
 

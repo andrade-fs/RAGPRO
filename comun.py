@@ -1,13 +1,15 @@
 """
 comun.py: lo unico que comparten los scripts (como un utils.js).
 
-Entra: nada (se importa).  Sale: seis funciones y los AJUSTES por defecto.
+Entra: nada (se importa).  Sale: ocho funciones, las rutas del almacenamiento y los AJUSTES por defecto.
     cargar_corpus(n)               -> lista de documentos (dicts, como objetos JS)
     cargar_demo2()                 -> lo mismo, con los .md de data/demo2/ (corpus realista, fijo: sin N)
     cargar_subidos()               -> lo mismo, con los .txt/.md de data/subidos/
     preguntar_al_llm(preg, ctx)    -> dict con texto, tokens, ms y coste
     chatear_con_llm(mensajes, mod) -> lo mismo, pero con una conversacion de varios mensajes (la usa RLM)
     vectorizar(texto)              -> lista de numeros (el "embedding")
+    clave_indice(fuente, n)        -> el nombre corto de un indice dentro de la base unica ("demo24", "demo2", "mios", "ambos24")
+    tablas(clave)                  -> los nombres de las tres tablas de ese indice (chunks, vec, fts)
 Los ajustes viajan como un dict (como un objeto "options" de JS): cada funcion recibe
 aj=AJUSTES y lee de ahi lo que necesita. Sin ajustes, usa los valores por defecto.
 Si n > 24 inventa relleno reproducible mezclando frases del corpus real.
@@ -16,6 +18,7 @@ Ejemplo (desde la raiz):  python -c "import comun; print(len(comun.cargar_corpus
 import json
 import os
 import random
+import re
 import time
 import urllib.request
 
@@ -56,6 +59,27 @@ AJUSTES = {
                 "Cita el id del documento que uses entre corchetes, por ejemplo [e01]. "
                 "Si el contexto no alcanza, di NO ENCONTRADO."),
 }
+
+# --- Almacenamiento: UNA sola base SQLite para todos los indices ---
+# Cada indice (fuente + N) es un juego de tres tablas con el nombre de su clave como prefijo, dentro de index/ragpro.sqlite.
+# Unica excepcion: el grafo HNSW de vectorlite vive en su propio fichero (index/hnsw/<clave>.hnsw): la libreria no lo guarda en SQLite.
+DB_RUTA = "index/ragpro.sqlite"
+DIR_HNSW = "index/hnsw"
+
+
+def clave_indice(fuente, n):
+    # demo y ambos dependen de N (demo24, demo500, ambos24...); demo2 y mios no
+    if fuente in ("demo", "ambos"):
+        return "%s%d" % (fuente, n)
+    return fuente
+
+
+def tablas(clave):
+    # Los nombres de tabla no se pueden pasar como parametro (?) en SQL, asi que se validan aqui: solo minusculas, digitos y "_"
+    if not re.fullmatch(r"[a-z][a-z0-9_]*", clave):
+        raise ValueError("clave de indice no valida: " + repr(clave))
+    return {"chunks": clave + "_chunks", "vec": clave + "_vec", "fts": clave + "_fts"}
+
 
 # Precio en USD por millon de tokens: solo sirve para estimar el coste
 PRECIO_ENTRADA = 0.28

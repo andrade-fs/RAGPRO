@@ -32,7 +32,7 @@ El prompt baja a ~500 tokens, **sin importar el tamano del corpus**. Problema: s
 (Mas en [04](04-busqueda-lexica-bm25-fts5.md).)
 
 ## Respuesta 3: indice de verdad en SQLite (fase 2)
-`fase2/`. Se trocea cada documento en **fragmentos** (*chunks*, [03](03-chunking.md)) y se guardan en UN archivo `.sqlite` de dos formas:
+`fase2/`. Se trocea cada documento en **fragmentos** (*chunks*, [03](03-chunking.md)) y se guardan en UN archivo `.sqlite` (`index/ragpro.sqlite`) de dos formas:
 
 - **Vectores** (*embeddings*, [02](02-embeddings.md)): cada fragmento se convierte en una lista de 1024 numeros que representa su **significado**. Entiende sinonimos ("nalgas" ~ "gluteo"), pero se despista con terminos raros y exactos ("serrato").
 - **Palabras** (**FTS5** es el buscador de palabras que ya trae SQLite; ordena con una formula llamada **BM25**; [04](04-busqueda-lexica-bm25-fts5.md)): el indice de palabras bien hecho. Acierta con terminos exactos, no entiende sinonimos.

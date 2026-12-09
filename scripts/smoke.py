@@ -1,7 +1,7 @@
 """
 smoke.py: prueba rapida OFFLINE de las piezas que no dependen de red.
 
-Entra: nada (no llama al LLM ni a Ollama; no toca index/ ni data/subidos/).
+Entra: nada (no llama al LLM ni a Ollama; no toca index/ ni data/subidos/ (los indices de prueba van a una carpeta temporal)).
 Sale: una linea OK o FALLO por comprobacion; termina con codigo 1 si alguna falla.
 Incluye la fase 3 (RLM) con un LLM FALSO: el bucle, el hijo que ejecuta codigo y sus limites se prueban sin red.
 Problema que resuelve: saber en 2 segundos si el codigo y el entorno estan sanos antes de
@@ -25,7 +25,7 @@ import sqlite_vec
 import comun
 from fase1 import b_indice_local
 from fase2 import buscar_hibrido, buscar_lexico
-from fase2.indexar import trocear, vector_a_bytes
+from fase2.indexar import abrir_db, ficha_indice, indexar, trocear, vector_a_bytes
 from fase3 import rlm
 
 
@@ -101,19 +101,59 @@ def prueba_rrf_a_mano():
 
 def prueba_fts5_en_memoria():
     db = sqlite3.connect(":memory:")
-    db.execute("CREATE TABLE chunks (id INTEGER PRIMARY KEY, doc_id TEXT, texto TEXT)")
-    db.execute("CREATE VIRTUAL TABLE fts_chunks USING fts5(texto, tokenize='unicode61 remove_diacritics 2')")
+    t = comun.tablas("t")  # las tablas de cada indice llevan el prefijo de su clave
+    db.execute("CREATE TABLE %s (id INTEGER PRIMARY KEY, doc_id TEXT, texto TEXT)" % t["chunks"])
+    db.execute("CREATE VIRTUAL TABLE %s USING fts5(texto, tokenize='unicode61 remove_diacritics 2')" % t["fts"])
     textos = ["El gluteo trabaja con hip thrust", "El serrato trabaja con press militar", "Dormir ayuda a recuperar",
               "Otro texto sobre gluteo y sentadilla", "Mas gluteo aqui", "Y mas gluteo alli"]
     for i, texto in enumerate(textos):
-        db.execute("INSERT INTO chunks VALUES (?, ?, ?)", (i + 1, "d%d" % i, texto))
-        db.execute("INSERT INTO fts_chunks(rowid, texto) VALUES (?, ?)", (i + 1, texto))
-    assert buscar_lexico.buscar(db, "que trabaja el glúteo?") != [], "sin tildes: 'glúteo' debe encontrar 'gluteo'"
-    assert buscar_lexico.buscar(db, "serrato?") == [2]
+        db.execute("INSERT INTO %s VALUES (?, ?, ?)" % t["chunks"], (i + 1, "d%d" % i, texto))
+        db.execute("INSERT INTO %s(rowid, texto) VALUES (?, ?)" % t["fts"], (i + 1, texto))
+    assert buscar_lexico.buscar(db, "t", "que trabaja el glúteo?") != [], "sin tildes: 'glúteo' debe encontrar 'gluteo'"
+    assert buscar_lexico.buscar(db, "t", "serrato?") == [2]
     # limite: por defecto top_k (4); el hibrido pide mas (candidatos)
-    assert len(buscar_lexico.buscar(db, "gluteo")) == 4
-    assert len(buscar_lexico.buscar(db, "gluteo", comun.AJUSTES, 20)) == 4  # solo hay 4 filas con "gluteo"
-    assert len(buscar_lexico.buscar(db, "gluteo", comun.AJUSTES, 2)) == 2
+    assert len(buscar_lexico.buscar(db, "t", "gluteo")) == 4
+    assert len(buscar_lexico.buscar(db, "t", "gluteo", comun.AJUSTES, 20)) == 4  # solo hay 4 filas con "gluteo"
+    assert len(buscar_lexico.buscar(db, "t", "gluteo", comun.AJUSTES, 2)) == 2
+
+
+def prueba_claves_y_tablas():
+    assert comun.clave_indice("demo", 24) == "demo24" and comun.clave_indice("demo2", 24) == "demo2"
+    assert comun.clave_indice("mios", 500) == "mios" and comun.clave_indice("ambos", 500) == "ambos500"  # ambos depende de N
+    assert comun.tablas("demo24") == {"chunks": "demo24_chunks", "vec": "demo24_vec", "fts": "demo24_fts"}
+    for mala in ["", "Demo24", "a b", "x; DROP TABLE y", "../x", "1abc"]:
+        try:
+            comun.tablas(mala)
+        except ValueError:
+            continue
+        raise AssertionError("clave no valida aceptada: " + repr(mala))
+
+
+def prueba_indices_conviven():
+    # Dos indices en UNA base: reindexar uno no toca al otro. Vectorizador falso (3 dimensiones): sin Ollama
+    real = comun.vectorizar
+    comun.vectorizar = lambda textos, aj=None: [[1.0, 0.0, 0.0]] * len(textos) if isinstance(textos, list) else [1.0, 0.0, 0.0]
+    carpeta = tempfile.mkdtemp()
+    ruta = carpeta + "/ragpro.sqlite"
+    try:
+        corpus = [{"id": "d1", "titulo": "Uno", "texto": "Hola mundo aqui."}, {"id": "d2", "titulo": "Dos", "texto": "Adios mundo aqui."}]
+        assert indexar("demo24", corpus, comun.AJUSTES, None, "firma-a", ruta) == 2
+        assert indexar("demo2", corpus[:1], comun.AJUSTES, None, None, ruta) == 1
+        assert ficha_indice("demo24", ruta)["fragmentos"] == 2 and ficha_indice("demo24", ruta)["firma"] == "firma-a"
+        assert ficha_indice("demo2", ruta)["fragmentos"] == 1 and ficha_indice("otro", ruta) is None
+        antes = ficha_indice("demo24", ruta)["indexado_en"]
+        assert indexar("demo2", corpus, comun.AJUSTES, None, None, ruta) == 2  # reindexar demo2...
+        assert ficha_indice("demo24", ruta)["indexado_en"] == antes  # ...no toca demo24
+        db = abrir_db(ruta)
+        nombres = {f[0] for f in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+        for clave in ["demo24", "demo2"]:
+            assert {clave + "_chunks", clave + "_vec", clave + "_fts"} <= nombres
+        assert db.execute("SELECT count(*) FROM demo2_chunks").fetchone()[0] == 2
+        assert db.execute("SELECT count(*) FROM demo24_vec").fetchone()[0] == 2
+        assert buscar_lexico.buscar(db, "demo24", "mundo") == [1, 2] or sorted(buscar_lexico.buscar(db, "demo24", "mundo")) == [1, 2]
+        db.close()
+    finally:
+        comun.vectorizar = real
 
 
 def prueba_sqlite_vec():
@@ -234,7 +274,7 @@ def prueba_rlm_timeout_mata_bucle_infinito():
 
 
 PRUEBAS = [prueba_corpus_demo, prueba_corpus_demo2, prueba_corpus_subido, prueba_trocear, prueba_indice_local, prueba_rrf_a_mano,
-           prueba_fts5_en_memoria, prueba_sqlite_vec, prueba_ajustes_por_defecto,
+           prueba_fts5_en_memoria, prueba_claves_y_tablas, prueba_indices_conviven, prueba_sqlite_vec, prueba_ajustes_por_defecto,
            prueba_rlm_parseo_bloques, prueba_rlm_bucle_termina_con_final, prueba_rlm_sin_bloque_se_avisa_una_vez, prueba_rlm_tope_de_iteraciones,
            prueba_rlm_tope_de_subllamadas, prueba_rlm_hijo_bloquea_open_import_eval, prueba_rlm_hijo_no_ve_la_api_key,
            prueba_rlm_timeout_mata_bucle_infinito]

@@ -26,15 +26,15 @@ Con la pregunta *"que ejercicio trabaja el serrato?"* -> `["e08", ...]` a la pri
 (`indice.get("nalgas")` es `None`): solo puede puntuar "barra", "levantamiento"... y devuelve `e02, e01, e08, e09` (e09, el correcto, queda ultimo). Ese es el limite del enfoque lexico: **no entiende sinonimos**.
 
 ## Version de verdad: FTS5 en SQLite (`fase2/buscar_lexico.py`)
-**FTS5** (*Full-Text Search 5*) es un modulo de SQLite que construye ese indice invertido por ti, con un tokenizador mejor y un ranking mejor. Se crea asi (en `indexar.py`):
+**FTS5** (*Full-Text Search 5*) es un modulo de SQLite que construye ese indice invertido por ti, con un tokenizador mejor y un ranking mejor. Se crea asi (en `indexar.py`; el nombre lleva el prefijo de la clave del indice, aqui `demo24`):
 
 ```sql
-CREATE VIRTUAL TABLE fts_chunks USING fts5(texto, tokenize='unicode61 remove_diacritics 2')
+CREATE VIRTUAL TABLE demo24_fts USING fts5(texto, tokenize='unicode61 remove_diacritics 2')
 ```
 `remove_diacritics 2` = ignora tildes (como nuestro `palabras()`). Y se consulta con SQL:
 
 ```sql
-SELECT rowid FROM fts_chunks WHERE fts_chunks MATCH '"serrato"' ORDER BY bm25(fts_chunks) LIMIT 4
+SELECT rowid FROM demo24_fts WHERE demo24_fts MATCH '"serrato"' ORDER BY bm25(demo24_fts) LIMIT 4
 ```
 
 En `buscar_lexico.buscar` la pregunta se convierte a `"palabra1" OR "palabra2" OR ...` (palabras de 4+ letras, entre comillas para evitar errores de sintaxis de FTS5).

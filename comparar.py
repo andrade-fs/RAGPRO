@@ -2,7 +2,7 @@
 comparar.py: los 6 enfoques (con la fase 3, RLM), con las MISMAS 6 preguntas, con N = 24, 500 y 5000 docs.
 Con `demo2` usa el corpus realista (data/demo2/, 37 docs fijos) y 2 preguntas mas que solo tienen sentido con documentos densos.
 
-Entra: nada (usa fase1/, fase2/ y fase3/; indexa solo la primera vez, queda en index/). Argumentos opcionales:
+Entra: nada (usa fase1/, fase2/ y fase3/; indexa solo la primera vez, queda en index/ragpro.sqlite). Argumentos opcionales:
        `python comparar.py rlm` solo la fila RLM; `python comparar.py rlm 500` solo RLM con N = 500;
        `python comparar.py hnsw` solo la comparacion de busqueda vectorial (fuerza bruta vs HNSW, sin LLM: solo vectoriza la pregunta);
        `python comparar.py demo2` el corpus realista (se puede combinar: `python comparar.py rlm demo2`).
@@ -26,7 +26,7 @@ import time
 import comun
 from fase1 import a_todo_en_el_prompt, b_indice_local
 from fase2 import buscar_hibrido, buscar_lexico, buscar_vector, buscar_vector_hnsw
-from fase2.indexar import abrir_db, indexar
+from fase2.indexar import abrir_db, ficha_indice, indexar
 from fase3 import rlm
 
 # [pregunta, id del documento que debe citar]. 3 con sinonimos/parafrasis, 3 con terminos exactos.
@@ -63,14 +63,14 @@ for n in TAMANOS:
     print("== N =", etiqueta)
     print("1) generando corpus e indices...")
     corpus = comun.cargar_demo2() if DEMO2 else comun.cargar_corpus(n)
-    ruta = "index/ragpro_%s.sqlite" % etiqueta
+    clave = "demo2" if DEMO2 else comun.clave_indice("demo", n)
     if not SOLO_RLM:
         indice_local = b_indice_local.construir_indice(corpus)
-        if not os.path.exists(ruta):
+        if ficha_indice(clave) is None:
             t0 = time.time()
-            indexar(ruta, corpus)
+            indexar(clave, corpus)
             print("   indexado en %.0f s (solo la primera vez)" % (time.time() - t0))
-        db = abrir_db(ruta)
+        db = abrir_db()
 
     for enfoque in ENFOQUES:
         if (SOLO_RLM and enfoque[0] != "f") or SOLO_HNSW:
@@ -100,11 +100,11 @@ for n in TAMANOS:
                 elif enfoque[0] == "b":
                     r = b_indice_local.responder(pregunta, corpus, indice_local)
                 elif enfoque[0] == "c":
-                    r = buscar_vector.responder(db, pregunta)
+                    r = buscar_vector.responder(db, clave, pregunta)
                 elif enfoque[0] == "d":
-                    r = buscar_lexico.responder(db, pregunta)
+                    r = buscar_lexico.responder(db, clave, pregunta)
                 else:
-                    r = buscar_hibrido.responder(db, pregunta)
+                    r = buscar_hibrido.responder(db, clave, pregunta)
             except Exception as error:
                 print("   error:", error)
                 r = {"texto": "", "tokens_entrada": 0, "coste": 0}
@@ -122,13 +122,13 @@ for n in TAMANOS:
         # Busqueda vectorial: fuerza bruta vs HNSW, misma pregunta y mismo vector (sin LLM)
         ms_bruta, ms_hnsw, ok_bruta, ok_hnsw, coinciden = 0, 0, 0, 0, 0
         for pregunta, esperado in PREGUNTAS:
-            r = buscar_vector_hnsw.comparar(ruta, pregunta)
+            r = buscar_vector_hnsw.comparar(clave, pregunta)
             ms_bruta += r["fuerza_bruta"]["ms"]
             ms_hnsw += r["hnsw"]["ms"]
             coinciden += r["coincide"]
-            for clave in ["fuerza_bruta", "hnsw"]:
-                docs = [db.execute("SELECT doc_id FROM chunks WHERE id = ?", (i,)).fetchone()[0] for i in r[clave]["ids"]]
-                if clave == "fuerza_bruta":
+            for tipo in ["fuerza_bruta", "hnsw"]:
+                docs = [db.execute("SELECT doc_id FROM %s WHERE id = ?" % comun.tablas(clave)["chunks"], (i,)).fetchone()[0] for i in r[tipo]["ids"]]
+                if tipo == "fuerza_bruta":
                     ok_bruta += esperado in docs
                 else:
                     ok_hnsw += esperado in docs

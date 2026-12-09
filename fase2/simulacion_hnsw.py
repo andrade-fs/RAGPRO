@@ -5,7 +5,7 @@ Por que existe: vectorlite/hnswlib (el motor REAL de buscar_vector_hnsw.py) no e
 comprobo: la extension solo ofrece knn_search, knn_param, vector_distance, vector_to_json y vector_from_json; ni contadores
 ni modo debug). Para poder VER las capas, los saltos y como M / ef_construction / ef_search cambian el recorrido, este archivo
 implementa el algoritmo de HNSW en Python puro (~100 lineas) y registra cada paso.
-Entra: los vectores de index/ragpro_24.sqlite (los mismos que el motor real), una pregunta y M, ef_construction, ef_search.
+Entra: los vectores del indice demo24 (index/ragpro.sqlite) (los mismos que el motor real), una pregunta y M, ef_construction, ef_search.
 Sale: el grafo (capas y aristas), el camino capa por capa, los nodos visitados y el top-k, comparado con el exacto.
 OJO: es ilustrativa. Con 37 vectores la diferencia es minima y el grafo no es identico al de hnswlib (otros desempates, otro
 azar); explica el ALGORITMO, no reproduce bit a bit al motor real. La API lo marca siempre como "simulacion".
@@ -103,9 +103,10 @@ def buscar(grafo, consulta, k, ef_search):
     return {"capas": capas, "topk": puntos[:k], "distancias": sum(len(c["visitados"]) for c in capas)}  # distancias calculadas en total (suma de las capas)
 
 
-def simular(ruta_sqlite, pregunta, M, ef_construction, ef_search, aj=comun.AJUSTES):
-    db = abrir_db(ruta_sqlite)
-    filas = db.execute("SELECT v.rowid, v.embedding, c.doc_id FROM vec_chunks v JOIN chunks c ON c.id = v.rowid ORDER BY v.rowid").fetchall()
+def simular(clave, pregunta, M, ef_construction, ef_search, aj=comun.AJUSTES, ruta_db=comun.DB_RUTA):
+    db = abrir_db(ruta_db)
+    t = comun.tablas(clave)
+    filas = db.execute("SELECT v.rowid, v.embedding, c.doc_id FROM %s v JOIN %s c ON c.id = v.rowid ORDER BY v.rowid" % (t["vec"], t["chunks"])).fetchall()
     db.close()
     vectores = {rowid: struct.unpack("%df" % (len(b) // 4), b) for rowid, b, _ in filas}
     docs = {rowid: doc for rowid, _, doc in filas}
@@ -113,7 +114,7 @@ def simular(ruta_sqlite, pregunta, M, ef_construction, ef_search, aj=comun.AJUST
     grafo = construir(vectores, M, ef_construction)
     r = buscar(grafo, consulta, aj["top_k"], ef_search)
     exacto = sorted(vectores, key=lambda n: distancia(vectores[n], consulta))[:aj["top_k"]]
-    real = buscar_vector_hnsw.comparar(ruta_sqlite, pregunta, aj, ef_search)  # el motor REAL, mismos vectores y pregunta
+    real = buscar_vector_hnsw.comparar(clave, pregunta, aj, ef_search, ruta_db)  # el motor REAL, mismos vectores y pregunta
     aristas = {(capa, min(a, b), max(a, b)) for capa, mapa in enumerate(grafo["enlaces"]) for a in mapa for b in mapa[a]}
     return {"simulacion": True, "total": len(vectores), "capas_total": len(grafo["enlaces"]), "entrada": grafo["entrada"],
             "nodos": [{"id": n, "doc": docs[n], "nivel": grafo["niveles"][n]} for n in vectores],
@@ -127,7 +128,7 @@ def simular(ruta_sqlite, pregunta, M, ef_construction, ef_search, aj=comun.AJUST
 if __name__ == "__main__":
     pregunta = sys.argv[1] if len(sys.argv) > 1 else "que levantamiento con barra sirve para desarrollar las nalgas?"
     for M, efc, efs in [[16, 200, 50], [4, 20, 4], [2, 4, 1]]:
-        r = simular("index/ragpro_24.sqlite", pregunta, M, efc, efs)
+        r = simular("demo24", pregunta, M, efc, efs)
         print("M=%d efc=%d efs=%d | capas %d | camino: %s | distancias %d (bruta: %d) | sim %s exacto %s | real %s" % (
             M, efc, efs, r["capas_total"], " -> ".join("c%d:%d" % (c["capa"], c["aterriza"]) for c in r["capas"]),
             r["distancias"], r["total"], r["topk_sim"], r["topk_exacto"], r["real"]["topk"]))

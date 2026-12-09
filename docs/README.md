@@ -66,7 +66,7 @@ Corpus Demo, N = 24, pregunta *"que ejercicio es mejor para pecho"*. Mira la col
 ### 7. Rompe el indice a proposito
 1. Con N = 24 funcionando, Ajustes -> **Tamano de fragmento** = `100`, Guardar. **Esperado:** aparece **"Indice desactualizado: reindexa"**; las preguntas siguen funcionando con el indice viejo.
 2. Pulsa **Reindexar**. **Esperado:** pasa de 37 a 102 fragmentos (la barra lo muestra) y el aviso desaparece.
-3. Ahora cierra el servidor y borra `index/ragpro_24.sqlite`; relanzalo. **Esperado:** las columnas Vector, Palabras e Hibrido dicen **"Falta el indice de este corpus"** con boton *Indexar ahora*; **1A y 1B siguen funcionando** (no usan el .sqlite).
+3. Ahora cierra el servidor y borra `index/ragpro.sqlite`; relanzalo. **Esperado:** las columnas Vector, Palabras e Hibrido dicen **"Falta el indice de este corpus"** con boton *Indexar ahora*; **1A y 1B siguen funcionando** (no usan el .sqlite).
 4. Restaura el tamano a 350 y reindexa.
 
 ### 8. La cuenta del RRF por codigo

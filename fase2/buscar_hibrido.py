@@ -1,7 +1,7 @@
 """
 buscar_hibrido.py: vectores + palabras, fusionados con RRF, y luego el LLM.
 
-Entra: una pregunta y un indice creado por indexar.py.
+Entra: la conexion, la clave del indice ("demo24"...) y una pregunta; el indice lo crea indexar.py.
 Sale: los top_k mejores fragmentos de las DOS busquedas combinadas + la respuesta.
 Cada buscador aporta primero "candidatos" resultados (20), no top_k (4): asi el RRF tiene de donde elegir.
 Problema que resuelve respecto a buscar_vector y buscar_lexico: cada una falla
@@ -27,21 +27,21 @@ def fusionar_rrf(lista_a, lista_b, aj=comun.AJUSTES):
     return sorted(puntos, key=puntos.get, reverse=True)[:aj["top_k"]]
 
 
-def buscar(db, pregunta, aj=comun.AJUSTES):
+def buscar(db, clave, pregunta, aj=comun.AJUSTES):
     # Cada buscador aporta "candidatos" resultados (20), y la fusion se queda con los top_k mejores:
     # si cada uno aportara solo top_k, el RRF casi no tendria de donde elegir
-    return fusionar_rrf(buscar_vectores(db, pregunta, aj, aj["candidatos"]),
-                        buscar_palabras(db, pregunta, aj, aj["candidatos"]), aj)
+    return fusionar_rrf(buscar_vectores(db, clave, pregunta, aj, aj["candidatos"]),
+                        buscar_palabras(db, clave, pregunta, aj, aj["candidatos"]), aj)
 
 
-def responder(db, pregunta, aj=comun.AJUSTES):
-    por_vector = buscar_vectores(db, pregunta, aj, aj["candidatos"])
-    por_palabras = buscar_palabras(db, pregunta, aj, aj["candidatos"])
+def responder(db, clave, pregunta, aj=comun.AJUSTES):
+    por_vector = buscar_vectores(db, clave, pregunta, aj, aj["candidatos"])
+    por_palabras = buscar_palabras(db, clave, pregunta, aj, aj["candidatos"])
     ids = fusionar_rrf(por_vector, por_palabras, aj)
     contexto = ""
     fragmentos = []
     for rowid in ids:
-        doc_id, texto = db.execute("SELECT doc_id, texto FROM chunks WHERE id = ?", (rowid,)).fetchone()
+        doc_id, texto = db.execute("SELECT doc_id, texto FROM %s WHERE id = ?" % comun.tablas(clave)["chunks"], (rowid,)).fetchone()
         contexto += "[" + doc_id + "] " + texto + "\n"
         fragmentos.append({"id": doc_id, "rowid": rowid, "texto": texto})
     if contexto == "":
@@ -54,10 +54,10 @@ def responder(db, pregunta, aj=comun.AJUSTES):
 
 if __name__ == "__main__":
     pregunta = sys.argv[1] if len(sys.argv) > 1 else "que levantamiento con barra sirve para desarrollar las nalgas?"
-    print("1) abriendo index/ragpro_24.sqlite...")
-    db = abrir_db("index/ragpro_24.sqlite")
-    print("2) vectores:", buscar_vectores(db, pregunta), "| palabras:", buscar_palabras(db, pregunta))
-    print("3) fusion RRF:", buscar(db, pregunta))
-    r = responder(db, pregunta)
+    print("1) abriendo index/ragpro.sqlite (indice demo24)...")
+    db = abrir_db()
+    print("2) vectores:", buscar_vectores(db, "demo24", pregunta), "| palabras:", buscar_palabras(db, "demo24", pregunta))
+    print("3) fusion RRF:", buscar(db, "demo24", pregunta))
+    r = responder(db, "demo24", pregunta)
     print("4) respuesta:", r["texto"])
     print("   tokens entrada:", r["tokens_entrada"], "| ms:", r["ms"], "| coste: $%.5f" % r["coste"])

@@ -19,7 +19,7 @@ from urllib.parse import parse_qs, urlparse
 import comun
 from fase1 import a_todo_en_el_prompt, b_indice_local
 from fase2 import buscar_hibrido, buscar_lexico, buscar_vector, buscar_vector_hnsw, simulacion_hnsw
-from fase2.indexar import abrir_db, indexar, trocear
+from fase2.indexar import abrir_db, ficha_indice, indexar, trocear
 from fase3 import rlm
 
 PUERTO = int(os.environ.get("RAGPRO_PUERTO", "8765"))  # si el 8765 esta ocupado: RAGPRO_PUERTO=8766
@@ -74,18 +74,12 @@ def corpus_de(fuente, n):
     return comun.cargar_corpus(n) + comun.cargar_subidos()
 
 
-def ruta_indice(fuente, n):
-    return "index/ragpro_%s.sqlite" % (n if fuente == "demo" else fuente)  # demo2 -> ragpro_demo2.sqlite
-
-
 def estado_indice(fuente, n, aj):
-    ruta = ruta_indice(fuente, n)
-    if not os.path.exists(ruta):
+    ficha = ficha_indice(comun.clave_indice(fuente, n))
+    if ficha is None:
         return {"existe": False}
-    # Los indices que creo comparar.py no tienen ficha: se asume que usan los valores por defecto
-    ficha = leer_json("index/estado.json", {}).get(ruta, {"firma": firma(fuente, n), "fecha": "-", "segundos": 0})
-    for clave in ["fragmento", "solape", "modelo_emb"]:
-        ficha.setdefault(clave, comun.AJUSTES[clave])
+    # Un indice creado sin firma (por ejemplo desde comparar.py) se da por al dia en cuanto a documentos
+    ficha["firma"] = ficha["firma"] or firma(fuente, n)
     cambio = ficha["firma"] != firma(fuente, n) or any(ficha[c] != aj[c] for c in ["fragmento", "solape", "modelo_emb"])
     ficha.update({"existe": True, "desactualizado": cambio})
     return ficha
@@ -95,17 +89,11 @@ def trabajo_indexar(fuente, n, aj):
     # Corre en un hilo aparte: la UI pregunta /api/progreso mientras tanto
     progreso.update({"activo": True, "hechos": 0, "total": 0, "error": ""})
     try:
-        inicio = time.time()
         corpus = corpus_de(fuente, n)
-        ruta = ruta_indice(fuente, n)
-        total = indexar(ruta, corpus, aj, lambda hechos, total: progreso.update({"hechos": hechos, "total": total}))
+        clave = comun.clave_indice(fuente, n)
+        total = indexar(clave, corpus, aj, lambda hechos, total: progreso.update({"hechos": hechos, "total": total}), firma(fuente, n))
         cache_1b[(fuente, n)] = (firma(fuente, n), b_indice_local.construir_indice(corpus))  # fase 1B
-        fichas = leer_json("index/estado.json", {})
-        fichas[ruta] = {"firma": firma(fuente, n), "fragmento": aj["fragmento"], "solape": aj["solape"],
-                        "modelo_emb": aj["modelo_emb"], "fragmentos": total,
-                        "segundos": round(time.time() - inicio, 1), "fecha": time.strftime("%Y-%m-%d %H:%M")}
-        json.dump(fichas, open("index/estado.json", "w", encoding="utf-8"), indent=2)
-        print("indexado", ruta, total, "fragmentos")
+        print("indexado", clave, total, "fragmentos")
     except Exception as error:
         progreso["error"] = str(error)
     progreso["activo"] = False
@@ -123,14 +111,16 @@ def preguntar(datos):
         if cache_1b.get((fuente, n), ("", 0))[0] != firma(fuente, n):
             cache_1b[(fuente, n)] = (firma(fuente, n), b_indice_local.construir_indice(corpus))
         return b_indice_local.responder(pregunta, corpus, cache_1b[(fuente, n)][1], aj)
-    if not os.path.exists(ruta_indice(fuente, n)):
+    clave = comun.clave_indice(fuente, n)
+    if ficha_indice(clave) is None:
         return {"error": "sin_indice"}
-    db = abrir_db(ruta_indice(fuente, n))  # una conexion por peticion: sqlite no las comparte entre hilos
+    db = abrir_db()  # una conexion por peticion: sqlite no las comparte entre hilos
     try:
+        tabla_chunks = comun.tablas(clave)["chunks"]
         modulo = {"vector": buscar_vector, "lexico": buscar_lexico, "hibrido": buscar_hibrido}[enfoque]
-        r = modulo.responder(db, pregunta, aj)
+        r = modulo.responder(db, clave, pregunta, aj)
         for nombre in r["listas"]:  # rowid de fragmento -> {id de documento, rowid}, para mostrarlo
-            r["listas"][nombre] = [{"id": db.execute("SELECT doc_id FROM chunks WHERE id = ?", (i,)).fetchone()[0],
+            r["listas"][nombre] = [{"id": db.execute("SELECT doc_id FROM %s WHERE id = ?" % tabla_chunks, (i,)).fetchone()[0],
                                     "rowid": i} for i in r["listas"][nombre]]
         return r
     finally:
@@ -140,16 +130,17 @@ def preguntar(datos):
 def vector_hnsw(datos):
     # Solo la busqueda vectorial, dos veces (fuerza bruta y HNSW) con el mismo vector: sin LLM, para comparar ms y top-k
     fuente, n = datos["fuente"], int(datos["n"])
-    if not os.path.exists(ruta_indice(fuente, n)):
+    clave = comun.clave_indice(fuente, n)
+    if ficha_indice(clave) is None:
         return {"error": "sin_indice"}
     ef = int(datos.get("ef_search", buscar_vector_hnsw.EF_SEARCH))  # viaja en la peticion; no se guarda en ajustes.json
     if not 1 <= ef <= 2000:
         raise ValueError("ef_search debe estar entre 1 y 2000")
-    r = buscar_vector_hnsw.comparar(ruta_indice(fuente, n), datos["pregunta"], leer_ajustes(), ef)
-    db = abrir_db(ruta_indice(fuente, n))
+    r = buscar_vector_hnsw.comparar(clave, datos["pregunta"], leer_ajustes(), ef)
+    db = abrir_db()
     try:
-        for clave in ["fuerza_bruta", "hnsw"]:  # rowid de fragmento -> id de documento, para mostrarlo
-            r[clave]["docs"] = [db.execute("SELECT doc_id FROM chunks WHERE id = ?", (i,)).fetchone()[0] for i in r[clave]["ids"]]
+        for tipo in ["fuerza_bruta", "hnsw"]:  # rowid de fragmento -> id de documento, para mostrarlo
+            r[tipo]["docs"] = [db.execute("SELECT doc_id FROM %s WHERE id = ?" % comun.tablas(clave)["chunks"], (i,)).fetchone()[0] for i in r[tipo]["ids"]]
     finally:
         db.close()
     return r
@@ -157,13 +148,13 @@ def vector_hnsw(datos):
 
 def hnsw_simulacion(datos):
     # La SIMULACION didactica (fase2/simulacion_hnsw.py): siempre sobre el corpus Demo N=24, para que sea instantanea
-    ruta = ruta_indice("demo", 24)
-    if not os.path.exists(ruta):
+    clave = comun.clave_indice("demo", 24)
+    if ficha_indice(clave) is None:
         return {"error": "Falta el indice del corpus Demo N=24: indexalo para ver la simulacion."}
     M, efc, efs = int(datos["M"]), int(datos["ef_construction"]), int(datos["ef_search"])
     if not (2 <= M <= 64 and 1 <= efc <= 500 and 1 <= efs <= 500):
         raise ValueError("M entre 2 y 64; ef_construction y ef_search entre 1 y 500")
-    return simulacion_hnsw.simular(ruta, datos["pregunta"], M, efc, efs, leer_ajustes())
+    return simulacion_hnsw.simular(clave, datos["pregunta"], M, efc, efs, leer_ajustes())
 
 
 def preguntar_rlm(datos):

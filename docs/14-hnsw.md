@@ -96,6 +96,6 @@ El boton **Ver como navega HNSW (simulacion didactica)** del panel abre una pant
 **Que se aprende:** con M = 16 el grafo tiene 1-2 capas y la capa 0 enlaza casi todo con todo (se calculan ~39 distancias frente a 37 de la fuerza bruta: aqui HNSW no ahorra nada, como dice la tabla de arriba). Con M = 2-4 salen 3-6 capas y se ve el descenso. Con ef_search = 1 la simulacion puede quedarse en un minimo local y devolver un top-k distinto del exacto.
 
 ## Donde esta en el codigo
-- `fase2/buscar_vector_hnsw.py`: construye `index/ragpro_N.hnsw` leyendo los vectores que ya estan en `vec_chunks` (no se toca esa tabla ni el flujo de fuerza bruta) y lo reconstruye si el `.sqlite` es mas nuevo.
+- `fase2/buscar_vector_hnsw.py`: construye `index/hnsw/<clave>.hnsw` (p. ej. `demo5000.hnsw`) leyendo los vectores que ya estan en `<clave>_vec` (no se toca esa tabla ni el flujo de fuerza bruta). vectorlite no puede guardar el grafo dentro de SQLite, por eso es el unico dato fuera de `index/ragpro.sqlite`; es derivado (se puede borrar). Se reconstruye si falta o si se reindexo la clave (`indices_meta.hnsw_de` != `indexado_en`).
 - Frontal: la columna de vectores muestra "Fuerza bruta vs HNSW" con los ms de cada una y si el top-k coincide.
 - `python comparar.py hnsw`: la tabla de arriba, sin llamar al LLM.

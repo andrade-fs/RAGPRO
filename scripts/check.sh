@@ -59,8 +59,12 @@ if command -v curl >/dev/null 2>&1; then
 else falta "curl" "instala curl (lo usa este script para hablar con Ollama)"; fi
 
 # 6) Indices (se crean con la fase 2 o desde la UI)
-if ls index/*.sqlite >/dev/null 2>&1; then ok "indices en index/: $(ls index/*.sqlite | xargs -n1 basename | tr '\n' ' ')"; else
-  falta "ningun indice en index/" ".venv/bin/python -m fase2.indexar 24   (o el boton Indexar de la UI)"; fi
+if [ -f index/ragpro.sqlite ]; then
+  CLAVES=$("$PY" -c 'import sqlite3; print(" ".join(r[0] for r in sqlite3.connect("index/ragpro.sqlite").execute("SELECT clave FROM indices_meta ORDER BY clave")))' 2>/dev/null)
+  if [ -n "$CLAVES" ]; then ok "indices en index/ragpro.sqlite: $CLAVES"; else
+    falta "ningun indice en index/ragpro.sqlite" ".venv/bin/python -m fase2.indexar 24   (o el boton Indexar de la UI)"; fi
+else
+  falta "index/ragpro.sqlite" ".venv/bin/python -m fase2.indexar 24   (o el boton Indexar de la UI)"; fi
 
 [ $FALTA -eq 0 ] && echo "TODO LISTO" || echo "Faltan cosas (ver arriba)"
 exit $FALTA

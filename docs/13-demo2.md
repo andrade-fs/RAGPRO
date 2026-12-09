@@ -33,7 +33,7 @@ Las 6 de siempre (ver [07](07-medir-y-evaluar.md)) mas dos que solo tienen senti
 La pregunta fuera de corpus (*"cielo azul"*) sigue funcionando.
 
 ## Como se usa
-- **Frontal:** selector *Corpus* -> **Demo 2 (realista)**. El selector de N se oculta (el corpus es fijo) y se muestra una nota. Si no hay `index/ragpro_demo2.sqlite`, boton **Indexar** (~190 fragmentos, unos segundos). Mismo codigo que el resto: `servidor.py` solo anade una fuente mas (`demo2`) a `corpus_de()`, `firma()` y `ruta_indice()`.
+- **Frontal:** selector *Corpus* -> **Demo 2 (realista)**. El selector de N se oculta (el corpus es fijo) y se muestra una nota. Si no hay las tablas `demo2_*` de `index/ragpro.sqlite`, boton **Indexar** (~190 fragmentos, unos segundos). Mismo codigo que el resto: `servidor.py` solo anade una fuente mas (`demo2`) a `corpus_de()`, `firma()` y `ruta_indice()`.
 - **Consola:** `.venv/bin/python comparar.py demo2` (los 6 enfoques, 8 preguntas; indexa solo la primera vez). `.venv/bin/python comparar.py rlm demo2` solo RLM.
 - **Cargador:** `comun.cargar_demo2()` lee `data/demo2/*.md`; es `cargar_subidos()` con otra carpeta: id = nombre del archivo, titulo = primera linea.
 
